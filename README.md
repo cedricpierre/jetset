@@ -126,6 +126,8 @@ preferences.update((state) => {
 
 Read `preferences.state.value` in a reactive expression, mutate it directly, or replace it. `update()` batches related mutations. Without a storage adapter the store is entirely in memory. Persistence restores JSON at construction and writes when the serialized state changes. Supply `decode` to validate or migrate saved data and `onError` to report storage or serialization errors. A failed restore falls back to the initial state. Call `dispose()` to stop persistence while keeping the reactive state usable. Persistence is synchronous and does not synchronize across tabs.
 
+The [shopping cart example](examples/store/) shows how separate widgets share a store and restore it from `localStorage` on reload.
+
 ## Routing
 
 ```ts
@@ -175,7 +177,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), or the [two-way binding example](http://127.0.0.1:8000/examples/bindings/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
+Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), the [two-way binding example](http://127.0.0.1:8000/examples/bindings/), or the [store example](http://127.0.0.1:8000/examples/store/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
 
 Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
 

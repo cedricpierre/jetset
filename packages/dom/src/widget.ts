@@ -204,7 +204,6 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
 
   id(value?: Value<string>): this {
-      console.log(value)
     return this.attr('id', value ?? crypto.randomUUID())
   }
   key(value: Key): this {
