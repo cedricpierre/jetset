@@ -1,0 +1,7 @@
+{
+  "name": "@jetset/store",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Reserved for Jetset state management; no public API yet",
+  "exports": {}
+}

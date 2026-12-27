@@ -1,21 +1,12 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noFallthroughCasesInSwitch": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "paths": {
+      "@jetset/core": ["./packages/core/src/index.ts"],
+      "@jetset/dom": ["./packages/dom/src/index.ts"],
+      "@jetset/ui": ["./packages/ui/src/index.ts"],
+      "@jetset/jetset": ["./packages/jetset/src/index.ts"]
+    }
   },
-  "include": [
-    "src/**/*.ts"
-  ]
+  "include": ["packages/*/src/**/*.ts", "examples/*/main.ts"]
 }

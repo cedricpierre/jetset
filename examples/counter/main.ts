@@ -1,4 +1,4 @@
-import { Application, Widget, reactive, Column, Text, Button } from '../../src/index.js'
+import { Application, Widget, reactive, Column, Text, Button } from '@jetset/jetset'
 
 class Counter extends Widget {
   private count = reactive(0)

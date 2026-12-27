@@ -1,25 +1,17 @@
 {
-  "name": "jetset",
-  "version": "0.0.1",
+  "name": "jetset-workspace",
   "private": true,
   "type": "module",
-  "description": "Widget-based reactive TypeScript framework for native DOM",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ],
+  "packageManager": "pnpm@9.14.4",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "example:build": "tsc -p tsconfig.example.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "pnpm --filter './packages/**' run build",
+    "test": "pnpm run build && node --test tests/*.test.mjs",
+    "example:build": "pnpm --filter @jetset/counter-example... run build"
   },
   "devDependencies": {
+    "@jetset/core": "workspace:*",
+    "@jetset/jetset": "workspace:*",
     "typescript": "^5.8.3"
   }
 }

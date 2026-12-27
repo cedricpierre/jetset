@@ -1,0 +1,22 @@
+{
+  "name": "@jetset/jetset",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Widget-based reactive TypeScript framework for native DOM",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@jetset/core": "workspace:*",
+    "@jetset/dom": "workspace:*",
+    "@jetset/ui": "workspace:*"
+  }
+}

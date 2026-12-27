@@ -1,0 +1,7 @@
+{
+  "name": "@jetset/router",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Reserved for Jetset routing; no public API yet",
+  "exports": {}
+}

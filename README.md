@@ -18,7 +18,7 @@ Jetset is an experimental widget-based TypeScript framework that composes native
 ## Example
 
 ```ts
-import { Application, Widget, reactive, Column, Text, Button } from 'jetset'
+import { Application, Widget, reactive, Column, Text, Button } from '@jetset/jetset'
 
 class Counter extends Widget {
   count = reactive(0)
@@ -38,19 +38,30 @@ new Application(new Counter()).mount('#app')
 
 All components are TypeScript objects, but they render genuine browser DOM nodes. `Column` and `Row` are flex containers using different directions. Subclasses forwarding a root widget do not insert an additional wrapper.
 
+## Workspace packages
+
+| Package | API | Workspace dependencies |
+| --- | --- | --- |
+| `@jetset/core` | `reactive`, `isReactive`, `watch`, `batch` | None |
+| `@jetset/dom` | `Widget`, `Application` and DOM types | `@jetset/core` |
+| `@jetset/ui` | Built-in widgets such as `Box`, `Column`, `Text` and `Button` | `@jetset/dom` |
+| `@jetset/jetset` | All existing public APIs via one import | `@jetset/core`, `@jetset/dom`, `@jetset/ui` |
+| `@jetset/store` | Reserved for state management; no implementation or exports yet | None |
+| `@jetset/router` | Reserved for routing; no implementation or exports yet | None |
+
 ## Try it locally
 
-Requires Node.js 22+ and TypeScript.
+Requires Node.js 22+ and the pnpm version pinned in `package.json` (available via Corepack). Run these commands from the repository root:
 
 ```sh
-npm install
-npm run typecheck
-npm test
-npm run example:build
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm test
+pnpm run example:build
 python3 -m http.server 8000
 ```
 
-Open [the counter example](http://localhost:8000/examples/counter/) in your browser. The example uses TypeScript's standard transpilation, not a Jetset-specific compiler.
+Open [the counter example](http://localhost:8000/examples/counter/) in your browser. It uses standard TypeScript output and a browser import map for the workspace packages. To build just the library packages, run `pnpm run build`.
 
 ## Current functionality
 
@@ -62,7 +73,7 @@ Open [the counter example](http://localhost:8000/examples/counter/) in your brow
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
 - [x] Custom widget root forwarding
-- [x] Dependency-free runtime, TypeScript build and Node.js tests
+- [x] No third-party runtime dependencies, TypeScript build and Node.js tests
 - [ ] Reactive two-way input bindings and form widgets
 - [ ] Complete conditional class/array and typed style APIs
 - [ ] Robust keyed-item data updates when immutable objects are replaced
@@ -72,5 +83,3 @@ Open [the counter example](http://localhost:8000/examples/counter/) in your brow
 ## Design boundaries
 
 A normal `Widget` wraps its content in one element (a `div` by default). A custom widget whose `render()` returns another `Widget` forwards that root element instead. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are native `EventListener` callbacks.
-
-The project intentionally starts as a single small TypeScript package. Optional router/store modules and ecosystem packages will be extracted only when their APIs are sufficiently stable.

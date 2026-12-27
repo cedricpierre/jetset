@@ -1,4 +1,4 @@
-import { Widget, type Content, type Value } from './widget.js'
+import { Widget, type Content, type Value } from '@jetset/dom'
 export function Box(content: Content = []): Widget { return new Widget(content) }
 export function Column(content: Content = []): Widget {
   return Box(content).style({ display: 'flex', flexDirection: 'column' })

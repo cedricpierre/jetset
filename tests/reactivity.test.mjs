@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { reactive, isReactive, watch, batch } from '../dist/index.js'
+import { reactive, isReactive, watch, batch } from '@jetset/core'
 
 test('all types expose .value', () => {
   const count = reactive(1), user = reactive({ name: 'A' }), users = reactive([1])

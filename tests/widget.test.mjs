@@ -1,6 +1,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { Application, Widget, reactive, Box, Column, Row, Text, Button } from '../dist/index.js'
+import { reactive } from '@jetset/core'
+import { Application, Widget, reactive as jetsetReactive, Box, Column, Row, Text, Button } from '@jetset/jetset'
 
 class NodeMock {
   constructor() { this.parentNode = null; this.childNodes = [] }
@@ -47,6 +48,10 @@ before(() => {
   }
 })
 function textOf(node) { return node instanceof TextMock ? node.data : node.childNodes.map(textOf).join('') }
+
+test('the facade exposes the same reactivity instance as core', () => {
+  assert.equal(jetsetReactive, reactive)
+})
 
 test('Box, Row and Column map to native div and CSS flex', () => {
   const host = new ElementMock('root')

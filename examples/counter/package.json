@@ -1,0 +1,11 @@
+{
+  "name": "@jetset/counter-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@jetset/jetset": "workspace:*"
+  }
+}

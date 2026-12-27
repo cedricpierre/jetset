@@ -1,4 +1,4 @@
-import { isReactive, watch, type Reactive } from './reactivity.js'
+import { isReactive, watch, type Reactive } from '@jetset/core'
 
 export type Value<T> = T | Reactive<T> | (() => T)
 export type Content = Widget | string | number | boolean | null | undefined | Reactive<Content> | (() => Content) | readonly Content[]
