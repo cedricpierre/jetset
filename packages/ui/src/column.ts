@@ -1,4 +1,4 @@
-import type { Content } from '@jetset/dom'
+import type { Content } from '../../dom/src/index.js'
 import { Box } from './box.js'
 
 export class Column extends Box {

@@ -9,17 +9,17 @@ bun install --frozen-lockfile
 bun run check
 ```
 
-Bun is a development dependency only. Packages emit ordinary ESM and do not import Bun APIs.
+Bun builds a standard ESM bundle from `packages/index.ts`. TypeScript emits its declarations separately. Both are distributed in the single `@jetset/jetset` package.
 
-## Package boundaries
+## Module boundaries
 
 ```text
-@jetset/ui  ->  @jetset/dom  ->  @jetset/core
-@jetset/ui  ->  @jetset/router -> @jetset/core
-@jetset/store -> @jetset/core
+ui    -> dom    -> core
+ui    -> router -> core
+store -> core
 ```
 
-Source imports always use package names, never paths into another package. `@jetset/core` is platform-independent and must stay free of DOM or browser dependencies. Every package has an explicit `package.json` export and its own TypeScript build configuration.
+Source modules import each other directly; the examples use the public `@jetset/jetset` entry point. Core is platform-independent and must stay free of DOM or browser dependencies.
 
 ## Quality and contribution workflow
 

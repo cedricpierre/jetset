@@ -1,4 +1,4 @@
-import { type Content, Widget } from '@jetset/dom'
+import { type Content, Widget } from '../../dom/src/index.js'
 
 export class Box extends Widget<HTMLDivElement> {
   constructor(content: Content = []) {

@@ -3,12 +3,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@jetset/core": ["./packages/core/src/index.ts"],
-      "@jetset/dom": ["./packages/dom/src/index.ts"],
-      "@jetset/ui": ["./packages/ui/src/index.ts"],
-      "@jetset/router": ["./packages/router/src/index.ts"],
-      "@jetset/store": ["./packages/store/src/index.ts"]
+      "@jetset/jetset": ["./packages/index.ts"]
     }
   },
-  "include": ["packages/*/src/**/*.ts", "examples/*/main.ts"]
+  "include": ["packages/**/*.ts", "examples/*/main.ts"]
 }

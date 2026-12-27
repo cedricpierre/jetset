@@ -1,6 +1,6 @@
-import { reactive } from '@jetset/core'
-import { type Content, type Value, Widget } from '@jetset/dom'
-import type { NamedDestination, Router } from '@jetset/router'
+import { reactive } from '../../core/src/index.js'
+import { type Content, type Value, Widget } from '../../dom/src/index.js'
+import type { NamedDestination, Router } from '../../router/src/index.js'
 
 type RouteOptions = Omit<NamedDestination, 'name'> & { replace?: boolean }
 type LinkAction =

@@ -1,4 +1,4 @@
-import { type Value, Widget } from '@jetset/dom'
+import { type Value, Widget } from '../../dom/src/index.js'
 
 export class Image extends Widget<HTMLImageElement> {
   constructor(source: Value<string>) {

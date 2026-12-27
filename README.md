@@ -18,9 +18,7 @@ Jetset is an experimental widget-based TypeScript framework that composes native
 ## Example
 
 ```ts
-import { reactive } from '@jetset/core'
-import { Application, Widget } from '@jetset/dom'
-import { Button, Column, Text } from '@jetset/ui'
+import { Application, Button, Column, reactive, Text, Widget } from '@jetset/jetset'
 
 class Counter extends Widget {
   count = reactive(0)
@@ -39,15 +37,14 @@ new Application(new Counter()).mount('#app')
 
 ## Widgets and native elements
 
-Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. The packages don't provide callable versions of the classes.
+Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. Jetset doesn't provide callable versions of the classes.
 
 `Widget<E extends HTMLElement = HTMLElement>` owns its native element. The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. `Box` owns an `HTMLDivElement`; `Row` and `Column` extend `Box` and set their CSS flex direction on that same element. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
 Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
 
 ```ts
-import { Widget } from '@jetset/dom'
-import { Button } from '@jetset/ui'
+import { Button, Widget } from '@jetset/jetset'
 
 class PrimaryButton extends Button {
   constructor(label: string) {
@@ -68,9 +65,7 @@ When a widget narrows its native element type, supply a compatible tag to `super
 ## Native forms and bindings
 
 ```ts
-import { reactive } from '@jetset/core'
-import { Application } from '@jetset/dom'
-import { Button, Checkbox, Form, Input } from '@jetset/ui'
+import { Application, Button, Checkbox, Form, Input, reactive } from '@jetset/jetset'
 
 const email = reactive('')
 const remember = reactive(false)
@@ -99,7 +94,7 @@ new Application(form).mount('#app')
 ## Shared state and persistence
 
 ```ts
-import { Store } from '@jetset/store'
+import { Store } from '@jetset/jetset'
 
 const preferences = new Store({ compact: false }, { key: 'preferences', storage: localStorage })
 
@@ -113,8 +108,7 @@ Read `preferences.state.value` in a reactive expression, mutate it directly, or 
 ## Routing
 
 ```ts
-import { Router } from '@jetset/router'
-import { Column, Link, Text } from '@jetset/ui'
+import { Column, Link, Router, Text } from '@jetset/jetset'
 
 const router = new Router([
   { path: '/', name: 'home' },
@@ -138,53 +132,55 @@ The router synchronizes `current.value` with browser history. Use `navigate(path
 
 Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`, `.back()` or `.forward()`. Named links have a real `href`, so copy-link and open-in-new-tab still work. History controls are keyboard-operable buttons for accessibility. Ordinary links such as `new Link('Website').href('https://example.com')` keep native navigation.
 
-## Workspace packages
+## Library modules
 
-| Package          | API                                                               | Workspace dependencies                          |
-| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
-| `@jetset/core`   | `reactive`, `isReactive`, `watch`, `batch`                        | None                                            |
-| `@jetset/dom`    | `Widget`, `Application` and DOM types                             | `@jetset/core`                                  |
-| `@jetset/ui`     | Native widget classes, including router-aware `Link`              | `@jetset/core`, `@jetset/dom`, `@jetset/router` |
-| `@jetset/store`  | Shared reactive state and optional JSON persistence               | `@jetset/core`                                  |
-| `@jetset/router` | Browser history, named routes, path parameters and nested matches | `@jetset/core`                                  |
+All public APIs are available from `@jetset/jetset`. The source is organized into five modules:
+
+| Module | API                                                                |
+| ------ | ------------------------------------------------------------------ |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`                         |
+| DOM    | `Widget`, `Application`, and DOM types                             |
+| UI     | Native widget classes, including router-aware `Link`               |
+| Store  | Shared reactive state and optional JSON persistence                |
+| Router | Browser history, named routes, path parameters, and nested matches |
 
 ## Try it locally
 
-Requires Bun `1.2.15`, pinned by `packageManager` and `engines`. Run these commands from the repository root:
+Requires Bun `1.2.15`, pinned by `packageManager`. Run these commands from the repository root:
 
 ```sh
 bun install --frozen-lockfile
-bun run check
-bun run dev
-python3 -m http.server 8000
+bun run serve
 ```
 
-Open the [counter example](http://localhost:8000/examples/counter/) or the [router example](http://localhost:8000/examples/router/) in your browser. The router example demonstrates named links, a nested project detail route, and browser history. The static server works when navigating from the example's home page. To reload or open a nested URL directly, configure the host to serve `examples/router/index.html` for unmatched paths under `/examples/router/`.
+Open the [counter example](http://127.0.0.1:8000/examples/counter/) or the [router example](http://127.0.0.1:8000/examples/router/) in your browser. The development server builds both examples and serves the router's HTML for nested URLs, so direct links and reloads work. If port 8000 is in use, run `PORT=8001 bun run serve`.
 
-`bun run dev` builds the files; the optional static server is only for manual browser viewing. Bun is only used for development; emitted packages are standard ESM JavaScript and have no Bun runtime dependency.
+Use `bun run dev` if you only want to build the files. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
 
 ## Development commands
 
 | Command                | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
-| `bun install`          | Install the pinned Bun workspace from `bun.lock`                |
-| `bun run dev`          | Build packages and examples for local development               |
-| `bun run build`        | Build packages in dependency order and compile examples         |
-| `bun run typecheck`    | Type-check package source and examples                          |
+| `bun install`          | Install the pinned dependencies from `bun.lock`                 |
+| `bun run dev`          | Build the library and examples for local development            |
+| `bun run serve`        | Build and serve both examples at `127.0.0.1:8000`               |
+| `bun run build`        | Build the library and both examples                             |
+| `bun run build:lib`    | Build the publishable library into `dist/`                      |
+| `bun run typecheck`    | Type-check library source and examples                          |
 | `bun run lint`         | Run Biome linting and import organization                       |
 | `bun run format`       | Format the repository with Biome                                |
 | `bun run format:check` | Verify formatting without changing files                        |
 | `bun run check`        | Run formatting verification, linting, type-checking, and builds |
 
-Automated tests are currently not included in this repository. The example can be opened with any static file server after `bun run dev`.
+Automated tests are currently not included in this repository.
 
 ## Repository structure and distribution
 
-`@jetset/core` has no DOM dependency and contains the Proxy-based reactivity engine. `@jetset/dom` owns the generic widget, DOM rendering, modifiers, and lifecycle. `@jetset/ui` contains one native widget class per source file. The store and router depend only on core; neither depends on widgets or on the other package.
+Core has no DOM dependency and contains the Proxy-based reactivity engine. The DOM module owns the generic widget, DOM rendering, modifiers, and lifecycle. UI contains one native widget class per source file. The store and router depend only on core.
 
-The workspace uses explicit, one-way dependencies. The widget package uses DOM and Router, and both depend on core. Each package builds separately with TypeScript into its own `dist` directory and exports standard ESM plus declarations, source maps, and declaration maps. There is no umbrella package and no bundler. Consumers can use npm, pnpm, Yarn, Bun, Node.js, Vite, or another compatible ESM toolchain.
+Bun bundles `packages/index.ts` into `dist/index.js`, with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. Both are part of the same npm package, `@jetset/jetset`, with one public entry point and no runtime dependencies. Run `npm pack` to build the library and create a local archive.
 
-Biome is the sole formatter, linter, and import organizer. TypeScript remains the compiler and Bun is the development runtime, package manager, workspace runner, and unit test runner. No browser automation framework is required.
+Biome handles formatting, linting, and import organization. Bun builds JavaScript; TypeScript checks types and emits declarations.
 
 ## Current functionality
 
@@ -197,7 +193,7 @@ Biome is the sole formatter, linter, and import organizer. TypeScript remains th
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
 - [x] Custom widget root forwarding
-- [x] No third-party runtime dependencies and standard TypeScript builds
+- [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
 - [ ] Complete conditional class/array and typed style APIs
 - [ ] Robust keyed-item data updates when immutable objects are replaced

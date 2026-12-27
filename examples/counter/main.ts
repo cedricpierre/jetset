@@ -1,6 +1,4 @@
-import { reactive } from '@jetset/core'
-import { Application, Widget } from '@jetset/dom'
-import { Button, Column, Text } from '@jetset/ui'
+import { Application, Button, Column, reactive, Text, Widget } from '@jetset/jetset'
 
 class Counter extends Widget {
   private count = reactive(0)

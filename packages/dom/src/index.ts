@@ -1,4 +1,4 @@
-import { isReactive, type Reactive, watch } from '@jetset/core'
+import { isReactive, type Reactive, watch } from '../../core/src/index.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
 export type Content =

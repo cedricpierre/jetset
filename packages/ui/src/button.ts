@@ -1,4 +1,4 @@
-import { type Content, type Value, Widget } from '@jetset/dom'
+import { type Content, type Value, Widget } from '../../dom/src/index.js'
 
 export class Button extends Widget<HTMLButtonElement> {
   constructor(content: Content = '') {

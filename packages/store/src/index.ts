@@ -1,4 +1,4 @@
-import { batch, type Reactive, reactive, watch } from '@jetset/core'
+import { batch, type Reactive, reactive, watch } from '../../core/src/index.js'
 
 export interface StoreStorage {
   getItem(key: string): string | null

@@ -1,5 +1,5 @@
-import { isReactive } from '@jetset/core'
-import { type Value, Widget } from '@jetset/dom'
+import { isReactive } from '../../core/src/index.js'
+import { type Value, Widget } from '../../dom/src/index.js'
 
 export class Checkbox extends Widget<HTMLInputElement> {
   constructor(checked?: Value<boolean>) {

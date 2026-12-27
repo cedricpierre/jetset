@@ -1,6 +1,4 @@
-import { Application, Widget } from '@jetset/dom'
-import { Router } from '@jetset/router'
-import { Column, Link, Row } from '@jetset/ui'
+import { Application, Column, Link, Router, Row, Widget } from '@jetset/jetset'
 
 const base = new URL('../', import.meta.url).pathname
 const router = new Router([
