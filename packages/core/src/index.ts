@@ -59,7 +59,11 @@ function flush(): void {
   if (batchDepth || flushing || !pending.size) return
   flushing = true
   const updates = new Map<Effect, number>()
-  let failure: { error: unknown } | undefined
+  let failure:
+    | {
+        error: unknown
+      }
+    | undefined
   try {
     while (pending.size) {
       // Remove only the effect about to run, so cascading writes deduplicate pending effects.
@@ -76,7 +80,9 @@ function flush(): void {
       try {
         observer.run()
       } catch (error) {
-        failure ??= { error }
+        failure ??= {
+          error,
+        }
       }
     }
   } finally {
@@ -202,7 +208,11 @@ function proxify<T>(value: T): T {
     deleteProperty(target, key) {
       const existed = Object.hasOwn(target, key)
       const result = Reflect.deleteProperty(target, key)
-      if (result && existed) trigger(target, [key, ITERATE])
+      if (result && existed)
+        trigger(target, [
+          key,
+          ITERATE,
+        ])
       return result
     },
     ownKeys(target) {

@@ -19,10 +19,5 @@ jobs:
         run: bun run typecheck
       - name: Check formatting and linting
         run: bun run lint && bun run format:check
-      - name: Collect formatting diff for this repair
-        if: always()
-        run: |
-          ./node_modules/.bin/biome check --write . --max-diagnostics=1000 || true
-          echo JETSET_FORMAT_DIFF_BEGIN
-          git diff --binary --no-ext-diff | gzip -c | base64 -w 100
-          echo JETSET_FORMAT_DIFF_END
+      - name: Verify npm package
+        run: npm pack --dry-run

@@ -78,8 +78,16 @@ import { Box, reactive } from '@jetset/jetset'
 const selected = reactive(false)
 
 const card = new Box('Featured')
-  .class(['card', { 'is-selected': selected }])
-  .style({ 'border-width': 2, opacity: () => (selected.value ? 1 : 0.6) })
+  .class([
+    'card',
+    {
+      'is-selected': selected,
+    },
+  ])
+  .style({
+    'border-width': 2,
+    opacity: () => (selected.value ? 1 : 0.6),
+  })
 ```
 
 Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
@@ -242,10 +250,10 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 | Module | API                                                                |
 | ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                  |
-| DOM    | `Widget`, `Application`, and DOM types                            |
-| UI     | Native widget classes for forms, tables, media, and navigation    |
-| Store  | Shared reactive state and optional JSON persistence               |
+| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                |
+| DOM    | `Widget`, `Application`, and DOM types                             |
+| UI     | Native widget classes for forms, tables, media, and navigation     |
+| Store  | Shared reactive state and optional JSON persistence                |
 | Router | Browser history, named routes, path parameters, and nested matches |
 
 ## Try it locally
@@ -264,16 +272,16 @@ The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailw
 
 ## Development commands
 
-| Command                        | Purpose                                                          |
-| ------------------------------ | ---------------------------------------------------------------- |
+| Command                         | Purpose                                                          |
+| ------------------------------- | ---------------------------------------------------------------- |
 | `bun install --frozen-lockfile` | Install the pinned dependencies from `bun.lock`                  |
-| `bun run build`                | Bundle the library and emit TypeScript declarations              |
-| `bun test`                     | Run the library unit tests                                       |
-| `bun run typecheck`            | Type-check TypeScript source and tests                           |
-| `bun run lint`                 | Run Biome linting and import organization                        |
-| `bun run format`               | Format the repository with Biome                                 |
-| `bun run format:check`         | Verify formatting without changing files                         |
-| `bun run check`                | Run tests, formatting checks, linting, type-checking, and builds |
+| `bun run build`                 | Bundle the library and emit TypeScript declarations              |
+| `bun test`                      | Run the library unit tests                                       |
+| `bun run typecheck`             | Type-check TypeScript source and tests                           |
+| `bun run lint`                  | Run Biome linting and import organization                        |
+| `bun run format`                | Format the repository with Biome                                 |
+| `bun run format:check`          | Verify formatting without changing files                         |
+| `bun run check`                 | Run tests, formatting checks, linting, type-checking, and builds |
 
 Tests live in `packages/<module>/tests/*.test.ts` and run without a browser. DOM tests use a test double.
 Run the core reactivity suite with `bun run test:reactivity` (or `bun test packages/core/tests`).

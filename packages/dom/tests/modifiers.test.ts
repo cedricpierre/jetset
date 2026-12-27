@@ -43,7 +43,9 @@ afterEach(() => {
 
 test('reacts to nested class inputs and keeps classes shared with the forwarded root', () => {
   const active = reactive(true)
-  const extra = reactive(['extra'])
+  const extra = reactive([
+    'extra',
+  ])
   const root = new Box().class('shared root')
   class Wrapper extends Widget {
     override render() {
@@ -51,16 +53,41 @@ test('reacts to nested class inputs and keeps classes shared with the forwarded 
     }
   }
   const widget = new Wrapper()
-    .class(['base', extra, () => active.value && 'shared selected', { selected: active }])
+    .class([
+      'base',
+      extra,
+      () => active.value && 'shared selected',
+      {
+        selected: active,
+      },
+    ])
     .class(() => active.value && 'base')
   widget.mountTo(parent)
-  expect([...element.classes].sort()).toEqual(['base', 'extra', 'root', 'selected', 'shared'])
+  expect(
+    [
+      ...element.classes,
+    ].sort(),
+  ).toEqual([
+    'base',
+    'extra',
+    'root',
+    'selected',
+    'shared',
+  ])
 
   extra.value.push('added')
   expect(element.classes.has('added')).toBe(true)
   active.value = false
   extra.value = []
-  expect([...element.classes].sort()).toEqual(['base', 'root', 'shared'])
+  expect(
+    [
+      ...element.classes,
+    ].sort(),
+  ).toEqual([
+    'base',
+    'root',
+    'shared',
+  ])
 
   widget.unmount()
   active.value = true
