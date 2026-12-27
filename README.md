@@ -6,6 +6,10 @@ Jetset is an experimental, widget-based TypeScript framework for composing nativ
 
 > **Status: early prototype, not production-ready.** This repository is private and not published as an npm package.
 
+## Documentation
+
+Start with the [documentation](docs/index.md) for guided examples, API usage and the development guide.
+
 ## Philosophy
 
 - **Everything is a Widget.** Use persistent TypeScript classes with explicit lifecycles.
@@ -308,13 +312,13 @@ Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`,
 
 All public APIs are available from `@jetset/jetset`. The source is organized into five modules:
 
-| Module | API                                                                |
-| ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                |
-| DOM    | `Widget`, `Application`, and DOM types                             |
-| UI     | Native widget classes for forms, tables, media, and navigation     |
-| Store  | Shared reactive state and optional JSON persistence                |
-| Router | Browser history, named routes, path parameters, and nested matches |
+| Module | API                                                                     |
+| ------ | ----------------------------------------------------------------------- |
+| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`, `repeater`, `when` |
+| DOM    | `Widget`, `Application`, and DOM types                                  |
+| UI     | Native widget classes for forms, tables, media, and navigation          |
+| Store  | Shared reactive state and optional JSON persistence                     |
+| Router | Browser history, named routes, path parameters, and nested matches      |
 
 ## Try it locally
 
@@ -368,7 +372,8 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
 - [x] Conditional class arrays and maps, and typed CSS styles
-- [ ] SSR, hydration and a documentation site
+- [x] Markdown documentation and usage guides
+- [ ] SSR, hydration and a generated documentation site
 
 ## Design boundaries
 

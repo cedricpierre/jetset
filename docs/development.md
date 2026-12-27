@@ -28,3 +28,11 @@ Use `bun run check` before opening a pull request. It does not modify files. Use
 ## Limitations
 
 Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. Core `repeater()` subscriptions reconcile factory results by item identity and occurrence. DOM mounts and moves the corresponding ranges without wrapper elements. Ordinary dynamic arrays are rebuilt on updates. Core `when()` produces a lazy conditional expression consumed by the ordinary content renderer. SSR, hydration, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
+
+## Documentation workflow
+
+Edit the English Markdown guides under `docs/guide/` and link new pages from [the documentation index](index.md). Keep examples aligned with the public exports and document intentional API changes in the same pull request.
+
+The proposed site generator is VitePress. It can build these guides as a static documentation site without adding a runtime dependency to Jetset. TypeDoc can generate an API reference from `packages/index.ts` and TypeScript documentation comments.
+
+Neither generator is configured yet. When adding them, keep their dependencies development-only, verify the documentation build in CI and publish only to an authorized hosting destination.
