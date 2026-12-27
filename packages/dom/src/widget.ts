@@ -52,8 +52,10 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     }
   }
   if (isReactive(content) || typeof content === 'function') {
-    let start: Comment | undefined
-    let end: Comment | undefined
+    const start = document.createComment('jetset:start')
+    const end = document.createComment('jetset:end')
+    parent.insertBefore(start, before)
+    parent.insertBefore(end, before)
     let mounted: Mounted | undefined
     let textNode: Text | undefined
     let keyed = new Map<Key, Mounted>()
@@ -72,17 +74,9 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
           textNode.data = text
         } else {
           textNode = document.createTextNode(text)
-          parent.insertBefore(textNode, end ?? before)
+          parent.insertBefore(textNode, end)
         }
         return
-      }
-      if (!end) {
-        // Text owns its position until the source needs to render other content.
-        const position = textNode ?? before
-        start = document.createComment('jetset:start')
-        end = document.createComment('jetset:end')
-        parent.insertBefore(start, position)
-        parent.insertBefore(end, position)
       }
       if (textNode) {
         textNode.remove()
@@ -116,17 +110,14 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       mounted = mountContent(next, parent, end)
     })
     return {
-      get nodes() {
-        if (start && end) return [start, end]
-        return textNode ? [textNode] : []
-      },
+      nodes: [start, end],
       dispose: () => {
         stop?.()
         mounted?.dispose()
         for (const item of keyed.values()) item.dispose()
         textNode?.remove()
-        start?.remove()
-        end?.remove()
+        start.remove()
+        end.remove()
       },
     }
   }
@@ -172,7 +163,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private classes: Value<string>[] = []
   private styles: Style[] = []
   private attributes: Array<[string, Value<string | number | boolean | null | undefined>]> = []
-  private handlers: Array<[string, EventListener]> = []
+  private handlers = new Map<string, Set<EventListener>>()
   private bindings: Array<() => (() => void) | undefined> = []
   private condition: Value<boolean> | undefined
   private cleanups: Array<() => void> = []
@@ -188,9 +179,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       ? [content?: Content, tagName?: WidgetTag<E>]
       : [content: Content, tagName: WidgetTag<E>]
   ) {
-    if (new.target === Widget) throw new TypeError('Widget is abstract; use a concrete widget class')
+    if (new.target === Widget)
+      throw new TypeError('Widget is abstract; use a concrete widget class')
     this.content = content
-    this.tagName = tagName?.toLowerCase()
+
+    if (tagName !== undefined) this.tag(tagName)
   }
   /** Override to compose widgets; the returned root has no additional wrapper. */
   render(): Content {
@@ -236,7 +229,25 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    this.handlers.push([name, handler])
+    let listeners = this.handlers.get(name)
+    if (!listeners) {
+      listeners = new Set<EventListener>()
+      this.handlers.set(name, listeners)
+    }
+    listeners.add(handler)
+    return this
+  }
+  /** Remove a listener from the current element and future mounts. */
+  off<K extends keyof HTMLElementEventMap>(
+    name: K,
+    handler: (event: HTMLElementEventMap[K]) => void,
+  ): this
+  off(name: string, handler: EventListener): this
+  off(name: string, handler: EventListener): this {
+    const listeners = this.handlers.get(name)
+    if (!listeners?.delete(handler)) return this
+    if (!listeners.size) this.handlers.delete(name)
+    this.node?.removeEventListener(name, handler)
     return this
   }
   when(condition: Value<boolean>): this {
@@ -334,9 +345,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       )
     }
     for (const bind of this.bindings) this.addCleanup(bind())
-    for (const [name, handler] of this.handlers) {
-      el.addEventListener(name, handler)
-      this.cleanups.push(() => el.removeEventListener(name, handler))
+    for (const [name, listeners] of this.handlers) {
+      for (const listener of listeners) el.addEventListener(name, listener)
     }
   }
   private mountElement(parent: Node, before: Node | null): E {
@@ -370,6 +380,9 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (!this.node) return
     this.onUnmount()
     for (const cleanup of this.cleanups.splice(0)) cleanup()
+    for (const [name, listeners] of this.handlers) {
+      for (const listener of listeners) this.node.removeEventListener(name, listener)
+    }
     this.child?.dispose()
     this.child = undefined
     if (this.rootWidget) {

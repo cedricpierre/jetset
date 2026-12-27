@@ -1,23 +1,20 @@
-import { Application, Button, Column, Paragraph, Row, Store, Title } from '@jetset/jetset'
+import { Application, Button, Column, Paragraph, Row, Title } from '@jetset/jetset'
 
-const cart = new Store(
-  { notebooks: 0, pens: 0 },
-  { key: 'jetset-example-cart', storage: localStorage },
-)
+import store from './store.js'
 
 const controls = new Row([
   new Button('Add notebook ($5)').on('click', () => {
-    cart.update((state) => {
+    store.update((state) => {
       state.notebooks += 1
     })
   }),
   new Button('Add pen ($2)').on('click', () => {
-    cart.update((state) => {
+    store.update((state) => {
       state.pens += 1
     })
   }),
   new Button('Empty cart').on('click', () => {
-    cart.update((state) => {
+    store.update((state) => {
       state.notebooks = 0
       state.pens = 0
     })
@@ -25,7 +22,7 @@ const controls = new Row([
 ]).style({ gap: '0.5rem', flexWrap: 'wrap' })
 
 const summary = new Paragraph(() => {
-  const { notebooks, pens } = cart.state.value
+  const { notebooks, pens } = store.state.value
   return `Notebooks: ${notebooks} · Pens: ${pens} · Total: $${notebooks * 5 + pens * 2}`
 }).attr('aria-live', 'polite')
 

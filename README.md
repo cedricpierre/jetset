@@ -109,7 +109,9 @@ import { Video } from '@jetset/jetset'
 
 const video = new Video('/demo.mp4', [
   { src: '/demo.en.vtt', srclang: 'en', label: 'English', default: true },
-]).poster('/demo.jpg').preload('metadata')
+])
+  .poster('/demo.jpg')
+  .preload('metadata')
 ```
 
 ## Shared state and persistence
@@ -183,17 +185,19 @@ Use `bun run build` to build the library for distribution. Jetset ships as stand
 
 ## Development commands
 
-| Command                | Purpose                                                         |
-| ---------------------- | --------------------------------------------------------------- |
-| `bun install`          | Install the pinned dependencies from `bun.lock`                 |
-| `bun run build`        | Build the publishable library and the examples                  |
-| `bun run typecheck`    | Type-check library source and examples                          |
-| `bun run lint`         | Run Biome linting and import organization                       |
-| `bun run format`       | Format the repository with Biome                                |
-| `bun run format:check` | Verify formatting without changing files                        |
-| `bun run check`        | Run formatting verification, linting, type-checking, and builds |
+| Command                | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `bun install`          | Install the pinned dependencies from `bun.lock`                  |
+| `bun run build`        | Build the publishable library and the examples                   |
+| `bun test`             | Run the Core and Store unit tests                               |
+| `bun run typecheck`    | Type-check library source, examples, and tests                   |
+| `bun run lint`         | Run Biome linting and import organization                        |
+| `bun run format`       | Format the repository with Biome                                 |
+| `bun run format:check` | Verify formatting without changing files                         |
+| `bun run check`        | Run tests, formatting checks, linting, type-checking, and builds |
 
-Automated tests are currently not included in this repository.
+Tests live in `packages/<module>/tests/*.test.ts` and run without a DOM or browser.
+To run a single module's tests, use `bun test packages/core/tests`.
 
 ## Repository structure and distribution
 
