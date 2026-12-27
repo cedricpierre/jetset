@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "dev": "bun run build",
-    "build": "bun run --filter @jetset/core build && bun run --filter @jetset/dom build && bun run --filter @jetset/ui build && bun run example:build",
+    "build": "bun run --filter @jetset/core build && bun run --filter @jetset/dom build && bun run --filter @jetset/ui --filter @jetset/store --filter @jetset/router build && bun run example:build",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write .",

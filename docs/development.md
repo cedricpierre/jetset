@@ -15,8 +15,8 @@ Bun is a development dependency only. Packages emit ordinary ESM and do not impo
 
 ```text
 @jetset/ui  ->  @jetset/dom  ->  @jetset/core
-@jetset/store     (reserved, no implementation)
-@jetset/router    (reserved, no implementation)
+@jetset/store -> @jetset/core
+@jetset/router -> @jetset/core
 ```
 
 Source imports always use package names, never paths into another package. `@jetset/core` is platform-independent and must stay free of DOM or browser dependencies. Every package has an explicit `package.json` export and its own TypeScript build configuration.
@@ -27,4 +27,4 @@ Use `bun run check` before opening a pull request. It does not modify files. Use
 
 ## Limitations
 
-The store and router packages are not implemented. SSR, hydration, immutable keyed-item updates, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
+Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. SSR, hydration, immutable keyed-item updates, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.

@@ -2,6 +2,21 @@
   "name": "@jetset/store",
   "version": "0.0.1",
   "private": true,
-  "description": "Reserved for Jetset state management; no public API yet",
-  "exports": {}
+  "description": "Shared reactive state and optional persistence for Jetset",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@jetset/core": "workspace:*"
+  }
 }
