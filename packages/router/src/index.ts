@@ -159,6 +159,14 @@ export class Router {
     this.sync()
   }
 
+  back(): void {
+    this.browser.history.back()
+  }
+
+  forward(): void {
+    this.browser.history.forward()
+  }
+
   /** Stop observing browser history and hash changes. */
   dispose(): void {
     this.browser.removeEventListener('popstate', this.sync)

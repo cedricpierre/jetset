@@ -114,7 +114,7 @@ Read `preferences.state.value` in a reactive expression, mutate it directly, or 
 
 ```ts
 import { Router } from '@jetset/router'
-import { Button, Column, Text } from '@jetset/ui'
+import { Column, Link, Text } from '@jetset/ui'
 
 const router = new Router([
   { path: '/', name: 'home' },
@@ -122,9 +122,9 @@ const router = new Router([
 ])
 
 const view = new Column([
-  new Button('Open project').on('click', () => {
-    router.navigate({ name: 'project', params: { id: 42 } })
-  }),
+  new Link('Open project', router).to('project', { params: { id: 42 } }),
+  new Link('Back', router).back(),
+  new Link('Forward', router).forward(),
   new Text(() => {
     const route = router.current.value
     if (route.name === 'project') return `Project ${route.params.id}`
@@ -136,15 +136,17 @@ const view = new Column([
 
 The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. For direct links and reloads, configure the host to serve the app HTML at client-side routes.
 
+Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`, `.back()` or `.forward()`. Named links have a real `href`, so copy-link and open-in-new-tab still work. History controls are keyboard-operable buttons for accessibility. Ordinary links such as `new Link('Website').href('https://example.com')` keep native navigation.
+
 ## Workspace packages
 
-| Package          | API                                                               | Workspace dependencies        |
-| ---------------- | ----------------------------------------------------------------- | ----------------------------- |
-| `@jetset/core`   | `reactive`, `isReactive`, `watch`, `batch`                        | None                          |
-| `@jetset/dom`    | `Widget`, `Application` and DOM types                             | `@jetset/core`                |
-| `@jetset/ui`     | Native widget classes, including `Input`, `Checkbox` and `Form`   | `@jetset/core`, `@jetset/dom` |
-| `@jetset/store`  | Shared reactive state and optional JSON persistence               | `@jetset/core`                |
-| `@jetset/router` | Browser history, named routes, path parameters and nested matches | `@jetset/core`                |
+| Package          | API                                                               | Workspace dependencies                          |
+| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| `@jetset/core`   | `reactive`, `isReactive`, `watch`, `batch`                        | None                                            |
+| `@jetset/dom`    | `Widget`, `Application` and DOM types                             | `@jetset/core`                                  |
+| `@jetset/ui`     | Native widget classes, including router-aware `Link`              | `@jetset/core`, `@jetset/dom`, `@jetset/router` |
+| `@jetset/store`  | Shared reactive state and optional JSON persistence               | `@jetset/core`                                  |
+| `@jetset/router` | Browser history, named routes, path parameters and nested matches | `@jetset/core`                                  |
 
 ## Try it locally
 
@@ -178,7 +180,7 @@ Automated tests are currently not included in this repository. The example can b
 
 `@jetset/core` has no DOM dependency and contains the Proxy-based reactivity engine. `@jetset/dom` owns the generic widget, DOM rendering, modifiers, and lifecycle. `@jetset/ui` contains one native widget class per source file. The store and router depend only on core; neither depends on widgets or on the other package.
 
-The workspace uses explicit, one-way dependencies: `ui → dom → core`. Each package builds separately with TypeScript into its own `dist` directory and exports standard ESM plus declarations, source maps, and declaration maps. There is no umbrella package and no bundler. Consumers can use npm, pnpm, Yarn, Bun, Node.js, Vite, or another compatible ESM toolchain.
+The workspace uses explicit, one-way dependencies. The widget package uses DOM and Router, and both depend on core. Each package builds separately with TypeScript into its own `dist` directory and exports standard ESM plus declarations, source maps, and declaration maps. There is no umbrella package and no bundler. Consumers can use npm, pnpm, Yarn, Bun, Node.js, Vite, or another compatible ESM toolchain.
 
 Biome is the sole formatter, linter, and import organizer. TypeScript remains the compiler and Bun is the development runtime, package manager, workspace runner, and unit test runner. No browser automation framework is required.
 

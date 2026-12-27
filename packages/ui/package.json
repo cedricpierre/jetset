@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@jetset/core": "workspace:*",
-    "@jetset/dom": "workspace:*"
+    "@jetset/dom": "workspace:*",
+    "@jetset/router": "workspace:*"
   }
 }

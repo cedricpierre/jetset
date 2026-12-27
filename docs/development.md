@@ -15,8 +15,8 @@ Bun is a development dependency only. Packages emit ordinary ESM and do not impo
 
 ```text
 @jetset/ui  ->  @jetset/dom  ->  @jetset/core
+@jetset/ui  ->  @jetset/router -> @jetset/core
 @jetset/store -> @jetset/core
-@jetset/router -> @jetset/core
 ```
 
 Source imports always use package names, never paths into another package. `@jetset/core` is platform-independent and must stay free of DOM or browser dependencies. Every package has an explicit `package.json` export and its own TypeScript build configuration.
