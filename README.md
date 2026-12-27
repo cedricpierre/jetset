@@ -310,7 +310,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 | Module | API                                                                |
 | ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `watch`, `batch`                |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`                         |
 | DOM    | `Widget`, `Application`, and DOM types                             |
 | UI     | Native widget classes for forms, tables, media, and navigation     |
 | Store  | Shared reactive state and optional JSON persistence                |
