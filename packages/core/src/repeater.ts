@@ -5,12 +5,25 @@ export interface Repeated<R> {
   readonly content: R
 }
 
-/** Maintains a projection of a collection by item identity, independently of rendering. */
-export class Repeater<T, R> {
-  readonly subscribe: (update: (entries: readonly Repeated<R>[]) => void) => () => void
+const repeaterBrand = Symbol('repeater')
 
-  constructor(items: readonly T[] | (() => readonly T[]), create: (item: T) => R) {
-    this.subscribe = (update) => {
+export interface Repeater<R> {
+  readonly [repeaterBrand]: true
+  readonly subscribe: (update: (entries: readonly Repeated<R>[]) => void) => () => void
+}
+
+export function isRepeater(value: unknown): value is Repeater<unknown> {
+  return typeof value === 'object' && value !== null && repeaterBrand in value
+}
+
+/** Maintains a projection of a collection by item identity, independently of rendering. */
+export function repeater<T, R>(
+  items: readonly T[] | (() => readonly T[]),
+  create: (item: T) => R,
+): Repeater<R> {
+  return {
+    [repeaterBrand]: true,
+    subscribe(update) {
       let previous = new Map<T, Repeated<R>[]>()
       const stop = watch(
         () => {
@@ -39,6 +52,6 @@ export class Repeater<T, R> {
         stop()
         previous.clear()
       }
-    }
+    },
   }
 }

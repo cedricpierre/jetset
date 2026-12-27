@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Repeated, Repeater, reactive } from '../src/index.js'
+import { type Repeated, reactive, repeater } from '../src/index.js'
 
 test('projects only new items, preserves identity on reorder and releases removed entries', () => {
   const users = reactive([
@@ -13,13 +13,13 @@ test('projects only new items, preserves identity on reorder and releases remove
   const bob = users[1]
   if (!bob) throw new Error('Missing user')
   let created = 0
-  const repeater = new Repeater(users, (user) => {
+  const projection = repeater(users, (user) => {
     created++
     return user.name
   })
   let entries: readonly Repeated<unknown>[] = []
   let updates = 0
-  const stop = repeater.subscribe((next) => {
+  const stop = projection.subscribe((next) => {
     entries = next
     updates++
   })
@@ -51,13 +51,13 @@ test('supports repeated references, primitive values and independent subscriptio
     item,
   ])
   let created = 0
-  const repeater = new Repeater(values, () => ++created)
+  const projection = repeater(values, () => ++created)
   let first: number[] = []
   let second: number[] = []
-  const a = repeater.subscribe((entries) => {
+  const a = projection.subscribe((entries) => {
     first = entries.map((entry) => entry.content)
   })
-  const b = repeater.subscribe((entries) => {
+  const b = projection.subscribe((entries) => {
     second = entries.map((entry) => entry.content)
   })
   expect(first).toEqual([
@@ -84,7 +84,7 @@ test('supports repeated references, primitive values and independent subscriptio
     1,
   ])
   let result: number[] = []
-  const stop = new Repeater(numbers, (n) => n * 2).subscribe((entries) => {
+  const stop = repeater(numbers, (n) => n * 2).subscribe((entries) => {
     result = entries.map((entry) => entry.content)
   })
   numbers.sort()
@@ -104,7 +104,7 @@ test('tracks a derived collection and whole-array replacement', () => {
   const enabled = reactive(true)
   let created = 0
   let result: number[] = []
-  const stop = new Repeater(
+  const stop = repeater(
     () => (enabled.value ? values.filter((n) => n > 1) : []),
     (n) => {
       created++

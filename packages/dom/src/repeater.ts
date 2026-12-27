@@ -11,7 +11,7 @@ function range(start: Node, end: Node): Node[] {
 }
 
 export function mountRepeater(
-  repeater: Repeater<unknown, Content>,
+  repeater: Repeater<Content>,
   parent: Node,
   before: Node | null,
   mount: (content: Content, parent: Node, before: Node | null) => Mounted,

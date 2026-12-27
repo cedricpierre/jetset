@@ -7,7 +7,7 @@ type Cell = TableCell | TableHeaderCell
 
 export class TableRow extends Widget<HTMLTableRowElement> {
   constructor(
-    cells: Value<Cell | readonly Cell[] | Repeater<unknown, Cell | readonly Cell[]>> = [],
+    cells: Value<Cell | readonly Cell[] | Repeater<Cell | readonly Cell[]> | undefined> = [],
   ) {
     super(cells, 'tr')
   }
