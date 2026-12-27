@@ -1,5 +1,5 @@
 {
-  "name": "jetset-framework",
+  "name": "jetset",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -16,7 +16,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "example:build": "tsc -p tsconfig.example.json"
   },
   "devDependencies": {
     "typescript": "^5.8.3"
