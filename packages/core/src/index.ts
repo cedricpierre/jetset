@@ -397,3 +397,5 @@ export function batch<T>(fn: () => T): T {
     flush()
   }
 }
+
+export { type Repeated, Repeater } from './repeater.js'

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, List, ListItem, reactive, Text } from '../../index.js'
+import { Box, List, ListItem, reactive, Repeater, Text } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -58,7 +58,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   const first = new ListItem(text)
   const second = new ListItem('Bob')
   const rows = reactive<ListItem[]>([])
-  const list = new List(rows)
+  const list = new List(new Repeater(rows, (row) => row))
   list.mountTo(parent)
   rows.value.push(first, second)
   expect(parent.textContent).toBe('AdaBob')
@@ -115,8 +115,8 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
     a,
     b,
   ])
-  const box = new Box(() => [
-    rows.value,
+  const box = new Box([
+    new Repeater(rows, (row) => row),
     label,
     '!',
   ])
@@ -134,22 +134,6 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
   expect(parent.textContent).toBe('B+!')
   box.unmount()
   expect(parent.textContent).toBe('')
-})
-
-test('rejects duplicate instances before changing the mounted list', () => {
-  const a = new ListItem('A')
-  const rows = reactive([
-    a,
-  ])
-  const list = new List(rows)
-  list.mountTo(parent)
-  const node = a.element
-  if (!node) throw new Error('Expected mounted widget')
-  expect(() => rows.value.push(a)).toThrow(/duplicate widget/i)
-  expect(a.element).toBe(node)
-  rows.value.pop()
-  expect(parent.textContent).toBe('A')
-  list.unmount()
 })
 
 test('validates static rows before mounting any of them', () => {
@@ -196,5 +180,92 @@ test('binds native map rows to Text without recreating widgets on a field write'
   bob.name = 'Ignored'
   expect(parent.textContent).toBe('CamDanAda')
   expect(renders).toBe(4)
+  box.unmount()
+})
+
+test('creates only new rows and preserves Text instances during direct array changes', () => {
+  const users = reactive([
+    {
+      name: 'Ada',
+    },
+    {
+      name: 'Bob',
+    },
+  ])
+  const labels: Text[] = []
+  const box = new Box(new Repeater(users, (u) => {
+    const label = new Text(u.name)
+    labels.push(label)
+    return label
+  }))
+  box.mountTo(parent)
+  const bob = users[1]
+  const label = labels[1]
+  const node = label?.element
+  if (!bob || !label || !node) throw new Error('Missing mounted user')
+  bob.name = 'Robert'
+  users.reverse()
+  expect(parent.textContent).toBe('RobertAda')
+  expect(labels.length).toBe(2)
+  expect(label.element).toBe(node)
+  users.push({
+    name: 'Cam',
+  })
+  expect(labels.length).toBe(3)
+  users[1] = {
+    name: 'Dan',
+  }
+  expect(labels.length).toBe(4)
+  expect(parent.textContent).toBe('RobertDanCam')
+  expect(labels[0]?.element).toBeUndefined()
+  box.unmount()
+  expect(label.element).toBeUndefined()
+  users.push({
+    name: 'Eve',
+  })
+  expect(labels.length).toBe(4)
+  expect(parent.textContent).toBe('')
+})
+
+test('moves complete multi-node rows including nested repeaters and dynamic fragments', () => {
+  const letters = reactive([
+    'A',
+    'B',
+  ])
+  const numbers = reactive([
+    1,
+    2,
+  ])
+  const suffix = reactive('!')
+  const box = new Box(new Repeater(letters, (letter) => [
+    new Text(letter),
+    new Repeater(numbers, (number) => new Text(number)),
+    () => suffix.value,
+  ]))
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('A12!B12!')
+  letters.reverse()
+  numbers.reverse()
+  suffix.value = '?'
+  expect(parent.textContent).toBe('B21?A21?')
+  letters.pop()
+  expect(parent.textContent).toBe('B21?')
+  box.unmount()
+  expect(parent.textContent).toBe('')
+})
+
+test('creates independent content for duplicate data references', () => {
+  const user = {
+    name: 'A',
+  }
+  const users = reactive([
+    user,
+    user,
+  ])
+  const box = new Box(new Repeater(users, (u) => new Text(u.name)))
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('AA')
+  users.pop()
+  expect(parent.textContent).toBe('A')
   box.unmount()
 })

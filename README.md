@@ -62,7 +62,7 @@ Construct widgets with `new`, for example `new Button('Save')`.
 
 In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and functions that return either type. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
 
-`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or `Repeater`. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
 Reactive arrays expose their indices, length and native methods directly. Plain records expose field bindings, so a text widget can subscribe to a single name.
 
@@ -89,23 +89,20 @@ users.reverse()
 
 Renaming Bob updates only his text. A structural change runs the native `map()` again and creates fresh widgets. Read plain values with `users.value[1]?.name` or replace the entire array through `users.value`. TypeScript accepts plain values and bindings for row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
 
-Jetset identifies each row by its widget instance. Reordering the same instances keeps their elements and bindings mounted. Each instance can appear only once in the list.
+### Repeater
+
+`Repeater` belongs to core. It maintains the results of a factory by item identity, without depending on the DOM. When used as content, Jetset mounts each result without creating an HTML wrapper.
 
 ```ts
-const name = reactive('Ada')
-const ada = new ListItem(new Text(name))
-const bob = new ListItem(new Text('Bob'))
-const rows = reactive([
-  ada,
-  bob,
+new Column([
+  new Title('Users'),
+  new Repeater(users, (u) => new Text(u.name)),
 ])
-
-new Application(new List(rows)).mount('#app')
-rows.value.reverse() // Moves the existing rows
-name.value = 'Ann' // Updates the same Text widget
 ```
 
-A new array can reuse the same widgets. An expression such as `() => users.value.map(user => new ListItem(new Text(user.name)))` creates fresh widgets on every run. Jetset mounts those new rows even when the data IDs are unchanged. Keep widget instances around when their local state should survive a reorder.
+Adding an item creates only its content. Removing an item unmounts only its content. Reordering the same objects moves their existing DOM nodes. Replacing an object mounts new content even when its data ID is the same. Repeated references and primitive values are supported, with one result per occurrence. Each result can contain several widgets, reactive expressions or nested repeaters.
+
+Pass the reactive array directly to keep its field bindings. A function returning an array is also supported for derived collections. Ordinary content arrays remain available for composition; use a `Repeater` when structural changes should preserve row instances. A widget instance cannot be mounted twice.
 
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
@@ -346,7 +343,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive lists that reuse DOM nodes when widget instances move
+- [x] Reactive Repeater collections that reuse content and DOM nodes by item identity
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes

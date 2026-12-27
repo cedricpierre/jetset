@@ -1,4 +1,5 @@
-import { isReactive, type Reactive, watch } from '../../core/src/index.js'
+import { isReactive, type Reactive, Repeater, watch } from '../../core/src/index.js'
+import { mountRepeater } from './repeater.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
 type ClassCondition = Value<boolean | null | undefined>
@@ -12,6 +13,7 @@ type ClassInput =
 export type ClassValue = Value<ClassInput>
 export type Content =
   | Widget
+  | Repeater<unknown, Content>
   | string
   | number
   | boolean
@@ -36,7 +38,7 @@ type StyleProperty = Exclude<CSSProperty, 'cssText' | 'cssFloat'>
 export type Style = Partial<
   Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
 >
-type Mounted = {
+export type Mounted = {
   nodes: Node[]
   dispose(): void
 }
@@ -162,58 +164,29 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       dispose: () => content.unmount(),
     }
   }
+  if (content instanceof Repeater) return mountRepeater(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     const start = document.createComment('jetset:start')
     const end = document.createComment('jetset:end')
     parent.insertBefore(start, before)
     parent.insertBefore(end, before)
-    const widgets = new Map<Widget, Mounted>()
-    let other: Mounted[] = []
+    let child: Mounted | undefined
     let textNode: Text | undefined
     const stop = dynamic(content as Value<Content>, (next) => {
-      if (textNode && (typeof next === 'string' || typeof next === 'number')) {
-        textNode.data = String(next)
-        return
-      }
-      const items: Content[] = []
-      const retained = new Set<Widget>()
-      collectItems(next, items, retained)
-      for (const [widget, mounted] of widgets) {
-        if (retained.has(widget)) continue
-        mounted.dispose()
-        widgets.delete(widget)
-      }
-      for (const item of other) item.dispose()
-      other = []
       if (typeof next === 'string' || typeof next === 'number') {
-        textNode = document.createTextNode(String(next))
-        parent.insertBefore(textNode, end)
+        child?.dispose()
+        child = undefined
+        if (textNode) textNode.data = String(next)
+        else {
+          textNode = document.createTextNode(String(next))
+          parent.insertBefore(textNode, end)
+        }
         return
       }
-      if (textNode) {
-        textNode.remove()
-        textNode = undefined
-      }
-      // Mount new widgets in source order, preserving existing instances and their bindings.
-      for (const widget of retained) {
-        if (!widgets.has(widget)) widgets.set(widget, mountContent(widget, parent, end))
-      }
-
-      // Each item is inserted ahead of its final right sibling, including conditional anchors.
-      let beforeNode: Node = end
-      for (const item of items.reverse()) {
-        const existing = item instanceof Widget && widgets.get(item)
-        if (existing) {
-          for (const node of existing.nodes.reverse()) {
-            if (node.nextSibling !== beforeNode) parent.insertBefore(node, beforeNode)
-            beforeNode = node
-          }
-        } else {
-          const mounted = mountContent(item, parent, beforeNode)
-          other.push(mounted)
-          beforeNode = mounted.nodes[0] ?? beforeNode
-        }
-      }
+      textNode?.remove()
+      textNode = undefined
+      child?.dispose()
+      child = mountContent(next, parent, end)
     })
     return {
       nodes: [
@@ -222,8 +195,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       ],
       dispose: () => {
         stop?.()
-        for (const item of widgets.values()) item.dispose()
-        for (const item of other) item.dispose()
+        child?.dispose()
         textNode?.remove()
         start.remove()
         end.remove()
