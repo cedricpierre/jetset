@@ -386,4 +386,3 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.anchor = undefined
   }
 }
-

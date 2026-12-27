@@ -10,7 +10,7 @@ import {
   Label,
   Legend,
   Output,
-  PageTitle,
+  Title,
   Paragraph,
   Radio,
   reactive,
@@ -94,9 +94,9 @@ const form = new Form([
 })
 
 new Application([
-  new PageTitle('Exemple de formulaire'),
+  new Title('Exemple de formulaire'),
   new Paragraph('Les données envoyées s’affichent ci-dessous. Aucun envoi réseau n’est effectué.'),
-  new Box(() => JSON.stringify(state.value)),
-  new Box(test),
+  new Box(() => JSON.stringify(state.value)).tag('code'),
+
   form,
 ]).mount('#app')

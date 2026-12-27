@@ -5,12 +5,11 @@ import {
   List,
   ListItem,
   Navigation,
-  PageTitle,
   Paragraph,
   Router,
   Row,
   Section,
-  SectionTitle,
+  Title,
 } from '@jetset/jetset'
 
 const base = new URL(document.baseURI).pathname
@@ -43,13 +42,13 @@ const outlet = new Section(() => {
   const { name, params } = router.current.value
   if (name === 'home') {
     return [
-      new SectionTitle('Welcome'),
+      new Title('Welcome').tag('h2'),
       new Paragraph('Browse the project list, then try Back and Forward to revisit a page.'),
     ]
   }
   if (name === 'projects') {
     return [
-      new SectionTitle('Projects'),
+      new Title('Projects').tag('h2'),
       new List(
         projects.map(
           ({ id, title }) =>
@@ -61,17 +60,17 @@ const outlet = new Section(() => {
   const project = name === 'project' ? projects.find(({ id }) => id === params.id) : undefined
   if (project) {
     return [
-      new SectionTitle(project.title),
+      new Title(project.title).tag('h2'),
       new Paragraph(project.description),
       new Link('All projects', router).to('projects'),
     ]
   }
-  return [new SectionTitle('Page not found'), new Link('Go home', router).to('home')]
+  return [new Title('Page not found').tag('h2'), new Link('Go home', router).to('home')]
 }).attr('aria-live', 'polite')
 
 new Application(
   new Column([
-    new PageTitle('Jetset Router Example'),
+    new Title('Jetset Router Example'),
     navigation,
     new Row([new Link('Back', router).back(), new Link('Forward', router).forward()]).style({
       gap: 16,

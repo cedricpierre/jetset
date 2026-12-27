@@ -78,9 +78,8 @@ const remember = reactive(false)
 const loading = reactive(false)
 
 const form = new Form([
-  new Input(email)
+  new Input('email', email)
     .type('email')
-    .name('email')
     .autocomplete('email')
     .placeholder('Email address')
     .attr('aria-label', 'Email address')
@@ -95,9 +94,23 @@ const form = new Form([
 new Application(form).mount('#app')
 ```
 
-`Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. `Checkbox` synchronizes a `Reactive<boolean>` with `checked` and writes back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. The bindings do not manage file selection, radio groups, or synchronize native form resets back to state.
+`Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. A `number` input still binds a string; convert it when you need to do arithmetic. For a `file` input, leave the value unset and read the selected files via `FormData` on submit or the element's `files` property on `change`.
+
+`Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
 
 Try the [interactive two-way binding example](#try-it-locally): edit the name or toggle the checkbox to update the preview, then click **Load example values** to update both controls from reactive state.
+
+## Video
+
+`Video` uses native playback controls by default. Set a poster and preload mode, and provide WebVTT tracks for captions:
+
+```ts
+import { Video } from '@jetset/jetset'
+
+const video = new Video('/demo.mp4', [
+  { src: '/demo.en.vtt', srclang: 'en', label: 'English', default: true },
+]).poster('/demo.jpg').preload('metadata')
+```
 
 ## Shared state and persistence
 

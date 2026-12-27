@@ -1,5 +1,6 @@
-import type { Value } from '../../dom/src/index'
-import { Field } from './field'
+import { isReactive } from '../../core/src/index.js'
+import type { Value } from '../../dom/src/index.js'
+import { Field } from './field.js'
 
 type InputType =
   | 'button'
@@ -32,7 +33,16 @@ export class Input extends Field<HTMLInputElement> {
     this.type(type)
     this.name(name)
 
-    if (value !== undefined) this.bind(value, 'value', 'input', { skipEqual: true })
+    if (value === undefined) return
+    this.bind(value, (element, next) => {
+      if (element.type !== 'file' && element.value !== next) element.value = next
+    })
+    if (isReactive(value)) {
+      this.on('input', () => {
+        const element = this.element
+        if (element && element.type !== 'file') value.value = element.value
+      })
+    }
   }
 
   type(value: Value<InputType>): this {
