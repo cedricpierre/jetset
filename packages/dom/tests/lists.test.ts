@@ -386,3 +386,32 @@ test('keeps a conditional repeater mounted while its condition remains true', ()
   expect(parent.textContent).toBe('C')
   list.unmount()
 })
+
+test('tracks reactive dependencies through native class getters', () => {
+  class User {
+    firstName = reactive('Cedric')
+    lastName = reactive('Pierre')
+
+    get fullName() {
+      return `${this.firstName.value} ${this.lastName.value}`
+    }
+  }
+
+  const user = new User()
+  const label = new Text(() => user.fullName)
+  label.mountTo(parent)
+  try {
+    expect(parent.textContent).toBe('Cedric Pierre')
+    const element = label.element
+    if (!element) throw new Error('Expected mounted label')
+    user.firstName.value = 'John'
+    expect(parent.textContent).toBe('John Pierre')
+    user.lastName.value = 'Smith'
+    expect(parent.textContent).toBe('John Smith')
+    expect(label.element).toBe(element)
+  } finally {
+    label.unmount()
+  }
+  user.firstName.value = 'Ignored'
+  expect(parent.textContent).toBe('')
+})
