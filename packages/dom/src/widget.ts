@@ -160,8 +160,11 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     parent.insertBefore(start, before)
     parent.insertBefore(end, before)
     let child: Mounted | undefined
+    let current: Content
     let textNode: Text | undefined
     const stop = dynamic(content as Value<Content>, (next) => {
+      if (next === current && (next instanceof Widget || isRepeater(next))) return
+      current = next
       if (typeof next === 'string' || typeof next === 'number') {
         child?.dispose()
         child = undefined

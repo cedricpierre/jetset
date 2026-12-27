@@ -343,10 +343,14 @@ test('when composes with repeater and supports multiple contents without a wrapp
     1,
     2,
   ])
-  const box = new Box(repeater(numbers, (n) => when(visible, [
-    new Text(n),
-    '!',
-  ])))
+  const box = new Box(
+    repeater(numbers, (n) =>
+      when(visible, [
+        new Text(n),
+        '!',
+      ]),
+    ),
+  )
   box.mountTo(parent)
   expect(parent.textContent).toBe('1!2!')
   numbers.reverse()
@@ -357,4 +361,28 @@ test('when composes with repeater and supports multiple contents without a wrapp
   expect(parent.textContent).toBe('2!1!')
   box.unmount()
   expect(parent.textContent).toBe('')
+})
+
+test('keeps a conditional repeater mounted while its condition remains true', () => {
+  const values = reactive([
+    'A',
+  ])
+  let created = 0
+  const rows = repeater(values, (value) => {
+    created++
+    return new ListItem(value)
+  })
+  const list = new List(when(() => values.length > 0, rows))
+  list.mountTo(parent)
+  values.push('B')
+  expect(created).toBe(2)
+  expect(parent.textContent).toBe('AB')
+  values.pop()
+  expect(created).toBe(2)
+  values.pop()
+  expect(parent.textContent).toBe('')
+  values.push('C')
+  expect(created).toBe(3)
+  expect(parent.textContent).toBe('C')
+  list.unmount()
 })

@@ -110,8 +110,15 @@ Pass the reactive array directly to keep its field bindings. A function returnin
 const ready = reactive(false)
 
 new Column([
-  when(ready, () => new Text('Ready'), () => new Text('Loading')),
-  when(() => users.length > 0, repeater(users, (u) => new Text(u.name))),
+  when(
+    ready,
+    () => new Text('Ready'),
+    () => new Text('Loading'),
+  ),
+  when(
+    () => users.length > 0,
+    repeater(users, (u) => new Text(u.name)),
+  ),
 ])
 ```
 

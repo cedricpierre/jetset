@@ -8,7 +8,10 @@ export class TableColumnGroup extends Widget<HTMLTableColElement> {
 
   constructor(
     columns: Value<
-      TableColumn | readonly TableColumn[] | Repeater<TableColumn | readonly TableColumn[]> | undefined
+      | TableColumn
+      | readonly TableColumn[]
+      | Repeater<TableColumn | readonly TableColumn[]>
+      | undefined
     > = [],
   ) {
     super(columns, 'colgroup')

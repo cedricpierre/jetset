@@ -9,11 +9,7 @@ function resolve<T>(branch: Branch<T>): T {
 
 /** Lazily evaluates the selected branch. The caller decides when to observe it. */
 export function when<T>(condition: Condition, then: Branch<T>): () => T | undefined
-export function when<T, F>(
-  condition: Condition,
-  then: Branch<T>,
-  otherwise: Branch<F>,
-): () => T | F
+export function when<T, F>(condition: Condition, then: Branch<T>, otherwise: Branch<F>): () => T | F
 export function when<T, F = undefined>(
   condition: Condition,
   then: Branch<T>,
