@@ -2,19 +2,27 @@
   "name": "jetset-workspace",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@9.14.4",
+  "packageManager": "bun@1.2.15",
+  "engines": {
+    "bun": ">=1.2.15 <1.3.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "pnpm --filter './packages/**' run build",
-    "test": "pnpm run build && pnpm run test:types && node --test tests/*.test.mjs",
-    "test:types": "tsc -p tests/tsconfig.json",
-    "example:build": "pnpm --filter @jetset/counter-example... run build"
+    "dev": "bun run build",
+    "build": "bun run --filter @jetset/core build && bun run --filter @jetset/dom build && bun run --filter @jetset/ui build && bun run example:build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tests/tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "test": "bun run build && bun test",
+    "example:build": "bun run --filter @jetset/counter-example build",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test"
   },
   "devDependencies": {
-    "@jetset/core": "workspace:*",
-    "@jetset/dom": "workspace:*",
-    "@jetset/jetset": "workspace:*",
-    "@jetset/ui": "workspace:*",
-    "typescript": "^5.8.3"
+    "@biomejs/biome": "2.6.11",
+    "typescript": "^5.9.3"
   }
 }

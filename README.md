@@ -18,7 +18,9 @@ Jetset is an experimental widget-based TypeScript framework that composes native
 ## Example
 
 ```ts
-import { Application, Widget, reactive, Column, Text, Button } from '@jetset/jetset'
+import { reactive } from '@jetset/core'
+import { Application, Widget } from '@jetset/dom'
+import { Button, Column, Text } from '@jetset/ui'
 
 class Counter extends Widget {
   count = reactive(0)
@@ -27,8 +29,7 @@ class Counter extends Widget {
     return new Column([
       new Text(this.count),
 
-      new Button('Increment')
-        .on('click', () => this.count.value++)
+      new Button('Increment').on('click', () => this.count.value++),
     ])
   }
 }
@@ -76,11 +77,16 @@ const remember = reactive(false)
 const loading = reactive(false)
 
 const form = new Form([
-  new Input(email).type('email').name('email').autocomplete('email')
-    .placeholder('Email address').attr('aria-label', 'Email address').required(),
+  new Input(email)
+    .type('email')
+    .name('email')
+    .autocomplete('email')
+    .placeholder('Email address')
+    .attr('aria-label', 'Email address')
+    .required(),
   new Checkbox(remember).name('remember').attr('aria-label', 'Remember me'),
-  new Button('Sign in').type('submit').disabled(() => loading.value)
-]).on('submit', event => {
+  new Button('Sign in').type('submit').disabled(() => loading.value),
+]).on('submit', (event) => {
   event.preventDefault()
   console.log(email.value, remember.value)
 })
@@ -92,28 +98,50 @@ new Application(form).mount('#app')
 
 ## Workspace packages
 
-| Package | API | Workspace dependencies |
-| --- | --- | --- |
-| `@jetset/core` | `reactive`, `isReactive`, `watch`, `batch` | None |
-| `@jetset/dom` | `Widget`, `Application` and DOM types | `@jetset/core` |
-| `@jetset/ui` | Native widget classes, including `Input`, `Checkbox` and `Form` | `@jetset/core`, `@jetset/dom` |
-| `@jetset/jetset` | Unified public API | `@jetset/core`, `@jetset/dom`, `@jetset/ui` |
-| `@jetset/store` | Reserved for state management; no implementation or exports yet | None |
-| `@jetset/router` | Reserved for routing; no implementation or exports yet | None |
+| Package          | API                                                             | Workspace dependencies        |
+| ---------------- | --------------------------------------------------------------- | ----------------------------- |
+| `@jetset/core`   | `reactive`, `isReactive`, `watch`, `batch`                      | None                          |
+| `@jetset/dom`    | `Widget`, `Application` and DOM types                           | `@jetset/core`                |
+| `@jetset/ui`     | Native widget classes, including `Input`, `Checkbox` and `Form` | `@jetset/core`, `@jetset/dom` |
+| `@jetset/store`  | Reserved for state management; no implementation or exports yet | None                          |
+| `@jetset/router` | Reserved for routing; no implementation or exports yet          | None                          |
 
 ## Try it locally
 
-Requires Node.js 22+ and the pnpm version pinned in `package.json` (available via Corepack). Run these commands from the repository root:
+Requires Bun `1.2.15`, pinned by `packageManager` and `engines`. Run these commands from the repository root:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm run typecheck
-pnpm test
-pnpm run example:build
+bun install --frozen-lockfile
+bun run check
+bun run dev
 python3 -m http.server 8000
 ```
 
-Open [the counter example](http://localhost:8000/examples/counter/) in your browser. It uses standard TypeScript output and a browser import map for the workspace packages. `pnpm test` builds the packages, checks their emitted types and runs the Node.js tests. To build just the library packages, run `pnpm run build`.
+Open [the counter example](http://localhost:8000/examples/counter/) in your browser. `bun run dev` builds the files; the optional static server is only for manual browser viewing. Bun is only used for development; emitted packages are standard ESM JavaScript and have no Bun runtime dependency.
+
+## Development commands
+
+| Command                | Purpose                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `bun install`          | Install the pinned Bun workspace from `bun.lock`                    |
+| `bun run dev`          | Build packages and examples for local development                   |
+| `bun run build`        | Build packages in dependency order and compile examples             |
+| `bun run typecheck`    | Type-check source, examples, and public type assertions             |
+| `bun run lint`         | Run Biome linting and import organization                           |
+| `bun run format`       | Format the repository with Biome                                    |
+| `bun run format:check` | Verify formatting without changing files                            |
+| `bun run test`         | Build and run Bun unit tests                                        |
+| `bun run check`        | Run formatting verification, linting, type-checking, and unit tests |
+
+Unit tests live beside their owning packages under `packages/*/tests` and run directly as TypeScript through Bun. Browser integration testing is intentionally not part of this repository's tooling; the example can be opened with any static file server after `bun run dev`.
+
+## Repository structure and distribution
+
+`@jetset/core` has no DOM dependency and contains the Proxy-based reactivity engine. `@jetset/dom` owns the generic widget, DOM rendering, modifiers, and lifecycle. `@jetset/ui` contains one native widget class per source file. `@jetset/store` and `@jetset/router` are intentionally empty public packages until their APIs are designed; they do not contain placeholder implementations.
+
+The workspace uses explicit, one-way dependencies: `ui → dom → core`. Each package builds separately with TypeScript into its own `dist` directory and exports standard ESM plus declarations, source maps, and declaration maps. There is no umbrella package and no bundler. Consumers can use npm, pnpm, Yarn, Bun, Node.js, Vite, or another compatible ESM toolchain.
+
+Biome is the sole formatter, linter, and import organizer. TypeScript remains the compiler and Bun is the development runtime, package manager, workspace runner, and unit test runner. No browser automation framework is required.
 
 ## Current functionality
 

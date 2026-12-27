@@ -1,14 +1,26 @@
-import { isReactive, watch, type Reactive } from '@jetset/core'
+import { isReactive, type Reactive, watch } from '@jetset/core'
 
 export type Value<T> = T | Reactive<T> | (() => T)
-export type Content = Widget | string | number | boolean | null | undefined | Reactive<Content> | (() => Content) | readonly Content[]
+export type Content =
+  | Widget
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Reactive<Content>
+  | (() => Content)
+  | readonly Content[]
 type CSSValue = Value<string | number | null | undefined>
-export type Style = Partial<Record<Extract<keyof CSSStyleDeclaration, string>, CSSValue>> & Partial<Record<`--${string}`, CSSValue>>
+export type Style = Partial<Record<Extract<keyof CSSStyleDeclaration, string>, CSSValue>> &
+  Partial<Record<`--${string}`, CSSValue>>
 type Key = string | number
 type Mounted = { nodes: Node[]; dispose(): void }
-type WidgetTag<E extends HTMLElement> = HTMLElement extends E ? string : {
-  [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
-}[keyof HTMLElementTagNameMap]
+type WidgetTag<E extends HTMLElement> = HTMLElement extends E
+  ? string
+  : {
+      [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
+    }[keyof HTMLElementTagNameMap]
 
 function dynamic<T>(value: Value<T>, apply: (next: T) => void): () => void {
   if (isReactive(value)) return watch(() => apply(value.value as T))
@@ -16,13 +28,16 @@ function dynamic<T>(value: Value<T>, apply: (next: T) => void): () => void {
   apply(value as T)
   return () => {}
 }
-function insert(parent: Node, child: Node, before: Node | null): void { parent.insertBefore(child, before) }
+function insert(parent: Node, child: Node, before: Node | null): void {
+  parent.insertBefore(child, before)
+}
 function keyedWidgets(content: Content): Widget[] | undefined {
   if (!Array.isArray(content) || !content.length) return undefined
   const items: Widget[] = []
   const keys = new Set<Key>()
   for (const item of content) {
-    if (!(item instanceof Widget) || item.keyValue === undefined || keys.has(item.keyValue)) return undefined
+    if (!(item instanceof Widget) || item.keyValue === undefined || keys.has(item.keyValue))
+      return undefined
     keys.add(item.keyValue)
     items.push(item)
   }
@@ -36,7 +51,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
         const element = content.element
         return element && element !== node ? [element, node] : [node]
       },
-      dispose: () => content.unmount()
+      dispose: () => content.unmount(),
     }
   }
   if (isReactive(content) || typeof content === 'function') {
@@ -47,22 +62,36 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     let mounted: Mounted | undefined
     let textNode: Text | undefined
     let keyed = new Map<Key, { widget: Widget; mounted: Mounted }>()
-    const stop = dynamic(content as Value<Content>, next => {
+    const stop = dynamic(content as Value<Content>, (next) => {
       if (typeof next === 'string' || typeof next === 'number') {
-        if (keyed.size) { for (const item of keyed.values()) item.mounted.dispose(); keyed.clear() }
-        if (mounted) { mounted.dispose(); mounted = undefined }
-        if (!textNode) { textNode = document.createTextNode(''); insert(parent, textNode, end) }
+        if (keyed.size) {
+          for (const item of keyed.values()) item.mounted.dispose()
+          keyed.clear()
+        }
+        if (mounted) {
+          mounted.dispose()
+          mounted = undefined
+        }
+        if (!textNode) {
+          textNode = document.createTextNode('')
+          insert(parent, textNode, end)
+        }
         textNode.data = String(next)
         return
       }
-      if (textNode) { textNode.remove(); textNode = undefined }
+      if (textNode) {
+        textNode.remove()
+        textNode = undefined
+      }
       const items = keyedWidgets(next)
       if (items) {
-        mounted?.dispose(); mounted = undefined
+        mounted?.dispose()
+        mounted = undefined
         const existing = keyed
         const replacement = new Map<Key, { widget: Widget; mounted: Mounted }>()
         for (const item of items) {
-          const key = item.keyValue!
+          const key = item.keyValue
+          if (key === undefined) continue
           const previous = existing.get(key)
           const record = previous ?? { widget: item, mounted: mountContent(item, parent, end) }
           replacement.set(key, record)
@@ -72,31 +101,57 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
         keyed = replacement
         return
       }
-      if (keyed.size) { for (const record of keyed.values()) record.mounted.dispose(); keyed.clear() }
+      if (keyed.size) {
+        for (const record of keyed.values()) record.mounted.dispose()
+        keyed.clear()
+      }
       mounted?.dispose()
       mounted = mountContent(next, parent, end)
     })
-    return { nodes: [start, end], dispose: () => {
-      stop()
-      mounted?.dispose()
-      for (const record of keyed.values()) record.mounted.dispose()
-      textNode?.remove()
-      start.remove()
-      end.remove()
-    } }
+    return {
+      nodes: [start, end],
+      dispose: () => {
+        stop()
+        mounted?.dispose()
+        for (const record of keyed.values()) record.mounted.dispose()
+        textNode?.remove()
+        start.remove()
+        end.remove()
+      },
+    }
   }
   if (Array.isArray(content)) {
-    const children = content.map(item => mountContent(item, parent, before))
-    return { nodes: children.flatMap(item => item.nodes), dispose: () => children.forEach(item => item.dispose()) }
+    const children = content.map((item) => mountContent(item, parent, before))
+    return {
+      nodes: children.flatMap((item) => item.nodes),
+      dispose: () => {
+        for (const item of children) item.dispose()
+      },
+    }
   }
-  if (content === null || content === undefined || typeof content === 'boolean') return { nodes: [], dispose: () => {} }
+  if (content === null || content === undefined || typeof content === 'boolean')
+    return { nodes: [], dispose: () => {} }
   const text = document.createTextNode(String(content))
   insert(parent, text, before)
   return { nodes: [text], dispose: () => text.remove() }
 }
 
-const UNITLESS = new Set(['opacity','zIndex','fontWeight','lineHeight','flex','flexGrow','flexShrink','order','zoom','gridRow','gridColumn'])
-function cssName(name: string): string { return name.startsWith('--') ? name : name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`) }
+const UNITLESS = new Set([
+  'opacity',
+  'zIndex',
+  'fontWeight',
+  'lineHeight',
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'order',
+  'zoom',
+  'gridRow',
+  'gridColumn',
+])
+function cssName(name: string): string {
+  return name.startsWith('--') ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+}
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
 export class Widget<E extends HTMLElement = HTMLElement> {
@@ -116,29 +171,58 @@ export class Widget<E extends HTMLElement = HTMLElement> {
   private stopCondition: (() => void) | undefined
   private identity: Key | undefined
 
-  constructor(...[content = [], tagName]: HTMLElement extends E
-    ? [content?: Content, tagName?: WidgetTag<E>]
-    : [content: Content, tagName: WidgetTag<E>]) {
+  constructor(
+    ...[content = [], tagName]: HTMLElement extends E
+      ? [content?: Content, tagName?: WidgetTag<E>]
+      : [content: Content, tagName: WidgetTag<E>]
+  ) {
     this.content = content
     this.tagName = tagName?.toLowerCase()
   }
   /** Override to compose widgets; the returned root has no additional wrapper. */
-  render(): Content { return this.content }
-  get element(): E | undefined { return this.node }
-  get keyValue(): Key | undefined { return this.identity }
-  key(value: Key): this { this.identity = value; return this }
+  render(): Content {
+    return this.content
+  }
+  get element(): E | undefined {
+    return this.node
+  }
+  get keyValue(): Key | undefined {
+    return this.identity
+  }
+  key(value: Key): this {
+    this.identity = value
+    return this
+  }
   tag(name: WidgetTag<E>): this {
     if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
     this.tagName = name.toLowerCase()
     return this
   }
-  class(value: Value<string>): this { this.classes.push(value); return this }
-  style(value: Style): this { this.styles.push(value); return this }
-  attr(name: string, value: Value<string | number | boolean | null | undefined>): this { this.attributes.push([name, value]); return this }
-  on<K extends keyof HTMLElementEventMap>(name: K, handler: (event: HTMLElementEventMap[K]) => void): this
+  class(value: Value<string>): this {
+    this.classes.push(value)
+    return this
+  }
+  style(value: Style): this {
+    this.styles.push(value)
+    return this
+  }
+  attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
+    this.attributes.push([name, value])
+    return this
+  }
+  on<K extends keyof HTMLElementEventMap>(
+    name: K,
+    handler: (event: HTMLElementEventMap[K]) => void,
+  ): this
   on(name: string, handler: EventListener): this
-  on(name: string, handler: EventListener): this { this.handlers.push([name, handler]); return this }
-  when(condition: Value<boolean>): this { this.condition = condition; return this }
+  on(name: string, handler: EventListener): this {
+    this.handlers.push([name, handler])
+    return this
+  }
+  when(condition: Value<boolean>): this {
+    this.condition = condition
+    return this
+  }
   onMount(): void {}
   onUnmount(): void {}
 
@@ -146,8 +230,9 @@ export class Widget<E extends HTMLElement = HTMLElement> {
   protected bind<T>(value: Value<T>, apply: (element: E, value: T) => void): this {
     this.bindings.push(() => {
       // Bindings start after mountElement assigns the native node.
-      const element = this.node!
-      return dynamic(value, next => apply(element, next))
+      const element = this.node
+      if (!element) throw new Error('Cannot bind a property before mounting a widget')
+      return dynamic(value, (next) => apply(element, next))
     })
     return this
   }
@@ -155,27 +240,39 @@ export class Widget<E extends HTMLElement = HTMLElement> {
   private applyModifiers(el: E): void {
     for (const value of this.classes) {
       let previous: string[] = []
-      this.cleanups.push(dynamic(value, next => {
-        for (const name of previous) el.classList.remove(name)
-        previous = next.split(/\s+/).filter(Boolean)
-        for (const name of previous) el.classList.add(name)
-      }))
+      this.cleanups.push(
+        dynamic(value, (next) => {
+          for (const name of previous) el.classList.remove(name)
+          previous = next.split(/\s+/).filter(Boolean)
+          for (const name of previous) el.classList.add(name)
+        }),
+      )
     }
     for (const styles of this.styles) {
       for (const [property, value] of Object.entries(styles)) {
-        this.cleanups.push(dynamic(value, next => {
-          const name = cssName(property)
-          if (next === undefined || next === null) el.style.removeProperty(name)
-          else el.style.setProperty(name, typeof next === 'number' && next !== 0 && !UNITLESS.has(property) ? `${next}px` : String(next))
-        }))
+        this.cleanups.push(
+          dynamic(value, (next) => {
+            const name = cssName(property)
+            if (next === undefined || next === null) el.style.removeProperty(name)
+            else
+              el.style.setProperty(
+                name,
+                typeof next === 'number' && next !== 0 && !UNITLESS.has(property)
+                  ? `${next}px`
+                  : String(next),
+              )
+          }),
+        )
       }
     }
     for (const [name, value] of this.attributes) {
-      this.cleanups.push(dynamic(value, next => {
-        if (next === false || next === null || next === undefined) el.removeAttribute(name)
-        else if (next === true) el.setAttribute(name, '')
-        else el.setAttribute(name, String(next))
-      }))
+      this.cleanups.push(
+        dynamic(value, (next) => {
+          if (next === false || next === null || next === undefined) el.removeAttribute(name)
+          else if (next === true) el.setAttribute(name, '')
+          else el.setAttribute(name, String(next))
+        }),
+      )
     }
     for (const bind of this.bindings) this.cleanups.push(bind())
     for (const [name, handler] of this.handlers) {
@@ -190,9 +287,11 @@ export class Widget<E extends HTMLElement = HTMLElement> {
       const el = content.element
       if (!el || (this.tagName !== undefined && el.localName !== this.tagName)) {
         content.unmount()
-        throw new Error(this.tagName === undefined
-          ? 'A custom widget root must produce an element'
-          : `A custom widget root must produce a <${this.tagName}> element`)
+        throw new Error(
+          this.tagName === undefined
+            ? 'A custom widget root must produce an element'
+            : `A custom widget root must produce a <${this.tagName}> element`,
+        )
       }
       this.rootWidget = content
       this.node = el as E
@@ -214,8 +313,10 @@ export class Widget<E extends HTMLElement = HTMLElement> {
     for (const cleanup of this.cleanups.splice(0)) cleanup()
     this.child?.dispose()
     this.child = undefined
-    if (this.rootWidget) { this.rootWidget.unmount(); this.rootWidget = undefined }
-    else this.node.remove()
+    if (this.rootWidget) {
+      this.rootWidget.unmount()
+      this.rootWidget = undefined
+    } else this.node.remove()
     this.node = undefined
   }
   /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
@@ -225,7 +326,7 @@ export class Widget<E extends HTMLElement = HTMLElement> {
     const anchor = document.createComment('jetset:when')
     this.anchor = anchor
     insert(parent, anchor, before)
-    this.stopCondition = dynamic(this.condition, visible => {
+    this.stopCondition = dynamic(this.condition, (visible) => {
       if (visible && !this.node) this.mountElement(parent, anchor)
       if (!visible && this.node) this.unmountElement()
     })
@@ -242,7 +343,9 @@ export class Widget<E extends HTMLElement = HTMLElement> {
 }
 
 export class Application extends Widget {
-  override render(): Content { return super.render() }
+  override render(): Content {
+    return super.render()
+  }
   private target: Element | undefined
   mount(target: string | Element): this {
     if (this.target) throw new Error('Application already mounted')
@@ -252,5 +355,8 @@ export class Application extends Widget {
     this.target = resolved
     return this
   }
-  override unmount(): void { super.unmount(); this.target = undefined }
+  override unmount(): void {
+    super.unmount()
+    this.target = undefined
+  }
 }

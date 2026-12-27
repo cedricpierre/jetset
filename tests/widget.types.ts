@@ -1,9 +1,20 @@
 import { reactive } from '@jetset/core'
-import { Application, Widget, type Content, type Value } from '@jetset/dom'
-import { Box, Row, Column, Text, Button, Input, Checkbox, Link, Image, Form } from '@jetset/ui'
-import { Checkbox as JetsetCheckbox, Form as JetsetForm } from '@jetset/jetset'
+import { Application, type Content, type Value, Widget } from '@jetset/dom'
+import {
+  type Box,
+  Button,
+  type Checkbox,
+  Column,
+  Form,
+  type Image,
+  Input,
+  type Link,
+  type Row,
+  Text,
+} from '@jetset/ui'
 
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Assert<T extends true> = T
 
 class PrimaryButton extends Button {
@@ -12,23 +23,44 @@ class PrimaryButton extends Button {
     this.class('btn-primary')
   }
 
-  primary() { return this }
+  primary() {
+    return this
+  }
 }
 
 class TextArea extends Widget<HTMLTextAreaElement> {
   constructor(value: Value<string>) {
     super([], 'textarea')
-    this.bind(value, (element, next) => { element.value = next })
+    this.bind(value, (element, next) => {
+      element.value = next
+    })
   }
 }
 
 const email = reactive('')
 const loading = reactive(false)
-const input = new Input(email).tag('input').type('email').required().autocomplete('email').disabled(loading).key('email')
-const button = new PrimaryButton('Sign in').type('submit').disabled(() => loading.value).when(true)
-  .on('click', event => { const mouse: MouseEvent = event; mouse.preventDefault() }).primary()
+const input = new Input(email)
+  .tag('input')
+  .type('email')
+  .required()
+  .autocomplete('email')
+  .disabled(loading)
+  .key('email')
+const button = new PrimaryButton('Sign in')
+  .type('submit')
+  .disabled(() => loading.value)
+  .when(true)
+  .on('click', (event) => {
+    const mouse: MouseEvent = event
+    mouse.preventDefault()
+  })
+  .primary()
 const form = new Form([new Text('Welcome back'), input, button, new TextArea(() => email.value)])
-  .method('post').on('submit', event => { const submit: SubmitEvent = event; submit.preventDefault() })
+  .method('post')
+  .on('submit', (event) => {
+    const submit: SubmitEvent = event
+    submit.preventDefault()
+  })
 const application = new Application(new Column([form])).class('app')
 
 export type WidgetTypes = [
@@ -47,8 +79,6 @@ export type WidgetTypes = [
   Assert<Equal<Image['element'], HTMLImageElement | undefined>>,
   Assert<Equal<Form['element'], HTMLFormElement | undefined>>,
   Assert<Equal<TextArea['element'], HTMLTextAreaElement | undefined>>,
-  Assert<Equal<typeof JetsetCheckbox, typeof Checkbox>>,
-  Assert<Equal<typeof JetsetForm, typeof Form>>
 ]
 
 input.element?.focus()

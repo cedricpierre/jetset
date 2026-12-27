@@ -1,11 +1,23 @@
 /** Jetset's single reactive primitive. All values use `.value`. */
-export interface Reactive<T> { value: T }
+export interface Reactive<T> {
+  value: T
+}
 const roots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
 const dependencies = new WeakMap<object, Map<PropertyKey, Set<Effect>>>()
 const ITERATE = Symbol('iterate')
-const MUTATIONS = new Set(['push','pop','shift','unshift','splice','sort','reverse','copyWithin','fill'])
+const MUTATIONS = new Set([
+  'push',
+  'pop',
+  'shift',
+  'unshift',
+  'splice',
+  'sort',
+  'reverse',
+  'copyWithin',
+  'fill',
+])
 type Effect = { active: boolean; running: boolean; deps: Set<Set<Effect>>; run(): void }
 let active: Effect | undefined
 const stack: Effect[] = []
@@ -17,11 +29,17 @@ function clear(effect: Effect): void {
   effect.deps.clear()
 }
 function track(target: object, key: PropertyKey): void {
-  if (!active || !active.active) return
+  if (!active?.active) return
   let keys = dependencies.get(target)
-  if (!keys) dependencies.set(target, keys = new Map())
+  if (!keys) {
+    keys = new Map()
+    dependencies.set(target, keys)
+  }
   let observers = keys.get(key)
-  if (!observers) keys.set(key, observers = new Set())
+  if (!observers) {
+    observers = new Set()
+    keys.set(key, observers)
+  }
   if (!observers.has(active)) {
     observers.add(active)
     active.deps.add(observers)
@@ -40,45 +58,59 @@ function trigger(target: object, key: PropertyKey, iterate = false): void {
 }
 function observe(fn: () => void): () => void {
   const observer: Effect = {
-    active: true, running: false, deps: new Set(),
+    active: true,
+    running: false,
+    deps: new Set(),
     run() {
       if (!observer.active || observer.running) return
       clear(observer)
       observer.running = true
       stack.push(observer)
       active = observer
-      try { fn() }
-      finally {
+      try {
+        fn()
+      } finally {
         stack.pop()
         active = stack.at(-1)
         observer.running = false
       }
-    }
+    },
   }
   observer.run()
-  return () => { observer.active = false; pending.delete(observer); clear(observer) }
+  return () => {
+    observer.active = false
+    pending.delete(observer)
+    clear(observer)
+  }
 }
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
   if (raw.has(value)) return value
-  if (value instanceof Date || value instanceof RegExp ||
-      value instanceof Map || value instanceof Set || value instanceof Promise) return value
+  if (
+    value instanceof Date ||
+    value instanceof RegExp ||
+    value instanceof Map ||
+    value instanceof Set ||
+    value instanceof Promise
+  )
+    return value
   const existing = proxies.get(value)
   if (existing) return existing as T
   const proxy = new Proxy(value, {
     get(target, key, receiver) {
       if (Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)) {
-        return (...args: unknown[]) => batch(() =>
-          Reflect.apply(Reflect.get(target, key, receiver) as Function, receiver, args))
+        const mutation = Reflect.get(target, key, receiver) as (...args: unknown[]) => unknown
+        return (...args: unknown[]) => batch(() => Reflect.apply(mutation, receiver, args))
       }
       const result = Reflect.get(target, key, receiver)
       track(target, key)
       return proxify(result)
     },
     set(target, key, value, receiver) {
-      const existed = Object.prototype.hasOwnProperty.call(target, key)
+      const existed = Object.hasOwn(target, key)
       const previous = Reflect.get(target, key, receiver)
-      const unwrapped = value !== null && typeof value === 'object' ? raw.get(value) ?? value : value
+      const unwrapped =
+        value !== null && typeof value === 'object' ? (raw.get(value) ?? value) : value
       const result = Reflect.set(target, key, unwrapped, receiver)
       if (result && !Object.is(previous, unwrapped)) {
         trigger(target, key, !existed)
@@ -87,13 +119,19 @@ function proxify<T>(value: T): T {
       return result
     },
     deleteProperty(target, key) {
-      const existed = Object.prototype.hasOwnProperty.call(target, key)
+      const existed = Object.hasOwn(target, key)
       const result = Reflect.deleteProperty(target, key)
       if (result && existed) trigger(target, key, true)
       return result
     },
-    ownKeys(target) { track(target, ITERATE); return Reflect.ownKeys(target) },
-    has(target, key) { track(target, key); return Reflect.has(target, key) }
+    ownKeys(target) {
+      track(target, ITERATE)
+      return Reflect.ownKeys(target)
+    },
+    has(target, key) {
+      track(target, key)
+      return Reflect.has(target, key)
+    },
   })
   proxies.set(value, proxy)
   raw.set(proxy, value)
@@ -112,15 +150,15 @@ export function watch(callback: () => void): () => void
 export function watch<T>(
   source: Reactive<T> | (() => T),
   callback: (value: T, previous: T) => void,
-  options?: { immediate?: boolean }
+  options?: { immediate?: boolean },
 ): () => void
 export function watch<T>(
   source: (() => void) | Reactive<T> | (() => T),
   callback?: (value: T, previous: T) => void,
-  options: { immediate?: boolean } = {}
+  options: { immediate?: boolean } = {},
 ): () => void {
   if (!callback) return observe(source as () => void)
-  const read = isReactive(source) ? () => source.value as T : source as () => T
+  const read = isReactive(source) ? () => source.value as T : (source as () => T)
   let initialized = false
   let previous!: T
   return observe(() => {
@@ -141,8 +179,9 @@ export function watch<T>(
 /** Deduplicate dependents while performing multiple related mutations. */
 export function batch<T>(fn: () => T): T {
   batchDepth++
-  try { return fn() }
-  finally {
+  try {
+    return fn()
+  } finally {
     if (--batchDepth === 0) {
       while (pending.size) {
         const queue = [...pending]

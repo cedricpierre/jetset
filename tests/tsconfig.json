@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["widget.types.ts"]
+  "include": ["widget.types.ts", "../packages/*/src/**/*.ts"]
 }

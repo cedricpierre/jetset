@@ -1,4 +1,4 @@
-import { Widget, type Content, type Value } from '@jetset/dom'
+import { type Content, type Value, Widget } from '@jetset/dom'
 
 export class Button extends Widget<HTMLButtonElement> {
   constructor(content: Content = '') {
@@ -6,8 +6,16 @@ export class Button extends Widget<HTMLButtonElement> {
     this.type('button')
   }
 
-  type(value: Value<HTMLButtonElement['type']>): this { return this.attr('type', value) }
-  disabled(value: Value<boolean> = true): this { return this.attr('disabled', value) }
-  name(value: Value<string>): this { return this.attr('name', value) }
-  value(value: Value<string>): this { return this.attr('value', value) }
+  type(value: Value<HTMLButtonElement['type']>): this {
+    return this.attr('type', value)
+  }
+  disabled(value: Value<boolean> = true): this {
+    return this.attr('disabled', value)
+  }
+  name(value: Value<string>): this {
+    return this.attr('name', value)
+  }
+  value(value: Value<string>): this {
+    return this.attr('value', value)
+  }
 }

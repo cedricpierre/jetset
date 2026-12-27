@@ -7,15 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: '22'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+          bun-version: "1.2.15"
+      - run: bun install --frozen-lockfile
       - name: Type-check source and examples
-        run: pnpm run typecheck
+        run: bun run typecheck
       - name: Build packages and test public types and runtime behavior
-        run: pnpm test
+        run: bun run test
       - name: Build browser examples
-        run: pnpm run example:build
+        run: bun run build
+      - name: Check formatting and linting
+        run: bun run lint && bun run format:check
