@@ -19,3 +19,5 @@ jobs:
         run: bun run typecheck
       - name: Check formatting and linting
         run: bun run lint && bun run format:check
+      - name: Verify npm package
+        run: npm pack --dry-run

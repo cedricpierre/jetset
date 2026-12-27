@@ -31,9 +31,7 @@ type CSSProperty = {
 type KebabCase<S extends string> = S extends `${infer First}${infer Rest}`
   ? `${First extends Lowercase<First> ? First : `-${Lowercase<First>}`}${KebabCase<Rest>}`
   : S
-type CSSName<S extends string> = S extends `webkit${string}`
-  ? `-${KebabCase<S>}`
-  : KebabCase<S>
+type CSSName<S extends string> = S extends `webkit${string}` ? `-${KebabCase<S>}` : KebabCase<S>
 type StyleProperty = Exclude<CSSProperty, 'cssText' | 'cssFloat'>
 export type Style = Partial<
   Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
@@ -56,7 +54,16 @@ function dynamic<T>(value: Value<T>, apply: (next: T) => void): (() => void) | u
   return undefined
 }
 
-const classOwners = new WeakMap<Element, Map<string, { count: number; added: boolean }>>()
+const classOwners = new WeakMap<
+  Element,
+  Map<
+    string,
+    {
+      count: number
+      added: boolean
+    }
+  >
+>()
 
 function collectClasses(value: ClassValue, names: Set<string>): void {
   if (typeof value === 'string') {
@@ -70,7 +77,9 @@ function collectClasses(value: ClassValue, names: Set<string>): void {
   } else if (Array.isArray(value)) {
     for (const entry of value) collectClasses(entry, names)
   } else if (value && typeof value === 'object') {
-    for (const [name, condition] of Object.entries(value as Readonly<Record<string, ClassCondition>>)) {
+    for (const [name, condition] of Object.entries(
+      value as Readonly<Record<string, ClassCondition>>,
+    )) {
       const enabled = isReactive(condition)
         ? condition.value
         : typeof condition === 'function'
@@ -83,7 +92,15 @@ function collectClasses(value: ClassValue, names: Set<string>): void {
 
 function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
   // A composing widget and its forwarded root can both own the same class.
-  const classes = classOwners.get(el) ?? new Map<string, { count: number; added: boolean }>()
+  const classes =
+    classOwners.get(el) ??
+    new Map<
+      string,
+      {
+        count: number
+        added: boolean
+      }
+    >()
   classOwners.set(el, classes)
   let previous = new Set<string>()
   return watch(() => {
@@ -106,7 +123,10 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
       else {
         const added = !el.classList.contains(name)
         if (added) el.classList.add(name)
-        classes.set(name, { count: 1, added })
+        classes.set(name, {
+          count: 1,
+          added,
+        })
       }
     }
     previous = next
@@ -463,7 +483,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
           dynamic(value, (next) => {
             if (next === undefined || next === null) el.style.removeProperty(name)
             else {
-              const cssValue = typeof next === 'number' && next !== 0 && !unitless ? `${next}px` : String(next)
+              const cssValue =
+                typeof next === 'number' && next !== 0 && !unitless ? `${next}px` : String(next)
               el.style.setProperty(name, cssValue)
             }
           }),

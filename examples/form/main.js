@@ -10,12 +10,12 @@ import {
   Label,
   Legend,
   Output,
-  Title,
   Paragraph,
   Radio,
   reactive,
   Select,
   Textarea,
+  Title,
 } from '@jetset/jetset'
 
 const test = reactive('ced')
@@ -68,7 +68,11 @@ const field = (label, id, control) =>
 const form = new Form([
   field('Nom', 'test', new Input('test', test).autocomplete('name').required()),
   field('Nom', 'name', new Input('name', state.name).autocomplete('name').required()),
-  field('Courriel', 'email', new Input('email', state.email, 'email').autocomplete('email').required()),
+  field(
+    'Courriel',
+    'email',
+    new Input('email', state.email, 'email').autocomplete('email').required(),
+  ),
   field('Ville', 'city', new Input('city', state.city).list(citySuggestions)),
   new Datalist(citySuggestions, [
     'Paris',

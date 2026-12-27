@@ -1,14 +1,14 @@
 import {
   Application,
+  Box,
   Button,
   Checkbox,
   Column,
-  Box,
   Input,
   Label,
-  Title,
   Paragraph,
   reactive,
+  Title,
 } from '@jetset/jetset'
 
 const name = reactive('Ada')
