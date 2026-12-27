@@ -1,0 +1,57 @@
+import { isReactive } from '../../core/src/index.js'
+import type { Value } from '../../dom/src/index.js'
+import { Field } from './field.js'
+
+type InputType =
+  | 'button'
+  | 'checkbox'
+  | 'color'
+  | 'date'
+  | 'datetime-local'
+  | 'email'
+  | 'file'
+  | 'hidden'
+  | 'image'
+  | 'month'
+  | 'number'
+  | 'password'
+  | 'radio'
+  | 'range'
+  | 'reset'
+  | 'search'
+  | 'submit'
+  | 'tel'
+  | 'text'
+  | 'time'
+  | 'url'
+  | 'week'
+
+export class Input extends Field<HTMLInputElement> {
+  constructor(name: Value<string>, value?: Value<string>, type: InputType = 'text') {
+    super([], 'input')
+
+    this.type(type)
+    this.name(name)
+
+    if (value === undefined) return
+    this.bind(value, (element, next) => {
+      if (element.type !== 'file' && element.value !== next) element.value = next
+    })
+    if (isReactive(value)) {
+      this.on('input', () => {
+        const element = this.element
+        if (element && element.type !== 'file') value.value = element.value
+      })
+    }
+  }
+
+  type(value: Value<InputType>): this {
+    return this.attr('type', value)
+  }
+  list(id: Value<string>): this {
+    return this.attr('list', id)
+  }
+  readOnly(value: Value<boolean> = true): this {
+    return this.attr('readonly', value)
+  }
+}

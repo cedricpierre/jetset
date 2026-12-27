@@ -1,0 +1,31 @@
+{
+  "name": "@jetset/jetset",
+  "version": "0.0.1",
+  "description": "Widget-based TypeScript framework for native DOM interfaces",
+  "type": "module",
+  "packageManager": "bun@1.2.15",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "bun --watch build ./packages/index.ts --target=browser --outdir=./dist --sourcemap=linked && tsc -p tsconfig.build.json",
+    "build": "bun build ./packages/index.ts --target=browser --outdir=./dist --sourcemap=linked && tsc -p tsconfig.build.json",
+    "prepack": "bun run build:lib",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/bun": "1.2.15",
+    "typescript": "^5.9.3"
+  }
+}

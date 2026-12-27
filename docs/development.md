@@ -1,0 +1,30 @@
+# Jetset development
+
+## Setup
+
+Install Bun 1.2.15 and run:
+
+```sh
+bun install --frozen-lockfile
+bun run check
+```
+
+Bun builds a standard ESM bundle from `packages/index.ts`. TypeScript emits its declarations separately. Both are distributed in the single `@jetset/jetset` package.
+
+## Module boundaries
+
+```text
+ui    -> dom    -> core
+ui    -> router -> core
+store -> core
+```
+
+Source modules import each other directly; the examples use the public `@jetset/jetset` entry point. Core is platform-independent and must stay free of DOM or browser dependencies.
+
+## Quality and contribution workflow
+
+Use `bun run check` before opening a pull request. It does not modify files. Use `bun run format` when intentionally applying Biome formatting. New APIs need strict TypeScript validation and manual browser verification where they affect native DOM behavior. Keep runtime dependencies at zero, preserve direct DOM updates and lifecycle cleanup, and document intentional breaking changes in the README.
+
+## Limitations
+
+Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. SSR, hydration, immutable keyed-item updates, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.

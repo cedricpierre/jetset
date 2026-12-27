@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@jetset/jetset": [
+        "./packages/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "packages/**/*.ts",
+    "examples/*/main.ts"
+  ]
+}

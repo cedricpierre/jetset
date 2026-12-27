@@ -1,1 +1,259 @@
-# jetset
+# Jetset
+
+**Build interfaces, not markup.**
+
+Jetset is an experimental widget-based TypeScript framework that composes native DOM elements with fine-grained reactivity. No JSX, HTML templates, virtual DOM or framework-specific compiler.
+
+> **Status: early prototype, not production-ready.** This repository is private and not published as an npm package.
+
+## Philosophy
+
+- **Everything is a Widget.** Use persistent TypeScript classes with explicit lifecycles.
+- **One reactive API.** `reactive(value)` always exposes `.value`, even for objects and arrays.
+- **Native DOM.** Browser elements, styles and events are updated directly.
+- **Composition.** Use `Box`, `Column`, `Row`, `Text`, `Button` and your own widget classes.
+- **JavaScript syntax.** Use `map()`, ternaries and callbacks instead of template directives.
+- **Explicit cleanup.** Conditional widgets are unmounted, event handlers are removed, and reactive subscriptions are disposed.
+
+## Example
+
+```ts
+import { Application, Button, Column, reactive, Text, Widget } from '@jetset/jetset'
+
+class Counter extends Widget {
+  count = reactive(0)
+
+  override render() {
+    return new Column([
+      new Text(this.count),
+
+      new Button('Increment').on('click', () => this.count.value++),
+    ])
+  }
+}
+
+new Application(new Counter()).mount('#app')
+```
+
+## Widgets and native elements
+
+Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. Jetset doesn't provide callable versions of the classes.
+
+`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container, or a dedicated widget such as `new Label(content)` for a `<label>`. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
+
+Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument to `List` for an `<ol>`.
+
+The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+
+Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
+
+```ts
+import { Button, Widget } from '@jetset/jetset'
+
+class PrimaryButton extends Button {
+  constructor(label: string) {
+    super(label)
+    this.class('btn-primary')
+  }
+}
+
+class Canvas extends Widget<HTMLCanvasElement> {
+  constructor() {
+    super([], 'canvas')
+  }
+}
+```
+
+When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. `.tag()` remains available before mounting, with the same type constraint. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
+
+## Native forms and bindings
+
+```ts
+import { Application, Button, Checkbox, Form, Input, reactive } from '@jetset/jetset'
+
+const email = reactive('')
+const remember = reactive(false)
+const loading = reactive(false)
+
+const form = new Form([
+  new Input('email', email)
+    .type('email')
+    .autocomplete('email')
+    .placeholder('Email address')
+    .attr('aria-label', 'Email address')
+    .required(),
+  new Checkbox(remember).name('remember').attr('aria-label', 'Remember me'),
+  new Button('Sign in').type('submit').disabled(() => loading.value),
+]).on('submit', (event) => {
+  event.preventDefault()
+  console.log(email.value, remember.value)
+})
+
+new Application(form).mount('#app')
+```
+
+`Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. A `number` input still binds a string; convert it when you need to do arithmetic. For a `file` input, leave the value unset and read the selected files via `FormData` on submit or the element's `files` property on `change`.
+
+`Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
+
+Try the [interactive two-way binding example](#try-it-locally): edit the name or toggle the checkbox to update the preview, then click **Load example values** to update both controls from reactive state.
+
+## Video
+
+`Video` uses native playback controls by default. Set a poster and preload mode, and provide WebVTT tracks for captions:
+
+```ts
+import { Video } from '@jetset/jetset'
+
+const video = new Video('/demo.mp4', [
+  {
+    src: '/demo.en.vtt',
+    srclang: 'en',
+    label: 'English',
+    default: true,
+  },
+])
+  .poster('/demo.jpg')
+  .preload('metadata')
+```
+
+## Shared state and persistence
+
+```ts
+import { Store } from '@jetset/jetset'
+
+const preferences = new Store(
+  {
+    compact: false,
+  },
+  {
+    key: 'preferences',
+    storage: localStorage,
+  },
+)
+
+preferences.update((state) => {
+  state.compact = true
+})
+```
+
+Read `preferences.state.value` in a reactive expression, mutate it directly, or replace it. `update()` batches related mutations. Without a storage adapter the store is entirely in memory. Persistence restores JSON at construction and writes when the serialized state changes. Supply `decode` to validate or migrate saved data and `onError` to report storage or serialization errors. A failed restore falls back to the initial state. Call `dispose()` to stop persistence while keeping the reactive state usable. Persistence is synchronous and does not synchronize across tabs.
+
+The [shopping cart example](examples/store/) shows how separate widgets share a store and restore it from `localStorage` on reload.
+
+## Routing
+
+```ts
+import { Column, Link, Router, Text } from '@jetset/jetset'
+
+const router = new Router([
+  {
+    path: '/',
+    name: 'home',
+  },
+  {
+    path: '/projects',
+    children: [
+      {
+        path: ':id',
+        name: 'project',
+      },
+    ],
+  },
+])
+
+const view = new Column([
+  new Link('Open project', router).to('project', {
+    params: {
+      id: 42,
+    },
+  }),
+  new Link('Back', router).back(),
+  new Link('Forward', router).forward(),
+  new Text(() => {
+    const route = router.current.value
+    if (route.name === 'project') return `Project ${route.params.id}`
+    if (route.name === 'home') return 'Home'
+    return route.matched.length ? 'Projects' : 'Not found'
+  }),
+])
+```
+
+The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. For direct links and reloads, configure the host to serve the app HTML at client-side routes.
+
+Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`, `.back()` or `.forward()`. Named links have a real `href`, so copy-link and open-in-new-tab still work. History controls are keyboard-operable buttons for accessibility. Ordinary links such as `new Link('Website').href('https://example.com')` keep native navigation.
+
+## Library modules
+
+All public APIs are available from `@jetset/jetset`. The source is organized into five modules:
+
+| Module | API                                                                |
+| ------ | ------------------------------------------------------------------ |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`                         |
+| DOM    | `Widget`, `Application`, and DOM types                             |
+| UI     | Native widget classes, including router-aware `Link`               |
+| Store  | Shared reactive state and optional JSON persistence                |
+| Router | Browser history, named routes, path parameters, and nested matches |
+
+## Try it locally
+
+Requires Bun `1.2.15`, pinned by `packageManager`. Run these commands from the repository root:
+
+```sh
+bun install --frozen-lockfile
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), the [two-way binding example](http://127.0.0.1:8000/examples/bindings/), or the [store example](http://127.0.0.1:8000/examples/store/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
+
+The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailwind from a CDN and styles a sign-in form using `.class()`.
+
+Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
+
+## Development commands
+
+| Command                | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `bun install`          | Install the pinned dependencies from `bun.lock`                  |
+| `bun run build`        | Build the publishable library and the examples                   |
+| `bun test`             | Run the Core and Store unit tests                                |
+| `bun run typecheck`    | Type-check library source, examples, and tests                   |
+| `bun run lint`         | Run Biome linting and import organization                        |
+| `bun run format`       | Format the repository with Biome                                 |
+| `bun run format:check` | Verify formatting without changing files                         |
+| `bun run check`        | Run tests, formatting checks, linting, type-checking, and builds |
+
+Tests live in `packages/<module>/tests/*.test.ts` and run without a DOM or browser.
+To run a single module's tests, use `bun test packages/core/tests`.
+
+## Repository structure and distribution
+
+Core has no DOM dependency and contains the Proxy-based reactivity engine. The DOM module owns the generic widget, DOM rendering, modifiers, and lifecycle. UI contains one native widget class per source file. The store and router depend only on core.
+
+Bun bundles `packages/index.ts` into `dist/index.js`, with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. Both are part of the same npm package, `@jetset/jetset`, with one public entry point and no runtime dependencies. Run `npm pack` to build the library and create a local archive.
+
+Biome handles formatting, linting, and import organization. Bun builds JavaScript; TypeScript checks types and emits declarations.
+
+## Current functionality
+
+- [x] `reactive()` with the same `.value` API for primitives, arrays and objects
+- [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
+- [x] `Widget`, `Application` and explicit mount/unmount lifecycle
+- [x] `Box`, `Column`, `Row`, `Text`, `Button`, `Input`, `Checkbox`, `Image`, `Link` and `Form` classes
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`
+- [x] Two-way input and checkbox bindings
+- [x] Conditional **unmount/remount**, not CSS hiding
+- [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
+- [x] Custom widget root forwarding
+- [x] No third-party runtime dependencies and a single ESM distribution
+- [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
+- [ ] Complete conditional class/array and typed style APIs
+- [ ] Robust keyed-item data updates when immutable objects are replaced
+- [ ] SSR, hydration and a documentation site
+
+## Design boundaries
+
+A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are passed through as native events.
