@@ -73,3 +73,46 @@ test('direct array writes and whole-array replacement share one tracked source',
   ])
   stop()
 })
+
+test('a row binding follows its object across arrays and direct replacements', () => {
+  const ada = {
+    name: 'Ada',
+  }
+  const users = reactive([
+    ada,
+    ada,
+  ])
+  const first = users[0]
+  if (!first) throw new Error('Missing user')
+  expect(users[1]).toBe(first)
+  const binding = first.name
+  users.value = [
+    {
+      name: 'Bob',
+    },
+    ada,
+  ]
+  expect(users[1]?.name).toBe(binding)
+  users[0] = first
+  expect(users.value[0] === users.value[1]).toBe(true)
+  expect(users.value[0]?.name).toBe('Ada')
+})
+
+test('keeps sparse indices and read-only arrays observable', () => {
+  const values = reactive<number[]>([])
+  values[2] = 4
+  expect(0 in values).toBe(false)
+  expect(values.map((value) => value * 2)[2]).toBe(8)
+  delete values[2]
+  expect(2 in values).toBe(false)
+  const frozen = reactive(
+    Object.freeze([
+      1,
+      2,
+    ]),
+  )
+  expect(Object.keys(frozen)).toEqual([
+    '0',
+    '1',
+  ])
+})

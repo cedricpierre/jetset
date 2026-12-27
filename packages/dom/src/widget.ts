@@ -133,7 +133,7 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
 }
 
 function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
-  if (Array.isArray(content)) {
+  if (Array.isArray(content) && !isReactive(content)) {
     for (const item of content) collectItems(item, items, widgets)
     return
   }

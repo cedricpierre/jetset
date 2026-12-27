@@ -8,12 +8,11 @@ type Row<T> = T extends object
     ? { [K in keyof T]: T[K] | Reactive<T[K]> }
     : T
   : T
-type ReactiveProperties<T> =
-  T extends readonly unknown[]
-    ? { [K in keyof T]: Row<T[K]> }
-    : T extends Record<string, unknown>
-      ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
-      : unknown
+type ReactiveProperties<T> = T extends readonly unknown[]
+  ? { [K in keyof T]: Row<T[K]> }
+  : T extends Record<string, unknown>
+    ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
+    : unknown
 const roots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
@@ -286,7 +285,13 @@ function arrayView(source: Reactive<unknown[]>): Reactive<unknown[]> {
     ownKeys: () => Reflect.ownKeys(source.value),
     getOwnPropertyDescriptor(_, key) {
       const descriptor = Reflect.getOwnPropertyDescriptor(source.value, key)
-      if (!descriptor || key === 'length') return descriptor
+      if (!descriptor) return undefined
+      if (key === 'length') {
+        return {
+          ...descriptor,
+          writable: true,
+        }
+      }
       return {
         ...descriptor,
         configurable: true,
