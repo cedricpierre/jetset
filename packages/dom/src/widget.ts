@@ -22,24 +22,20 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
       [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
     }[keyof HTMLElementTagNameMap]
 
-function dynamic<T>(value: Value<T>, apply: (next: T) => void): () => void {
+function dynamic<T>(value: Value<T>, apply: (next: T) => void): (() => void) | undefined {
   if (isReactive(value)) return watch(() => apply(value.value as T))
   if (typeof value === 'function') return watch(() => apply((value as () => T)()))
   apply(value as T)
-  return () => {}
+  return undefined
 }
-function insert(parent: Node, child: Node, before: Node | null): void {
-  parent.insertBefore(child, before)
-}
-function keyedWidgets(content: Content): Widget[] | undefined {
+function keyedWidgets(content: Content): Map<Key, Widget> | undefined {
   if (!Array.isArray(content) || !content.length) return undefined
-  const items: Widget[] = []
-  const keys = new Set<Key>()
+  const items = new Map<Key, Widget>()
   for (const item of content) {
-    if (!(item instanceof Widget) || item.keyValue === undefined || keys.has(item.keyValue))
-      return undefined
-    keys.add(item.keyValue)
-    items.push(item)
+    if (!(item instanceof Widget)) return undefined
+    const key = item.keyValue
+    if (key === undefined || items.has(key)) return undefined
+    items.set(key, item)
   }
   return items
 }
@@ -56,29 +52,37 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     }
   }
   if (isReactive(content) || typeof content === 'function') {
-    const start = document.createComment('jetset:start')
-    const end = document.createComment('jetset:end')
-    insert(parent, start, before)
-    insert(parent, end, before)
+    let start: Comment | undefined
+    let end: Comment | undefined
     let mounted: Mounted | undefined
     let textNode: Text | undefined
-    let keyed = new Map<Key, { widget: Widget; mounted: Mounted }>()
+    let keyed = new Map<Key, Mounted>()
     const stop = dynamic(content as Value<Content>, (next) => {
       if (typeof next === 'string' || typeof next === 'number') {
         if (keyed.size) {
-          for (const item of keyed.values()) item.mounted.dispose()
+          for (const item of keyed.values()) item.dispose()
           keyed.clear()
         }
         if (mounted) {
           mounted.dispose()
           mounted = undefined
         }
-        if (!textNode) {
-          textNode = document.createTextNode('')
-          insert(parent, textNode, end)
+        const text = String(next)
+        if (textNode) {
+          textNode.data = text
+        } else {
+          textNode = document.createTextNode(text)
+          parent.insertBefore(textNode, end ?? before)
         }
-        textNode.data = String(next)
         return
+      }
+      if (!end) {
+        // Text owns its position until the source needs to render other content.
+        const position = textNode ?? before
+        start = document.createComment('jetset:start')
+        end = document.createComment('jetset:end')
+        parent.insertBefore(start, position)
+        parent.insertBefore(end, position)
       }
       if (textNode) {
         textNode.remove()
@@ -88,43 +92,50 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       if (items) {
         mounted?.dispose()
         mounted = undefined
-        const existing = keyed
-        const replacement = new Map<Key, { widget: Widget; mounted: Mounted }>()
-        for (const item of items) {
-          const key = item.keyValue
-          if (key === undefined) continue
-          const previous = existing.get(key)
-          const record = previous ?? { widget: item, mounted: mountContent(item, parent, end) }
-          replacement.set(key, record)
-          for (const node of record.mounted.nodes) insert(parent, node, end)
+        const replacement = new Map<Key, Mounted>()
+        for (const [key, item] of items) {
+          replacement.set(key, keyed.get(key) ?? mountContent(item, parent, end))
         }
-        for (const [key, record] of existing) if (!replacement.has(key)) record.mounted.dispose()
+        for (const [key, item] of keyed) if (!replacement.has(key)) item.dispose()
+
+        // Walk from the end so each node has a stable insertion point.
+        const nodes = [...replacement.values()].flatMap((item) => item.nodes)
+        let nextSibling: Node = end
+        for (const node of nodes.reverse()) {
+          if (node.nextSibling !== nextSibling) parent.insertBefore(node, nextSibling)
+          nextSibling = node
+        }
         keyed = replacement
         return
       }
       if (keyed.size) {
-        for (const record of keyed.values()) record.mounted.dispose()
+        for (const item of keyed.values()) item.dispose()
         keyed.clear()
       }
       mounted?.dispose()
       mounted = mountContent(next, parent, end)
     })
     return {
-      nodes: [start, end],
+      get nodes() {
+        if (start && end) return [start, end]
+        return textNode ? [textNode] : []
+      },
       dispose: () => {
-        stop()
+        stop?.()
         mounted?.dispose()
-        for (const record of keyed.values()) record.mounted.dispose()
+        for (const item of keyed.values()) item.dispose()
         textNode?.remove()
-        start.remove()
-        end.remove()
+        start?.remove()
+        end?.remove()
       },
     }
   }
   if (Array.isArray(content)) {
     const children = content.map((item) => mountContent(item, parent, before))
     return {
-      nodes: children.flatMap((item) => item.nodes),
+      get nodes() {
+        return children.flatMap((item) => item.nodes)
+      },
       dispose: () => {
         for (const item of children) item.dispose()
       },
@@ -133,7 +144,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
   if (content === null || content === undefined || typeof content === 'boolean')
     return { nodes: [], dispose: () => {} }
   const text = document.createTextNode(String(content))
-  insert(parent, text, before)
+  parent.insertBefore(text, before)
   return { nodes: [text], dispose: () => text.remove() }
 }
 
@@ -162,7 +173,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private styles: Style[] = []
   private attributes: Array<[string, Value<string | number | boolean | null | undefined>]> = []
   private handlers: Array<[string, EventListener]> = []
-  private bindings: Array<() => () => void> = []
+  private bindings: Array<() => (() => void) | undefined> = []
   private condition: Value<boolean> | undefined
   private cleanups: Array<() => void> = []
   private child: Mounted | undefined
@@ -282,10 +293,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this
   }
 
+  private addCleanup(cleanup: (() => void) | undefined): void {
+    if (cleanup) this.cleanups.push(cleanup)
+  }
+
   private applyModifiers(el: E): void {
     for (const value of this.classes) {
       let previous: string[] = []
-      this.cleanups.push(
+      this.addCleanup(
         dynamic(value, (next) => {
           for (const name of previous) el.classList.remove(name)
           previous = next.split(/\s+/).filter(Boolean)
@@ -295,9 +310,9 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
     for (const styles of this.styles) {
       for (const [property, value] of Object.entries(styles)) {
-        this.cleanups.push(
+        const name = cssName(property)
+        this.addCleanup(
           dynamic(value, (next) => {
-            const name = cssName(property)
             if (next === undefined || next === null) el.style.removeProperty(name)
             else
               el.style.setProperty(
@@ -311,7 +326,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
     }
     for (const [name, value] of this.attributes) {
-      this.cleanups.push(
+      this.addCleanup(
         dynamic(value, (next) => {
           if (next === false || next === null || next === undefined) el.removeAttribute(name)
           else if (next === true) el.setAttribute(name, '')
@@ -319,7 +334,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         }),
       )
     }
-    for (const bind of this.bindings) this.cleanups.push(bind())
+    for (const bind of this.bindings) this.addCleanup(bind())
     for (const [name, handler] of this.handlers) {
       el.addEventListener(name, handler)
       this.cleanups.push(() => el.removeEventListener(name, handler))
@@ -346,7 +361,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
     const el = document.createElement(this.tagName ?? 'div') as E
     this.node = el
-    insert(parent, el, before)
+    parent.insertBefore(el, before)
     this.applyModifiers(el)
     this.child = mountContent(content, el, null)
     this.onMount()
@@ -370,7 +385,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (this.condition === undefined) return this.mountElement(parent, before)
     const anchor = document.createComment('jetset:when')
     this.anchor = anchor
-    insert(parent, anchor, before)
+    parent.insertBefore(anchor, before)
     this.stopCondition = dynamic(this.condition, (visible) => {
       if (visible && !this.node) this.mountElement(parent, anchor)
       if (!visible && this.node) this.unmountElement()

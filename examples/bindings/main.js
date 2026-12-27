@@ -26,7 +26,7 @@ const view = new Column([
       new Paragraph(
         () => `Name: ${name.value || '(none)'} · Subscribed: ${subscribed.value ? 'yes' : 'no'}`,
       ),
-  ]).when(() => name === 'ced'),
+  ]).when(() => name.value === 'ced'),
 
   new Button('Load example values').type('button').on('click', () => {
     name.value = 'Grace'
