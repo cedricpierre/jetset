@@ -150,22 +150,20 @@ Requires Bun `1.2.15`, pinned by `packageManager`. Run these commands from the r
 
 ```sh
 bun install --frozen-lockfile
-bun run serve
+bun run dev
 ```
 
-Open the [counter example](http://127.0.0.1:8000/examples/counter/) or the [router example](http://127.0.0.1:8000/examples/router/) in your browser. The development server builds both examples and serves the router's HTML for nested URLs, so direct links and reloads work. If port 8000 is in use, run `PORT=8001 bun run serve`.
+Open the [counter example](http://127.0.0.1:8000/examples/counter/) or the [router example](http://127.0.0.1:8000/examples/router/) in your browser. Bun serves both examples and bundles their TypeScript on demand. The router's HTML is also served for nested URLs, so direct links and reloads work. If port 8000 is in use, run `PORT=8001 bun run dev`.
 
-Use `bun run dev` if you only want to build the files. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
+Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
 
 ## Development commands
 
 | Command                | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
 | `bun install`          | Install the pinned dependencies from `bun.lock`                 |
-| `bun run dev`          | Build the library and examples for local development            |
-| `bun run serve`        | Build and serve both examples at `127.0.0.1:8000`               |
-| `bun run build`        | Build the library and both examples                             |
-| `bun run build:lib`    | Build the publishable library into `dist/`                      |
+| `bun run dev`          | Serve both examples at `127.0.0.1:8000`                         |
+| `bun run build`        | Build the publishable library into `dist/`                      |
 | `bun run typecheck`    | Type-check library source and examples                          |
 | `bun run lint`         | Run Biome linting and import organization                       |
 | `bun run format`       | Format the repository with Biome                                |

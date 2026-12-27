@@ -1,6 +1,6 @@
 import { Application, Column, Link, Router, Row, Widget } from '@jetset/jetset'
 
-const base = new URL('../', import.meta.url).pathname
+const base = new URL(document.baseURI).pathname
 const router = new Router([
   { path: base, name: 'home' },
   {

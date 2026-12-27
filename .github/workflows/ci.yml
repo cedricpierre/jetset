@@ -11,7 +11,7 @@ jobs:
         with:
           bun-version: "1.2.15"
       - run: bun install --frozen-lockfile
-      - name: Build packages and examples
+      - name: Build the library
         run: bun run build
       - name: Type-check source and public types
         run: bun run typecheck
