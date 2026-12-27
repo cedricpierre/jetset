@@ -403,7 +403,7 @@ test('tracks reactive dependencies through native class getters', () => {
   try {
     expect(parent.textContent).toBe('Cedric Pierre')
     const element = label.element
-    expect(element).toBeDefined()
+    if (!element) throw new Error('Expected mounted label')
     user.firstName.value = 'John'
     expect(parent.textContent).toBe('John Pierre')
     user.lastName.value = 'Smith'
