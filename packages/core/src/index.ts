@@ -253,7 +253,7 @@ function rowView(item: unknown): unknown {
       }
       let ref = refs.get(key)
       if (!ref) {
-        ref = toRef(source, key)
+        ref = propertyRef(source, key)
         refs.set(key, ref)
       }
       return ref
@@ -321,7 +321,7 @@ export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
             if (existing) return existing
             const fields = state.value
             if (fields != null && Object.hasOwn(fields, key)) {
-              const ref = toRef(state, key)
+              const ref = propertyRef(state, key)
               refs.set(key, ref)
               return ref
             }
@@ -335,7 +335,7 @@ export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
   return result as Reactive<T> & ReactiveProperties<T>
 }
 /** Expose a property of a reactive object as a writable `.value` binding. */
-export function toRef<T extends object, K extends keyof T>(
+function propertyRef<T extends object, K extends keyof T>(
   source: Reactive<T>,
   key: K,
 ): Reactive<T[K]> {
