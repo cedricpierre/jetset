@@ -162,3 +162,39 @@ test('validates static rows before mounting any of them', () => {
   expect(row.element).toBeUndefined()
   list.unmount()
 })
+
+test('binds native map rows to Text without recreating widgets on a field write', () => {
+  const users = reactive([
+    {
+      name: 'Ada',
+    },
+    {
+      name: 'Bob',
+    },
+  ])
+  let renders = 0
+  const box = new Box(() => {
+    renders++
+    return users.map((u) => new Text(u.name))
+  })
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('AdaBob')
+  const bob = users[1]
+  if (!bob) throw new Error('Missing user')
+  bob.name = 'Robert'
+  expect(parent.textContent).toBe('AdaRobert')
+  expect(renders).toBe(1)
+  users.push({
+    name: 'Cam',
+  })
+  expect(parent.textContent).toBe('AdaRobertCam')
+  users.reverse()
+  expect(parent.textContent).toBe('CamRobertAda')
+  users[1] = {
+    name: 'Dan',
+  }
+  bob.name = 'Ignored'
+  expect(parent.textContent).toBe('CamDanAda')
+  expect(renders).toBe(4)
+  box.unmount()
+})

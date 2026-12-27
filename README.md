@@ -64,6 +64,31 @@ In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` acc
 
 `List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
+Reactive arrays expose their indices, length and native methods directly. Plain records expose field bindings, so a text widget can subscribe to a single name.
+
+```ts
+const users = reactive([
+  {
+    name: 'Ada',
+  },
+  {
+    name: 'Bob',
+  },
+])
+
+const column = new Column(() => users.map((u) => new Text(u.name)))
+new Application(column).mount('#app')
+
+const bob = users[1]
+if (bob) bob.name = 'Robert'
+users.push({
+  name: 'Cam',
+})
+users.reverse()
+```
+
+Renaming Bob updates only his text. A structural change runs the native `map()` again and creates fresh widgets. Read plain values with `users.value[1]?.name` or replace the entire array through `users.value`. TypeScript accepts plain values and bindings for row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
+
 Jetset identifies each row by its widget instance. Reordering the same instances keeps their elements and bindings mounted. Each instance can appear only once in the list.
 
 ```ts

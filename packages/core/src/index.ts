@@ -2,10 +2,18 @@
 export interface Reactive<T> {
   value: T
 }
+// Native array methods accept plain records and return rows with bindable fields.
+type Row<T> = T extends object
+  ? Extract<T[keyof T], (...args: never[]) => unknown> extends never
+    ? { [K in keyof T]: T[K] | Reactive<T[K]> }
+    : T
+  : T
 type ReactiveProperties<T> =
-  T extends Record<string, unknown>
-    ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
-    : unknown
+  T extends readonly unknown[]
+    ? { [K in keyof T]: Row<T[K]> }
+    : T extends Record<string, unknown>
+      ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
+      : unknown
 const roots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
@@ -228,13 +236,75 @@ function proxify<T>(value: T): T {
   raw.set(proxy, value)
   return proxy
 }
+const rows = new WeakMap<object, object>()
+
+function rowView(item: unknown): unknown {
+  if (!item || typeof item !== 'object' || !raw.has(item) || Array.isArray(item)) return item
+  const cached = rows.get(item)
+  if (cached) return cached
+  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  const source = {
+    value: item as Record<PropertyKey, unknown>,
+  }
+  const view = new Proxy(source.value, {
+    get(target, key, receiver) {
+      const field = Object.getOwnPropertyDescriptor(target, key)
+      if (!field || (!field.configurable && !field.writable)) {
+        return Reflect.get(target, key, receiver)
+      }
+      let ref = refs.get(key)
+      if (!ref) {
+        ref = toRef(source, key)
+        refs.set(key, ref)
+      }
+      return ref
+    },
+    set(target, key, value) {
+      return Reflect.set(target, key, isReactive(value) ? value.value : value)
+    },
+  })
+  rows.set(item, view)
+  // Native methods such as reverse write the views back into the array.
+  raw.set(view, raw.get(item) ?? item)
+  return view
+}
+
+function arrayView(source: Reactive<unknown[]>): Reactive<unknown[]> {
+  // Forward operations to the current array, even after replacing source.value.
+  const view = new Proxy<unknown[]>([], {
+    get(_, key, receiver) {
+      if (key === 'value') return source.value
+      const value = Reflect.get(source.value, key, receiver)
+      return arrayIndex(key) === undefined ? value : rowView(value)
+    },
+    set(_, key, value) {
+      if (key === 'value') return Reflect.set(source, key, value)
+      return Reflect.set(source.value, key, value)
+    },
+    has: (_, key) => key === 'value' || Reflect.has(source.value, key),
+    deleteProperty: (_, key) => Reflect.deleteProperty(source.value, key),
+    ownKeys: () => Reflect.ownKeys(source.value),
+    getOwnPropertyDescriptor(_, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(source.value, key)
+      if (!descriptor || key === 'length') return descriptor
+      return {
+        ...descriptor,
+        configurable: true,
+      }
+    },
+  })
+  return view as unknown as Reactive<unknown[]>
+}
+
 /** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
 export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
   const source = proxify({
     value,
   })
   let result: Reactive<T> = source
-  if (value !== null && typeof value === 'object') {
+  if (Array.isArray(value)) {
+    result = arrayView(source as Reactive<unknown[]>) as Reactive<T>
+  } else if (value !== null && typeof value === 'object') {
     const prototype = Object.getPrototypeOf(value)
     if (prototype === Object.prototype || prototype === null) {
       const state = source as Reactive<Record<PropertyKey, unknown>>
