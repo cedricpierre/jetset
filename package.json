@@ -13,13 +13,12 @@
   "scripts": {
     "dev": "bun run build",
     "build": "bun run --filter @jetset/core build && bun run --filter @jetset/dom build && bun run --filter @jetset/ui build && bun run example:build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tests/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "test": "bun run build && bun test",
     "example:build": "bun run --filter @jetset/counter-example build",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test"
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

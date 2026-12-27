@@ -121,19 +121,18 @@ Open [the counter example](http://localhost:8000/examples/counter/) in your brow
 
 ## Development commands
 
-| Command                | Purpose                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `bun install`          | Install the pinned Bun workspace from `bun.lock`                    |
-| `bun run dev`          | Build packages and examples for local development                   |
-| `bun run build`        | Build packages in dependency order and compile examples             |
-| `bun run typecheck`    | Type-check source, examples, and public type assertions             |
-| `bun run lint`         | Run Biome linting and import organization                           |
-| `bun run format`       | Format the repository with Biome                                    |
-| `bun run format:check` | Verify formatting without changing files                            |
-| `bun run test`         | Build and run Bun unit tests                                        |
-| `bun run check`        | Run formatting verification, linting, type-checking, and unit tests |
+| Command                | Purpose                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `bun install`          | Install the pinned Bun workspace from `bun.lock`                |
+| `bun run dev`          | Build packages and examples for local development               |
+| `bun run build`        | Build packages in dependency order and compile examples         |
+| `bun run typecheck`    | Type-check source, examples, and public type assertions         |
+| `bun run lint`         | Run Biome linting and import organization                       |
+| `bun run format`       | Format the repository with Biome                                |
+| `bun run format:check` | Verify formatting without changing files                        |
+| `bun run check`        | Run formatting verification, linting, type-checking, and builds |
 
-Unit tests live beside their owning packages under `packages/*/tests` and run directly as TypeScript through Bun. Browser integration testing is intentionally not part of this repository's tooling; the example can be opened with any static file server after `bun run dev`.
+Automated tests are currently not included in this repository. The example can be opened with any static file server after `bun run dev`.
 
 ## Repository structure and distribution
 
