@@ -39,9 +39,15 @@ new Application(new Counter()).mount('#app')
 
 Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. Jetset doesn't provide callable versions of the classes.
 
-`Widget<E extends HTMLElement = HTMLElement>` owns its native element. The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. `Box` owns an `HTMLDivElement`; `Row` and `Column` extend `Box` and set their CSS flex direction on that same element. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container, or a dedicated widget such as `new Label(content)` for a `<label>`. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
 
-Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument to `List` for an `<ol>`.
+
+The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+
+Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
 
 ```ts
 import { Button, Widget } from '@jetset/jetset'
@@ -90,6 +96,8 @@ new Application(form).mount('#app')
 ```
 
 `Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. `Checkbox` synchronizes a `Reactive<boolean>` with `checked` and writes back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. The bindings do not manage file selection, radio groups, or synchronize native form resets back to state.
+
+Try the [interactive two-way binding example](#try-it-locally): edit the name or toggle the checkbox to update the preview, then click **Load example values** to update both controls from reactive state.
 
 ## Shared state and persistence
 
@@ -150,10 +158,11 @@ Requires Bun `1.2.15`, pinned by `packageManager`. Run these commands from the r
 
 ```sh
 bun install --frozen-lockfile
-bun run dev
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [counter example](http://127.0.0.1:8000/examples/counter/) or the [router example](http://127.0.0.1:8000/examples/router/) in your browser. Bun serves both examples and bundles their TypeScript on demand. The router's HTML is also served for nested URLs, so direct links and reloads work. If port 8000 is in use, run `PORT=8001 bun run dev`.
+Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), or the [two-way binding example](http://127.0.0.1:8000/examples/bindings/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
 
 Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
 
@@ -162,8 +171,7 @@ Use `bun run build` to build the library for distribution. Jetset ships as stand
 | Command                | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
 | `bun install`          | Install the pinned dependencies from `bun.lock`                 |
-| `bun run dev`          | Serve both examples at `127.0.0.1:8000`                         |
-| `bun run build`        | Build the publishable library into `dist/`                      |
+| `bun run build`        | Build the publishable library and the examples                  |
 | `bun run typecheck`    | Type-check library source and examples                          |
 | `bun run lint`         | Run Biome linting and import organization                       |
 | `bun run format`       | Format the repository with Biome                                |
@@ -186,7 +194,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] `Box`, `Column`, `Row`, `Text`, `Button`, `Input`, `Checkbox`, `Image`, `Link` and `Form` classes
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()`, `.when()` and `.key()`
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder

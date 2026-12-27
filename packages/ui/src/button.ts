@@ -1,4 +1,4 @@
-import { type Content, type Value, Widget } from '../../dom/src/index.js'
+import { type Content, type Value, Widget } from '../../dom/src/index'
 
 export class Button extends Widget<HTMLButtonElement> {
   constructor(content: Content = '') {

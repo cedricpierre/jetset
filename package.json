@@ -14,14 +14,13 @@
         "dist"
     ],
     "scripts": {
-        "build": "bun run build:lib && bun run example:build",
-        "build:lib": "bun build ./packages/index.ts --target=browser --outdir=./dist --sourcemap=linked && tsc -p tsconfig.build.json",
+        "dev": "bun --watch build ./packages/index.ts --target=browser --outdir=./dist --sourcemap=linked && tsc -p tsconfig.build.json",
+        "build": "bun build ./packages/index.ts --target=browser --outdir=./dist --sourcemap=linked && tsc -p tsconfig.build.json",
         "prepack": "bun run build:lib",
         "typecheck": "tsc -p tsconfig.json",
         "lint": "biome check .",
         "format": "biome format --write .",
         "format:check": "biome format .",
-        "example:build": "bun build ./examples/**/main.ts --target=browser --external @jetset/jetset --root=./examples --outdir=./examples --entry-naming='[dir]/dist/[name].[ext]' --sourcemap=linked",
         "check": "bun run format:check && bun run lint && bun run typecheck && bun run build"
     },
     "devDependencies": {

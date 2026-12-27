@@ -1,5 +1,5 @@
-import { isReactive } from '../../core/src/index.js'
-import { type Value, Widget } from '../../dom/src/index.js'
+import type { Value } from '../../dom/src/index'
+import { Field } from './field'
 
 type InputType =
   | 'button'
@@ -25,38 +25,21 @@ type InputType =
   | 'url'
   | 'week'
 
-export class Input extends Widget<HTMLInputElement> {
-  constructor(value?: Value<string>) {
+export class Input extends Field<HTMLInputElement> {
+  constructor(name: Value<string>, value?: Value<string>, type: InputType = 'text') {
     super([], 'input')
-    if (value === undefined) return
 
-    this.bind(value, (element, next) => {
-      if (element.value !== next) element.value = next
-    })
-    if (typeof value === 'object' && isReactive(value)) {
-      this.on('input', () => {
-        if (this.element) value.value = this.element.value
-      })
-    }
+    this.type(type)
+    this.name(name)
+
+    if (value !== undefined) this.bind(value, 'value', 'input', { skipEqual: true })
   }
 
   type(value: Value<InputType>): this {
     return this.attr('type', value)
   }
-  name(value: Value<string>): this {
-    return this.attr('name', value)
-  }
-  placeholder(value: Value<string>): this {
-    return this.attr('placeholder', value)
-  }
-  autocomplete(value: Value<string>): this {
-    return this.attr('autocomplete', value)
-  }
-  required(value: Value<boolean> = true): this {
-    return this.attr('required', value)
-  }
-  disabled(value: Value<boolean> = true): this {
-    return this.attr('disabled', value)
+  list(id: Value<string>): this {
+    return this.attr('list', id)
   }
   readOnly(value: Value<boolean> = true): this {
     return this.attr('readonly', value)

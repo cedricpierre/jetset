@@ -2,6 +2,10 @@
 export interface Reactive<T> {
   value: T
 }
+type ReactiveProperties<T> =
+  T extends Record<string, unknown>
+    ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
+    : unknown
 const roots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
@@ -85,7 +89,7 @@ function observe(fn: () => void): () => void {
 }
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
-  if (raw.has(value)) return value
+  if (raw.has(value) || roots.has(value)) return value
   if (
     value instanceof Date ||
     value instanceof RegExp ||
@@ -137,11 +141,50 @@ function proxify<T>(value: T): T {
   raw.set(proxy, value)
   return proxy
 }
-/** All primitive and structured values expose the same reactive .value API. */
-export function reactive<T>(value: T): Reactive<T> {
-  const result = proxify({ value })
+/** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
+export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
+  const source = proxify({ value })
+  let result: Reactive<T> = source
+  if (value !== null && typeof value === 'object') {
+    const prototype = Object.getPrototypeOf(value)
+    if (prototype === Object.prototype || prototype === null) {
+      const state = source as Reactive<Record<PropertyKey, unknown>>
+      const refs = new Map<PropertyKey, Reactive<unknown>>()
+      result = new Proxy(source, {
+        get(target, key, receiver) {
+          if (key !== 'value') {
+            const existing = refs.get(key)
+            if (existing) return existing
+            const fields = state.value
+            if (fields != null && Object.hasOwn(fields, key)) {
+              const ref = toRef(state, key)
+              refs.set(key, ref)
+              return ref
+            }
+          }
+          return Reflect.get(target, key, receiver)
+        },
+      })
+    }
+  }
   roots.add(result)
-  return result
+  return result as Reactive<T> & ReactiveProperties<T>
+}
+/** Expose a property of a reactive object as a writable `.value` binding. */
+export function toRef<T extends object, K extends keyof T>(
+  source: Reactive<T>,
+  key: K,
+): Reactive<T[K]> {
+  const ref = {
+    get value() {
+      return source.value[key]
+    },
+    set value(value: T[K]) {
+      source.value[key] = value
+    },
+  }
+  roots.add(ref)
+  return ref
 }
 export function isReactive(value: unknown): value is Reactive<unknown> {
   return typeof value === 'object' && value !== null && roots.has(value)
