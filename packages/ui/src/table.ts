@@ -11,7 +11,7 @@ type TableChild = TableCaption | TableColumnGroup | TableHead | TableBody | Tabl
 export class Table extends Widget<HTMLTableElement> {
   constructor(
     children: Value<
-      TableChild | readonly TableChild[] | Repeater<unknown, TableChild | readonly TableChild[]>
+      TableChild | readonly TableChild[] | Repeater<TableChild | readonly TableChild[]> | undefined
     > = [],
   ) {
     super(children, 'table')

@@ -5,7 +5,7 @@ import type { TableRow } from './table-row'
 export class TableBody extends Widget<HTMLTableSectionElement> {
   constructor(
     rows: Value<
-      TableRow | readonly TableRow[] | Repeater<unknown, TableRow | readonly TableRow[]>
+      TableRow | readonly TableRow[] | Repeater<TableRow | readonly TableRow[]> | undefined
     > = [],
   ) {
     super(rows, 'tbody')

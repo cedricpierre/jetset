@@ -1,4 +1,5 @@
-import { isReactive, type Reactive, Repeater, watch } from '../../core/src/index.js'
+import { isReactive, type Reactive, type Repeater, watch } from '../../core/src/index.js'
+import { isRepeater } from '../../core/src/repeater.js'
 import { mountRepeater } from './repeater.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
@@ -13,7 +14,7 @@ type ClassInput =
 export type ClassValue = Value<ClassInput>
 export type Content =
   | Widget
-  | Repeater<unknown, Content>
+  | Repeater<Content>
   | string
   | number
   | boolean
@@ -152,7 +153,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       dispose: () => content.unmount(),
     }
   }
-  if (content instanceof Repeater) return mountRepeater(content, parent, before, mountContent)
+  if (isRepeater(content)) return mountRepeater(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     const start = document.createComment('jetset:start')
     const end = document.createComment('jetset:end')

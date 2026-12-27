@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, List, ListItem, Repeater, reactive, Text } from '../../index.js'
+import { Box, List, ListItem, reactive, repeater, Text, when } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -58,7 +58,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   const first = new ListItem(text)
   const second = new ListItem('Bob')
   const rows = reactive<ListItem[]>([])
-  const list = new List(new Repeater(rows, (row) => row))
+  const list = new List(repeater(rows, (row) => row))
   list.mountTo(parent)
   rows.value.push(first, second)
   expect(parent.textContent).toBe('AdaBob')
@@ -116,7 +116,7 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
     b,
   ])
   const box = new Box([
-    new Repeater(rows, (row) => row),
+    repeater(rows, (row) => row),
     label,
     '!',
   ])
@@ -194,7 +194,7 @@ test('creates only new rows and preserves Text instances during direct array cha
   ])
   const labels: Text[] = []
   const box = new Box(
-    new Repeater(users, (u) => {
+    repeater(users, (u) => {
       const label = new Text(u.name)
       labels.push(label)
       return label
@@ -240,9 +240,9 @@ test('moves complete multi-node rows including nested repeaters and dynamic frag
   ])
   const suffix = reactive('!')
   const box = new Box(
-    new Repeater(letters, (letter) => [
+    repeater(letters, (letter) => [
       new Text(letter),
-      new Repeater(numbers, (number) => new Text(number)),
+      repeater(numbers, (number) => new Text(number)),
       () => suffix.value,
     ]),
   )
@@ -266,7 +266,7 @@ test('creates independent content for duplicate data references', () => {
     user,
     user,
   ])
-  const box = new Box(new Repeater(users, (u) => new Text(u.name)))
+  const box = new Box(repeater(users, (u) => new Text(u.name)))
   box.mountTo(parent)
   expect(parent.textContent).toBe('AA')
   users.pop()
@@ -289,7 +289,7 @@ test('calls lifecycle hooks only for inserted and removed rows and supports remo
       unmounts++
     }
   }
-  const box = new Box(new Repeater(values, (value) => new Label(value)))
+  const box = new Box(repeater(values, (value) => new Label(value)))
   box.mountTo(parent)
   values.reverse()
   expect(mounts).toBe(2)
@@ -303,4 +303,58 @@ test('calls lifecycle hooks only for inserted and removed rows and supports remo
   expect(mounts).toBe(3)
   box.unmount()
   expect(unmounts).toBe(3)
+})
+
+test('when switches conditional content and disposes its bindings', () => {
+  const visible = reactive(false)
+  const name = reactive('Ada')
+  let mounts = 0
+  let unmounts = 0
+  class Label extends Text {
+    override onMount() {
+      mounts++
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const box = new Box(when(visible, () => new Label(name), 'Hidden'))
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('Hidden')
+  expect(mounts).toBe(0)
+  visible.value = true
+  expect(parent.textContent).toBe('Ada')
+  name.value = 'Ann'
+  expect(parent.textContent).toBe('Ann')
+  expect(mounts).toBe(1)
+  visible.value = false
+  expect(parent.textContent).toBe('Hidden')
+  expect(unmounts).toBe(1)
+  name.value = 'Ignored'
+  expect(parent.textContent).toBe('Hidden')
+  box.unmount()
+  visible.value = true
+  expect(mounts).toBe(1)
+})
+
+test('when composes with repeater and supports multiple contents without a wrapper', () => {
+  const visible = reactive(true)
+  const numbers = reactive([
+    1,
+    2,
+  ])
+  const box = new Box(repeater(numbers, (n) => when(visible, [
+    new Text(n),
+    '!',
+  ])))
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('1!2!')
+  numbers.reverse()
+  expect(parent.textContent).toBe('2!1!')
+  visible.value = false
+  expect(parent.textContent).toBe('')
+  visible.value = true
+  expect(parent.textContent).toBe('2!1!')
+  box.unmount()
+  expect(parent.textContent).toBe('')
 })

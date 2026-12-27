@@ -5,7 +5,7 @@ import type { ListItem } from './list-item.js'
 export class List extends Widget<HTMLUListElement | HTMLOListElement> {
   constructor(
     items: Value<
-      ListItem | readonly ListItem[] | Repeater<unknown, ListItem | readonly ListItem[]>
+      ListItem | readonly ListItem[] | Repeater<ListItem | readonly ListItem[]> | undefined
     > = [],
     {
       ordered = false,

@@ -62,7 +62,7 @@ Construct widgets with `new`, for example `new Button('Save')`.
 
 In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and functions that return either type. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
 
-`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or `Repeater`. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or `repeater()`. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
 Reactive arrays expose their indices, length and native methods directly. Plain records expose field bindings, so a text widget can subscribe to a single name.
 
@@ -89,20 +89,33 @@ users.reverse()
 
 Renaming Bob updates only his text. A structural change runs the native `map()` again and creates fresh widgets. Read plain values with `users.value[1]?.name` or replace the entire array through `users.value`. TypeScript accepts plain values and bindings for row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
 
-### Repeater
+### Repeater and conditional content
 
-`Repeater` belongs to core. It maintains the results of a factory by item identity, without depending on the DOM. When used as content, Jetset mounts each result without creating an HTML wrapper.
+`repeater()` belongs to core. It maintains the results of a factory by item identity, without depending on the DOM. When used as content, Jetset mounts each result without creating an HTML wrapper.
 
 ```ts
 new Column([
   new Title('Users'),
-  new Repeater(users, (u) => new Text(u.name)),
+  repeater(users, (u) => new Text(u.name)),
 ])
 ```
 
 Adding an item creates only its content. Removing an item unmounts only its content. Reordering the same objects moves their existing DOM nodes. Replacing an object mounts new content even when its data ID is the same. Repeated references and primitive values are supported, with one result per occurrence. Each result can contain several widgets, reactive expressions or nested repeaters.
 
-Pass the reactive array directly to keep its field bindings. A function returning an array is also supported for derived collections. Ordinary content arrays remain available for composition; use a `Repeater` when structural changes should preserve row instances. A widget instance cannot be mounted twice.
+Pass the reactive array directly to keep its field bindings. A function returning an array is also supported for derived collections. Ordinary content arrays remain available for composition; use `repeater()` when structural changes should preserve row instances. A widget instance cannot be mounted twice.
+
+`when()` creates conditional content from a boolean, a reactive boolean or a predicate. A factory is evaluated only when its branch is selected. The optional third argument supplies fallback content.
+
+```ts
+const ready = reactive(false)
+
+new Column([
+  when(ready, () => new Text('Ready'), () => new Text('Loading')),
+  when(() => users.length > 0, repeater(users, (u) => new Text(u.name))),
+])
+```
+
+Without a fallback, the false branch has no content. The existing widget `.when()` modifier remains available for controlling a single widget. Conditional content adds no HTML wrapper.
 
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
@@ -343,7 +356,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive Repeater collections that reuse content and DOM nodes by item identity
+- [x] Reactive repeater collections that reuse content and DOM nodes by item identity
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes

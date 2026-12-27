@@ -398,4 +398,5 @@ export function batch<T>(fn: () => T): T {
   }
 }
 
-export { type Repeated, Repeater } from './repeater.js'
+export { type Repeated, type Repeater, repeater } from './repeater.js'
+export { when } from './when.js'
