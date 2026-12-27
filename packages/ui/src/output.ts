@@ -1,7 +1,7 @@
-import { type Content, Widget } from '../../dom/src/index.js'
+import { type Value, Widget } from '../../dom/src/index.js'
 
 export class Output extends Widget<HTMLOutputElement> {
-  constructor(content: Content = '') {
-    super(content, 'output')
+  constructor(text: Value<string | number> = '') {
+    super(text, 'output')
   }
 }

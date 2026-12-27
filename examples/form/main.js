@@ -59,46 +59,47 @@ const availableTopics = [
   },
 ]
 
-const field = (label, control) =>
-  new Label([
-    label,
-    control,
+const field = (label, id, control) =>
+  new Box([
+    new Label(label).for(id),
+    control.id(id),
   ]).class('field')
 
 const form = new Form([
-  field('Nom', new Input('test', test).autocomplete('name').required()),
-  field('Nom', new Input('name', state.name).autocomplete('name').required()),
-  field('Courriel', new Input('email', state.email, 'email').autocomplete('email').required()),
-  field('Ville', new Input('city', state.city).list(citySuggestions)),
+  field('Nom', 'test', new Input('test', test).autocomplete('name').required()),
+  field('Nom', 'name', new Input('name', state.name).autocomplete('name').required()),
+  field('Courriel', 'email', new Input('email', state.email, 'email').autocomplete('email').required()),
+  field('Ville', 'city', new Input('city', state.city).list(citySuggestions)),
   new Datalist(citySuggestions, [
     'Paris',
     'Lyon',
     'Marseille',
   ]),
-  field('Message', new Textarea(state.message).name('message').rows(4).required()),
-  field('Langue', new Select('language', languages, state.language)),
+  field('Message', 'message', new Textarea(state.message).name('message').rows(4).required()),
+  field('Langue', 'language', new Select('language', languages, state.language)),
   field(
     'Sujets (choix multiples)',
+    'topics',
     new Select('topics', availableTopics, state.topics, {
       multiple: true,
     }),
   ),
   new Fieldset([
     new Legend('Mode de contact préféré'),
-    new Label([
-      new Radio('contact', 'email', state.contact),
-      ' Courriel',
-    ]),
-    new Label([
-      new Radio('contact', 'phone', state.contact),
-      ' Téléphone',
-    ]),
+    new Box([
+      new Radio('contact', 'email', state.contact).id('contact-email'),
+      new Label('Courriel').for('contact-email'),
+    ]).class('choice'),
+    new Box([
+      new Radio('contact', 'phone', state.contact).id('contact-phone'),
+      new Label('Téléphone').for('contact-phone'),
+    ]).class('choice'),
   ]),
-  new Label([
-    new Checkbox(state.newsletter).name('newsletter').value('yes'),
-    ' Recevoir la newsletter',
-  ]),
-  field('Pièce jointe (facultative)', new Input('attachment', undefined, 'file')),
+  new Box([
+    new Checkbox(state.newsletter).name('newsletter').value('yes').id('newsletter'),
+    new Label('Recevoir la newsletter').for('newsletter'),
+  ]).class('choice'),
+  field('Pièce jointe (facultative)', 'attachment', new Input('attachment', undefined, 'file')),
   new Box([
     new Button('Remplir avec un exemple').on('click', () => {
       Object.assign(state.value, {

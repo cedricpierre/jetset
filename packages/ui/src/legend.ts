@@ -1,7 +1,7 @@
-import { type Content, Widget } from '../../dom/src/index.js'
+import { type Value, Widget } from '../../dom/src/index.js'
 
 export class Legend extends Widget<HTMLLegendElement> {
-  constructor(content: Content = []) {
-    super(content, 'legend')
+  constructor(text: Value<string | number> = '') {
+    super(text, 'legend')
   }
 }

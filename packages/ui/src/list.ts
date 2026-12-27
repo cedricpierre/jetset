@@ -1,14 +1,15 @@
-import { type Content, Widget } from '../../dom/src/index.js'
+import { type Value, Widget } from '../../dom/src/index.js'
+import type { ListItem } from './list-item.js'
 
 export class List extends Widget<HTMLUListElement | HTMLOListElement> {
   constructor(
-    content: Content = [],
+    items: Value<ListItem | readonly ListItem[]> = [],
     {
       ordered = false,
     }: {
       ordered?: boolean
     } = {},
   ) {
-    super(content, ordered ? 'ol' : 'ul')
+    super(items, ordered ? 'ol' : 'ul')
   }
 }

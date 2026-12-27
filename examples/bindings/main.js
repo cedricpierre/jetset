@@ -19,13 +19,11 @@ const view = new Column([
   new Paragraph(
     'Edit the fields to update the preview. Load an example to update both fields from code.',
   ),
-  new Label('Name').attr('for', 'name'),
-  new Input('name', name),
+  new Label('Name').for('name'),
+  new Input('name', name).id('name'),
   new Box([
-    new Label([
-      new Checkbox(subscribed),
-      ' Subscribe to the newsletter',
-    ]),
+    new Checkbox(subscribed).id('subscribed'),
+    new Label('Subscribe to the newsletter').for('subscribed'),
     new Paragraph(
       () => `Name: ${name.value || '(none)'} · Subscribed: ${subscribed.value ? 'yes' : 'no'}`,
     ),

@@ -2,7 +2,7 @@
 
 **Build interfaces, not markup.**
 
-Jetset is an experimental widget-based TypeScript framework that composes native DOM elements with fine-grained reactivity. No JSX, HTML templates, virtual DOM or framework-specific compiler.
+Jetset is an experimental, widget-based TypeScript framework for composing native DOM elements with fine-grained reactivity. It uses no JSX, HTML templates, virtual DOM, or framework-specific compiler.
 
 > **Status: early prototype, not production-ready.** This repository is private and not published as an npm package.
 
@@ -37,15 +37,31 @@ new Application(new Counter()).mount('#app')
 
 ## Widgets and native elements
 
-Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. Jetset doesn't provide callable versions of the classes.
+Construct widgets with `new`, for example `new Button('Save')`.
 
-`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container, or a dedicated widget such as `new Label(content)` for a `<label>`. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
+`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
 
-Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument to `List` for an `<ol>`.
+In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and functions that return either type. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
+
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
 Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+
+`.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
+
+`.style()` checks CSS property names in TypeScript and accepts camelCase, kebab-case, and custom properties (`--name`). Individual values can be reactive. `null` or `undefined` removes the inline property. Numbers get a `px` suffix except for zero, supported unitless properties such as `opacity`, and custom properties. Use a string to specify another unit.
+
+```ts
+import { Box, reactive } from '@jetset/jetset'
+
+const selected = reactive(false)
+
+const card = new Box('Featured')
+  .class(['card', { 'is-selected': selected }])
+  .style({ 'border-width': 2, opacity: () => (selected.value ? 1 : 0.6) })
+```
 
 Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
 
@@ -68,21 +84,37 @@ class Canvas extends Widget<HTMLCanvasElement> {
 
 When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. `.tag()` remains available before mounting, with the same type constraint. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
 
+## Tables
+
+Compose a `Table` from native table sections. A section accepts one `TableRow` or an array of rows, including a reactive value or function. Each row accepts `TableCell` and `TableHeaderCell` widgets. Cells can contain text or widgets.
+
+```ts
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@jetset/jetset'
+
+const table = new Table([
+  new TableHead(new TableRow(new TableHeaderCell('Name').attr('scope', 'col'))),
+  new TableBody(new TableRow(new TableCell('Ada'))),
+])
+```
+
+Use `TableCaption` for a text caption and `TableFoot` for footer rows. `TableColumnGroup` contains `TableColumn` widgets, which render as `<col>` elements for column-wide settings. Use `TableCell` to display a value.
+
 ## Native forms and bindings
 
 ```ts
-import { Application, Button, Checkbox, Form, Input, reactive } from '@jetset/jetset'
+import { Application, Button, Checkbox, Form, Input, Label, reactive } from '@jetset/jetset'
 
 const email = reactive('')
 const remember = reactive(false)
 const loading = reactive(false)
 
 const form = new Form([
+  new Label('Email address').for('email'),
   new Input('email', email)
+    .id('email')
     .type('email')
     .autocomplete('email')
     .placeholder('Email address')
-    .attr('aria-label', 'Email address')
     .required(),
   new Checkbox(remember).name('remember').attr('aria-label', 'Remember me'),
   new Button('Sign in').type('submit').disabled(() => loading.value),
@@ -98,7 +130,7 @@ new Application(form).mount('#app')
 
 `Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
 
-Try the [interactive two-way binding example](#try-it-locally): edit the name or toggle the checkbox to update the preview, then click **Load example values** to update both controls from reactive state.
+Try the [interactive two-way binding example](#try-it-locally): edit the fields to update reactive state, or click **Load example values** to update that state from code.
 
 ## Video
 
@@ -191,15 +223,15 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 | Module | API                                                                |
 | ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `watch`, `batch`                         |
-| DOM    | `Widget`, `Application`, and DOM types                             |
-| UI     | Native widget classes, including router-aware `Link`               |
-| Store  | Shared reactive state and optional JSON persistence                |
+| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                  |
+| DOM    | `Widget`, `Application`, and DOM types                            |
+| UI     | Native widget classes for forms, tables, media, and navigation    |
+| Store  | Shared reactive state and optional JSON persistence               |
 | Router | Browser history, named routes, path parameters, and nested matches |
 
 ## Try it locally
 
-Requires Bun `1.2.15`, pinned by `packageManager`. Run these commands from the repository root:
+Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the local server. Run these commands from the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -207,33 +239,31 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), the [two-way binding example](http://127.0.0.1:8000/examples/bindings/), or the [store example](http://127.0.0.1:8000/examples/store/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
+Open the [counter](http://127.0.0.1:8000/examples/counter/), [router](http://127.0.0.1:8000/examples/router/), [two-way binding](http://127.0.0.1:8000/examples/bindings/), [form](http://127.0.0.1:8000/examples/form/), or [store](http://127.0.0.1:8000/examples/store/) example in your browser. With this static server, start at the router example's base URL before navigating to nested routes.
 
 The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailwind from a CDN and styles a sign-in form using `.class()`.
 
-Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
-
 ## Development commands
 
-| Command                | Purpose                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `bun install`          | Install the pinned dependencies from `bun.lock`                  |
-| `bun run build`        | Build the publishable library and the examples                   |
-| `bun test`             | Run the Core and Store unit tests                                |
-| `bun run typecheck`    | Type-check library source, examples, and tests                   |
-| `bun run lint`         | Run Biome linting and import organization                        |
-| `bun run format`       | Format the repository with Biome                                 |
-| `bun run format:check` | Verify formatting without changing files                         |
-| `bun run check`        | Run tests, formatting checks, linting, type-checking, and builds |
+| Command                        | Purpose                                                          |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `bun install --frozen-lockfile` | Install the pinned dependencies from `bun.lock`                  |
+| `bun run build`                | Bundle the library and emit TypeScript declarations              |
+| `bun test`                     | Run the library unit tests                                       |
+| `bun run typecheck`            | Type-check TypeScript source and tests                           |
+| `bun run lint`                 | Run Biome linting and import organization                        |
+| `bun run format`               | Format the repository with Biome                                 |
+| `bun run format:check`         | Verify formatting without changing files                         |
+| `bun run check`                | Run tests, formatting checks, linting, type-checking, and builds |
 
-Tests live in `packages/<module>/tests/*.test.ts` and run without a DOM or browser.
+Tests live in `packages/<module>/tests/*.test.ts` and run without a browser. DOM tests use a test double.
 To run a single module's tests, use `bun test packages/core/tests`.
 
 ## Repository structure and distribution
 
 Core has no DOM dependency and contains the Proxy-based reactivity engine. The DOM module owns the generic widget, DOM rendering, modifiers, and lifecycle. UI contains one native widget class per source file. The store and router depend only on core.
 
-Bun bundles `packages/index.ts` into `dist/index.js`, with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. Both are part of the same npm package, `@jetset/jetset`, with one public entry point and no runtime dependencies. Run `npm pack` to build the library and create a local archive.
+Bun bundles `packages/index.ts` into `dist/index.js` with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. The bundle is standard ESM with no runtime dependencies. To create a local npm archive, run `bun run build`, then `npm pack --ignore-scripts`.
 
 Biome handles formatting, linting, and import organization. Bun builds JavaScript; TypeScript checks types and emits declarations.
 
@@ -242,7 +272,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] `reactive()` with the same `.value` API for primitives, arrays and objects
 - [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
-- [x] `Box`, `Column`, `Row`, `Text`, `Button`, `Input`, `Checkbox`, `Image`, `Link` and `Form` classes
+- [x] Native widgets for layout, text, lists, forms, tables, navigation, and media
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
@@ -250,7 +280,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
-- [ ] Complete conditional class/array and typed style APIs
+- [x] Conditional class arrays and maps, and typed CSS styles
 - [ ] Robust keyed-item data updates when immutable objects are replaced
 - [ ] SSR, hydration and a documentation site
 
