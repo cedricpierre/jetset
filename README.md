@@ -62,11 +62,51 @@ Construct widgets with `new`, for example `new Button('Save')`.
 
 In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and functions that return either type. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
 
-`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or `Repeater`. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
+
+Reactive arrays expose their indices, length and native methods directly. Plain records expose field bindings, so a text widget can subscribe to a single name.
+
+```ts
+const users = reactive([
+  {
+    name: 'Ada',
+  },
+  {
+    name: 'Bob',
+  },
+])
+
+const column = new Column(() => users.map((u) => new Text(u.name)))
+new Application(column).mount('#app')
+
+const bob = users[1]
+if (bob) bob.name = 'Robert'
+users.push({
+  name: 'Cam',
+})
+users.reverse()
+```
+
+Renaming Bob updates only his text. A structural change runs the native `map()` again and creates fresh widgets. Read plain values with `users.value[1]?.name` or replace the entire array through `users.value`. TypeScript accepts plain values and bindings for row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
+
+### Repeater
+
+`Repeater` belongs to core. It maintains the results of a factory by item identity, without depending on the DOM. When used as content, Jetset mounts each result without creating an HTML wrapper.
+
+```ts
+new Column([
+  new Title('Users'),
+  new Repeater(users, (u) => new Text(u.name)),
+])
+```
+
+Adding an item creates only its content. Removing an item unmounts only its content. Reordering the same objects moves their existing DOM nodes. Replacing an object mounts new content even when its data ID is the same. Repeated references and primitive values are supported, with one result per occurrence. Each result can contain several widgets, reactive expressions or nested repeaters.
+
+Pass the reactive array directly to keep its field bindings. A function returning an array is also supported for derived collections. Ordinary content arrays remain available for composition; use a `Repeater` when structural changes should preserve row instances. A widget instance cannot be mounted twice.
 
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
-Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
@@ -300,17 +340,16 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] Native widgets for layout, text, lists, forms, tables, navigation, and media
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
+- [x] Reactive Repeater collections that reuse content and DOM nodes by item identity
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
 - [x] Conditional class arrays and maps, and typed CSS styles
-- [ ] Robust keyed-item data updates when immutable objects are replaced
 - [ ] SSR, hydration and a documentation site
 
 ## Design boundaries
 
-A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are passed through as native events.
+A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. DOM events are passed through as native events.

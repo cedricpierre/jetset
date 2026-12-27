@@ -1,4 +1,5 @@
-import { isReactive, type Reactive, watch } from '../../core/src/index.js'
+import { isReactive, type Reactive, Repeater, watch } from '../../core/src/index.js'
+import { mountRepeater } from './repeater.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
 type ClassCondition = Value<boolean | null | undefined>
@@ -12,6 +13,7 @@ type ClassInput =
 export type ClassValue = Value<ClassInput>
 export type Content =
   | Widget
+  | Repeater<unknown, Content>
   | string
   | number
   | boolean
@@ -36,9 +38,7 @@ type StyleProperty = Exclude<CSSProperty, 'cssText' | 'cssFloat'>
 export type Style = Partial<
   Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
 >
-type Key = string | number
-type Mounted = {
-  nodes: Node[]
+export type Mounted = {
   dispose(): void
 }
 type WidgetTag<E extends HTMLElement> = HTMLElement extends E
@@ -132,105 +132,54 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
     previous = next
   })
 }
-function keyedWidgets(content: Content): Map<Key, Widget> | undefined {
-  if (!Array.isArray(content) || !content.length) return undefined
-  const items = new Map<Key, Widget>()
-  for (const item of content) {
-    if (!(item instanceof Widget)) return undefined
-    const key = item.keyValue
-    if (key === undefined || items.has(key)) return undefined
-    items.set(key, item)
+
+function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
+  if (Array.isArray(content) && !isReactive(content)) {
+    for (const item of content) collectItems(item, items, widgets)
+    return
   }
-  return items
+  if (content instanceof Widget) {
+    if (widgets.has(content)) throw new Error('Duplicate widget instance in list')
+    widgets.add(content)
+  }
+  items.push(content)
 }
 
 function mountContent(content: Content, parent: Node, before: Node | null): Mounted {
   if (content instanceof Widget) {
-    const node = content.mountTo(parent, before)
+    content.mountTo(parent, before)
     return {
-      get nodes() {
-        const element = content.element
-        return element && element !== node
-          ? [
-              element,
-              node,
-            ]
-          : [
-              node,
-            ]
-      },
       dispose: () => content.unmount(),
     }
   }
+  if (content instanceof Repeater) return mountRepeater(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     const start = document.createComment('jetset:start')
     const end = document.createComment('jetset:end')
     parent.insertBefore(start, before)
     parent.insertBefore(end, before)
-    let mounted: Mounted | undefined
+    let child: Mounted | undefined
     let textNode: Text | undefined
-    let keyed = new Map<Key, Mounted>()
     const stop = dynamic(content as Value<Content>, (next) => {
       if (typeof next === 'string' || typeof next === 'number') {
-        if (keyed.size) {
-          for (const item of keyed.values()) item.dispose()
-          keyed.clear()
-        }
-        if (mounted) {
-          mounted.dispose()
-          mounted = undefined
-        }
-        const text = String(next)
-        if (textNode) {
-          textNode.data = text
-        } else {
-          textNode = document.createTextNode(text)
+        child?.dispose()
+        child = undefined
+        if (textNode) textNode.data = String(next)
+        else {
+          textNode = document.createTextNode(String(next))
           parent.insertBefore(textNode, end)
         }
         return
       }
-      if (textNode) {
-        textNode.remove()
-        textNode = undefined
-      }
-      const items = keyedWidgets(next)
-      if (items) {
-        mounted?.dispose()
-        mounted = undefined
-        const replacement = new Map<Key, Mounted>()
-        for (const [key, item] of items) {
-          replacement.set(key, keyed.get(key) ?? mountContent(item, parent, end))
-        }
-        for (const [key, item] of keyed) if (!replacement.has(key)) item.dispose()
-
-        // Walk from the end so each node has a stable insertion point.
-        const nodes = [
-          ...replacement.values(),
-        ].flatMap((item) => item.nodes)
-        let nextSibling: Node = end
-        for (const node of nodes.reverse()) {
-          if (node.nextSibling !== nextSibling) parent.insertBefore(node, nextSibling)
-          nextSibling = node
-        }
-        keyed = replacement
-        return
-      }
-      if (keyed.size) {
-        for (const item of keyed.values()) item.dispose()
-        keyed.clear()
-      }
-      mounted?.dispose()
-      mounted = mountContent(next, parent, end)
+      textNode?.remove()
+      textNode = undefined
+      child?.dispose()
+      child = mountContent(next, parent, end)
     })
     return {
-      nodes: [
-        start,
-        end,
-      ],
       dispose: () => {
         stop?.()
-        mounted?.dispose()
-        for (const item of keyed.values()) item.dispose()
+        child?.dispose()
         textNode?.remove()
         start.remove()
         end.remove()
@@ -238,11 +187,10 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     }
   }
   if (Array.isArray(content)) {
-    const children = content.map((item) => mountContent(item, parent, before))
+    const items: Content[] = []
+    collectItems(content, items, new Set())
+    const children = items.map((item) => mountContent(item, parent, before))
     return {
-      get nodes() {
-        return children.flatMap((item) => item.nodes)
-      },
       dispose: () => {
         for (const item of children) item.dispose()
       },
@@ -250,15 +198,11 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
   }
   if (content === null || content === undefined || typeof content === 'boolean')
     return {
-      nodes: [],
       dispose: () => {},
     }
   const text = document.createTextNode(String(content))
   parent.insertBefore(text, before)
   return {
-    nodes: [
-      text,
-    ],
     dispose: () => text.remove(),
   }
 }
@@ -320,7 +264,6 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private node: E | undefined
   private anchor: Comment | undefined
   private stopCondition: (() => void) | undefined
-  private identity: Key | undefined
 
   constructor(
     ...[content = [], tagName]: HTMLElement extends E
@@ -346,16 +289,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   get element(): E | undefined {
     return this.node
   }
-  get keyValue(): Key | undefined {
-    return this.identity
-  }
-
   id(value?: Value<string>): this {
     return this.attr('id', value ?? crypto.randomUUID())
-  }
-  key(value: Key): this {
-    this.identity = value
-    return this
   }
   tag(name: WidgetTag<E>): this {
     if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
