@@ -1,6 +1,6 @@
-import { isReactive, type Reactive, type Repeater, watch } from '../../core/src/index.js'
-import { isRepeater } from '../../core/src/repeater.js'
-import { mountRepeater } from './repeater.js'
+import { isReactive, type Mapped, type Reactive, watch } from '../../core/src/index.js'
+import { isMapped } from '../../core/src/mapping.js'
+import { mountMapped } from './mapping.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
 type ClassCondition = Value<boolean | null | undefined>
@@ -14,7 +14,7 @@ type ClassInput =
 export type ClassValue = Value<ClassInput>
 export type Content =
   | Widget
-  | Repeater<Content>
+  | Mapped<Content>
   | string
   | number
   | boolean
@@ -153,7 +153,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       dispose: () => content.unmount(),
     }
   }
-  if (isRepeater(content)) return mountRepeater(content, parent, before, mountContent)
+  if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     const start = document.createComment('jetset:start')
     const end = document.createComment('jetset:end')
@@ -163,7 +163,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     let current: Content
     let textNode: Text | undefined
     const stop = dynamic(content as Value<Content>, (next) => {
-      if (next === current && (next instanceof Widget || isRepeater(next))) return
+      if (next === current && (next instanceof Widget || isMapped(next))) return
       current = next
       if (typeof next === 'string' || typeof next === 'number') {
         child?.dispose()

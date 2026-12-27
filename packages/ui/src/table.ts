@@ -1,4 +1,4 @@
-import type { Repeater } from '../../core/src/index.js'
+import type { Mapped } from '../../core/src/index.js'
 import { type Value, Widget } from '../../dom/src/index'
 import type { TableBody } from './table-body'
 import type { TableCaption } from './table-caption'
@@ -11,7 +11,7 @@ type TableChild = TableCaption | TableColumnGroup | TableHead | TableBody | Tabl
 export class Table extends Widget<HTMLTableElement> {
   constructor(
     children: Value<
-      TableChild | readonly TableChild[] | Repeater<TableChild | readonly TableChild[]> | undefined
+      TableChild | readonly TableChild[] | Mapped<TableChild | readonly TableChild[]> | undefined
     > = [],
   ) {
     super(children, 'table')

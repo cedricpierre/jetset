@@ -20,7 +20,7 @@ const card = new Box([
 
 A widget accepts other widgets, strings, numbers, reactive content, expressions and arrays of content. Empty values such as `null`, `undefined` and booleans produce no DOM nodes.
 
-An array composes children in order. For a changing collection whose children should retain their identity, use [repeater()](control-flow.md).
+An array composes children in order. For a changing collection whose children should retain their identity, use [reactive .map()](control-flow.md).
 
 `Box` renders a div. `Row` and `Column` use flex layout.
 
