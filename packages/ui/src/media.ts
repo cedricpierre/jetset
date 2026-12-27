@@ -1,4 +1,4 @@
-import { type Content, type Value, Widget } from '../../dom/src/index.js'
+import { type Value, Widget } from '../../dom/src/index.js'
 
 export class Audio extends Widget<HTMLAudioElement> {
   constructor(source: Value<string>) {
@@ -54,28 +54,4 @@ export class Track extends Widget<HTMLTrackElement> {
   srclang(value: Value<string>): this {
     return this.attr('srclang', value)
   }
-}
-
-export class Icon extends Widget<HTMLSpanElement> {
-  constructor(path: Value<string>, label?: Value<string>) {
-    super([], 'span')
-    if (label === undefined) this.attr('aria-hidden', 'true')
-    else this.attr('role', 'img').attr('aria-label', label)
-    this.bind(path, (element, next) => {
-      const ns = 'http://www.w3.org/2000/svg'
-      const svg = element.ownerDocument.createElementNS(ns, 'svg')
-      svg.setAttribute('viewBox', '0 0 24 24')
-      svg.setAttribute('width', '1em')
-      svg.setAttribute('height', '1em')
-      svg.setAttribute('fill', 'currentColor')
-      const shape = element.ownerDocument.createElementNS(ns, 'path')
-      shape.setAttribute('d', next)
-      svg.append(shape)
-      element.replaceChildren(svg)
-    })
-  }
-}
-
-export function Fragment(content: Content = []): Content {
-  return content
 }
