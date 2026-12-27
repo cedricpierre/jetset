@@ -64,9 +64,24 @@ In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` acc
 
 `List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
+Jetset identifies each row by its widget instance. Reordering the same instances keeps their elements and bindings mounted. Each instance can appear only once in the list.
+
+```ts
+const name = reactive('Ada')
+const ada = new ListItem(new Text(name))
+const bob = new ListItem(new Text('Bob'))
+const rows = reactive([ada, bob])
+
+new Application(new List(rows)).mount('#app')
+rows.value.reverse() // Moves the existing rows
+name.value = 'Ann'   // Updates the same Text widget
+```
+
+A new array can reuse the same widgets. An expression such as `() => users.value.map(user => new ListItem(new Text(user.name)))` creates fresh widgets on every run. Jetset mounts those new rows even when the data IDs are unchanged. Keep widget instances around when their local state should survive a reorder.
+
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
-Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
@@ -300,17 +315,16 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] Native widgets for layout, text, lists, forms, tables, navigation, and media
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
+- [x] Reactive lists that reuse DOM nodes when widget instances move
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
 - [x] Conditional class arrays and maps, and typed CSS styles
-- [ ] Robust keyed-item data updates when immutable objects are replaced
 - [ ] SSR, hydration and a documentation site
 
 ## Design boundaries
 
-A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are passed through as native events.
+A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. DOM events are passed through as native events.

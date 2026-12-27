@@ -27,4 +27,4 @@ Use `bun run check` before opening a pull request. It does not modify files. Use
 
 ## Limitations
 
-Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. SSR, hydration, immutable keyed-item updates, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
+Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. Reactive lists reuse rows by widget instance. Replacing a widget mounts a fresh row. SSR, hydration, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
