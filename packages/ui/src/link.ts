@@ -2,11 +2,23 @@ import { reactive } from '../../core/src/index.js'
 import { type Content, type Value, Widget } from '../../dom/src/index.js'
 import type { NamedDestination, Router } from '../../router/src/index.js'
 
-type RouteOptions = Omit<NamedDestination, 'name'> & { replace?: boolean }
+type RouteOptions = Omit<NamedDestination, 'name'> & {
+  replace?: boolean
+}
 type LinkAction =
-  | { kind: 'href'; value: Value<string> }
-  | { kind: 'route'; href: string; replace: boolean }
-  | { kind: 'history'; direction: 'back' | 'forward' }
+  | {
+      kind: 'href'
+      value: Value<string>
+    }
+  | {
+      kind: 'route'
+      href: string
+      replace: boolean
+    }
+  | {
+      kind: 'history'
+      direction: 'back' | 'forward'
+    }
 
 function hasModifier(event: MouseEvent | KeyboardEvent): boolean {
   return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
@@ -46,7 +58,9 @@ export class Link extends Widget<HTMLAnchorElement> {
           anchor.ownerDocument.querySelector('base[target]')?.getAttribute('target')
         if ((target && target.toLowerCase() !== '_self') || anchor.hasAttribute('download')) return
         event.preventDefault()
-        router.navigate(action.href, { replace: action.replace })
+        router.navigate(action.href, {
+          replace: action.replace,
+        })
       }
     })
     this.on('keydown', (event) => {
@@ -60,26 +74,42 @@ export class Link extends Widget<HTMLAnchorElement> {
 
   href(value: Value<string>): this {
     if (!this.router) return this.attr('href', value)
-    this.action.value = { kind: 'href', value }
+    this.action.value = {
+      kind: 'href',
+      value,
+    }
     return this
   }
 
   /** Link to a named route while preserving native anchor behavior for modified clicks. */
   to(name: string, { replace = false, ...destination }: RouteOptions = {}): this {
-    const href = this.requireRouter().href({ ...destination, name })
-    this.action.value = { kind: 'route', href, replace }
+    const href = this.requireRouter().href({
+      ...destination,
+      name,
+    })
+    this.action.value = {
+      kind: 'route',
+      href,
+      replace,
+    }
     return this
   }
 
   back(): this {
     this.requireRouter()
-    this.action.value = { kind: 'history', direction: 'back' }
+    this.action.value = {
+      kind: 'history',
+      direction: 'back',
+    }
     return this
   }
 
   forward(): this {
     this.requireRouter()
-    this.action.value = { kind: 'history', direction: 'forward' }
+    this.action.value = {
+      kind: 'history',
+      direction: 'forward',
+    }
     return this
   }
 

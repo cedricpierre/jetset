@@ -6,18 +6,33 @@ test('restores saved state and writes one snapshot for a batched update', () => 
     getItem: mock(() => '{"count":2,"label":"saved"}'),
     setItem: mock(),
   }
-  const store = new Store({ count: 0, label: '' }, { key: 'settings', storage })
+  const store = new Store(
+    {
+      count: 0,
+      label: '',
+    },
+    {
+      key: 'settings',
+      storage,
+    },
+  )
 
   try {
     expect(storage.getItem).toHaveBeenCalledWith('settings')
-    expect(store.state.value).toEqual({ count: 2, label: 'saved' })
+    expect(store.state.value).toEqual({
+      count: 2,
+      label: 'saved',
+    })
     expect(storage.setItem).not.toHaveBeenCalled()
 
     store.update((state) => {
       state.count++
       state.label = 'updated'
     })
-    store.state.value = { count: 3, label: 'updated' }
+    store.state.value = {
+      count: 3,
+      label: 'updated',
+    }
 
     expect(storage.setItem).toHaveBeenCalledTimes(1)
     expect(storage.setItem).toHaveBeenCalledWith('settings', '{"count":3,"label":"updated"}')
@@ -27,12 +42,26 @@ test('restores saved state and writes one snapshot for a batched update', () => 
 })
 
 test('reports invalid JSON and falls back without overwriting it on restore', () => {
-  const storage = { getItem: () => '{invalid', setItem: mock() }
+  const storage = {
+    getItem: () => '{invalid',
+    setItem: mock(),
+  }
   const onError = mock()
-  const store = new Store({ count: 0 }, { key: 'settings', storage, onError })
+  const store = new Store(
+    {
+      count: 0,
+    },
+    {
+      key: 'settings',
+      storage,
+      onError,
+    },
+  )
 
   try {
-    expect(store.state.value).toEqual({ count: 0 })
+    expect(store.state.value).toEqual({
+      count: 0,
+    })
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError).toHaveBeenCalledWith(expect.any(SyntaxError))
     expect(storage.setItem).not.toHaveBeenCalled()
@@ -42,8 +71,14 @@ test('reports invalid JSON and falls back without overwriting it on restore', ()
 })
 
 test('keeps state usable after persistence is disposed', () => {
-  const storage = { getItem: () => null, setItem: mock() }
-  const store = new Store(0, { key: 'counter', storage })
+  const storage = {
+    getItem: () => null,
+    setItem: mock(),
+  }
+  const store = new Store(0, {
+    key: 'counter',
+    storage,
+  })
 
   store.state.value = 1
   store.dispose()

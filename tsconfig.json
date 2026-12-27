@@ -3,8 +3,13 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@jetset/jetset": ["./packages/index.ts"]
+      "@jetset/jetset": [
+        "./packages/index.ts"
+      ]
     }
   },
-  "include": ["packages/**/*.ts", "examples/*/main.ts"]
+  "include": [
+    "packages/**/*.ts",
+    "examples/*/main.ts"
+  ]
 }

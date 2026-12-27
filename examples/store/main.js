@@ -19,7 +19,10 @@ const controls = new Row([
       state.pens = 0
     })
   }),
-]).style({ gap: '0.5rem', flexWrap: 'wrap' })
+]).style({
+  gap: '0.5rem',
+  flexWrap: 'wrap',
+})
 
 const summary = new Paragraph(() => {
   const { notebooks, pens } = store.state.value

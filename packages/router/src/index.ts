@@ -27,8 +27,18 @@ export interface NamedDestination {
 
 export type Destination = string | NamedDestination
 type Browser = Pick<Window, 'location' | 'history' | 'addEventListener' | 'removeEventListener'>
-type Segment = { literal: string } | { parameter: string }
-type CompiledRoute = { segments: Segment[]; matched: Route[]; name: string | undefined }
+type Segment =
+  | {
+      literal: string
+    }
+  | {
+      parameter: string
+    }
+type CompiledRoute = {
+  segments: Segment[]
+  matched: Route[]
+  name: string | undefined
+}
 
 function pathSegments(path: string): string[] {
   if (path === '' || path === '/') return []
@@ -45,9 +55,17 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
         `Invalid route path "${route.path}": root paths must be absolute and child paths relative`,
       )
     }
-    const segments = [...(parent?.segments ?? [])]
+    const segments = [
+      ...(parent?.segments ?? []),
+    ]
     const parameters = new Set(
-      segments.flatMap((segment) => ('parameter' in segment ? [segment.parameter] : [])),
+      segments.flatMap((segment) =>
+        'parameter' in segment
+          ? [
+              segment.parameter,
+            ]
+          : [],
+      ),
     )
     for (const part of pathSegments(route.path)) {
       if (part.startsWith(':')) {
@@ -56,12 +74,16 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
           throw new Error(`Invalid or duplicate route parameter "${part}" in "${route.path}"`)
         }
         parameters.add(parameter)
-        segments.push({ parameter })
+        segments.push({
+          parameter,
+        })
       } else {
         if (!part || part === '.' || part === '..' || /[?#\\]/.test(part)) {
           throw new Error(`Invalid route segment "${part}" in "${route.path}"`)
         }
-        segments.push({ literal: part })
+        segments.push({
+          literal: part,
+        })
       }
     }
     if (route.name !== undefined) {
@@ -69,7 +91,14 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
         throw new Error(`Invalid or duplicate route name "${route.name}"`)
       names.add(route.name)
     }
-    const entry = { segments, matched: [...(parent?.matched ?? []), route], name: route.name }
+    const entry = {
+      segments,
+      matched: [
+        ...(parent?.matched ?? []),
+        route,
+      ],
+      name: route.name,
+    }
     compiled.push(entry)
     for (const child of route.children ?? []) visit(child, entry)
   }
@@ -88,22 +117,38 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
 }
 
 function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocation {
-  const location = { href: url.href, pathname: url.pathname, search: url.search, hash: url.hash }
+  const location = {
+    href: url.href,
+    pathname: url.pathname,
+    search: url.search,
+    hash: url.hash,
+  }
   let parts: string[]
   try {
     parts = pathSegments(url.pathname).map((part) => decodeURIComponent(part))
   } catch {
-    return { ...location, name: undefined, params: {}, matched: [] }
+    return {
+      ...location,
+      name: undefined,
+      params: {},
+      matched: [],
+    }
   }
 
   for (const route of routes) {
     if (route.segments.length !== parts.length) continue
-    const params: [string, string][] = []
+    const params: [
+      string,
+      string,
+    ][] = []
     const matches = route.segments.every((segment, index) => {
       const part = parts[index]
       if (!part) return false
       if ('literal' in segment) return segment.literal === part
-      params.push([segment.parameter, part])
+      params.push([
+        segment.parameter,
+        part,
+      ])
       return true
     })
     if (matches)
@@ -114,7 +159,12 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocatio
         matched: route.matched,
       }
   }
-  return { ...location, name: undefined, params: {}, matched: [] }
+  return {
+    ...location,
+    name: undefined,
+    params: {},
+    matched: [],
+  }
 }
 
 export class Router {
@@ -152,7 +202,12 @@ export class Router {
     return url.href
   }
 
-  navigate(to: Destination, options: { replace?: boolean } = {}): void {
+  navigate(
+    to: Destination,
+    options: {
+      replace?: boolean
+    } = {},
+  ): void {
     const href = this.href(to)
     if (options.replace) this.browser.history.replaceState(null, '', href)
     else if (href !== this.browser.location.href) this.browser.history.pushState(null, '', href)

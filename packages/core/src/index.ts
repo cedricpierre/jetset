@@ -22,7 +22,12 @@ const MUTATIONS = new Set([
   'copyWithin',
   'fill',
 ])
-type Effect = { active: boolean; running: boolean; deps: Set<Set<Effect>>; run(): void }
+type Effect = {
+  active: boolean
+  running: boolean
+  deps: Set<Set<Effect>>
+  run(): void
+}
 let active: Effect | undefined
 const stack: Effect[] = []
 let batchDepth = 0
@@ -143,7 +148,9 @@ function proxify<T>(value: T): T {
 }
 /** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
 export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
-  const source = proxify({ value })
+  const source = proxify({
+    value,
+  })
   let result: Reactive<T> = source
   if (value !== null && typeof value === 'object') {
     const prototype = Object.getPrototypeOf(value)
@@ -193,12 +200,16 @@ export function watch(callback: () => void): () => void
 export function watch<T>(
   source: Reactive<T> | (() => T),
   callback: (value: T, previous: T) => void,
-  options?: { immediate?: boolean },
+  options?: {
+    immediate?: boolean
+  },
 ): () => void
 export function watch<T>(
   source: (() => void) | Reactive<T> | (() => T),
   callback?: (value: T, previous: T) => void,
-  options: { immediate?: boolean } = {},
+  options: {
+    immediate?: boolean
+  } = {},
 ): () => void {
   if (!callback) return observe(source as () => void)
   const read = isReactive(source) ? () => source.value as T : (source as () => T)
@@ -227,7 +238,9 @@ export function batch<T>(fn: () => T): T {
   } finally {
     if (--batchDepth === 0) {
       while (pending.size) {
-        const queue = [...pending]
+        const queue = [
+          ...pending,
+        ]
         pending.clear()
         for (const observer of queue) if (observer.active) observer.run()
       }

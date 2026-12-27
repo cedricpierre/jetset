@@ -12,19 +12,25 @@ export class Select extends Field<HTMLSelectElement> {
     name: Value<string>,
     options?: readonly SelectOption[],
     value?: Value<string>,
-    config?: { multiple?: false },
+    config?: {
+      multiple?: false
+    },
   )
   constructor(
     name: Value<string>,
     options: readonly SelectOption[] | undefined,
     value: Value<readonly string[]> | undefined,
-    config: { multiple: true },
+    config: {
+      multiple: true
+    },
   )
   constructor(
     name: Value<string>,
     options: readonly SelectOption[] = [],
     value?: Value<string> | Value<readonly string[]>,
-    config?: { multiple?: boolean },
+    config?: {
+      multiple?: boolean
+    },
   ) {
     super([], 'select')
 

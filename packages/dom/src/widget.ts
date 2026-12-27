@@ -15,7 +15,10 @@ type CSSValue = Value<string | number | null | undefined>
 export type Style = Partial<Record<Extract<keyof CSSStyleDeclaration, string>, CSSValue>> &
   Partial<Record<`--${string}`, CSSValue>>
 type Key = string | number
-type Mounted = { nodes: Node[]; dispose(): void }
+type Mounted = {
+  nodes: Node[]
+  dispose(): void
+}
 type WidgetTag<E extends HTMLElement> = HTMLElement extends E
   ? string
   : {
@@ -46,7 +49,14 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     return {
       get nodes() {
         const element = content.element
-        return element && element !== node ? [element, node] : [node]
+        return element && element !== node
+          ? [
+              element,
+              node,
+            ]
+          : [
+              node,
+            ]
       },
       dispose: () => content.unmount(),
     }
@@ -93,7 +103,9 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
         for (const [key, item] of keyed) if (!replacement.has(key)) item.dispose()
 
         // Walk from the end so each node has a stable insertion point.
-        const nodes = [...replacement.values()].flatMap((item) => item.nodes)
+        const nodes = [
+          ...replacement.values(),
+        ].flatMap((item) => item.nodes)
         let nextSibling: Node = end
         for (const node of nodes.reverse()) {
           if (node.nextSibling !== nextSibling) parent.insertBefore(node, nextSibling)
@@ -110,7 +122,10 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       mounted = mountContent(next, parent, end)
     })
     return {
-      nodes: [start, end],
+      nodes: [
+        start,
+        end,
+      ],
       dispose: () => {
         stop?.()
         mounted?.dispose()
@@ -133,10 +148,18 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     }
   }
   if (content === null || content === undefined || typeof content === 'boolean')
-    return { nodes: [], dispose: () => {} }
+    return {
+      nodes: [],
+      dispose: () => {},
+    }
   const text = document.createTextNode(String(content))
   parent.insertBefore(text, before)
-  return { nodes: [text], dispose: () => text.remove() }
+  return {
+    nodes: [
+      text,
+    ],
+    dispose: () => text.remove(),
+  }
 }
 
 const UNITLESS = new Set([
@@ -162,7 +185,12 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private tagName: string | undefined
   private classes: Value<string>[] = []
   private styles: Style[] = []
-  private attributes: Array<[string, Value<string | number | boolean | null | undefined>]> = []
+  private attributes: Array<
+    [
+      string,
+      Value<string | number | boolean | null | undefined>,
+    ]
+  > = []
   private handlers = new Map<string, Set<EventListener>>()
   private bindings: Array<() => (() => void) | undefined> = []
   private condition: Value<boolean> | undefined
@@ -176,8 +204,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
 
   constructor(
     ...[content = [], tagName]: HTMLElement extends E
-      ? [content?: Content, tagName?: WidgetTag<E>]
-      : [content: Content, tagName: WidgetTag<E>]
+      ? [
+          content?: Content,
+          tagName?: WidgetTag<E>,
+        ]
+      : [
+          content: Content,
+          tagName: WidgetTag<E>,
+        ]
   ) {
     if (new.target === Widget)
       throw new TypeError('Widget is abstract; use a concrete widget class')
@@ -217,7 +251,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this
   }
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    this.attributes.push([name, value])
+    this.attributes.push([
+      name,
+      value,
+    ])
     return this
   }
   data(name: string, value: Value<string | number | boolean | null | undefined>): this {
@@ -263,11 +300,16 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     value: Value<E[K]>,
     property: K,
     event: string,
-    options?: { skipEqual?: boolean },
+    options?: {
+      skipEqual?: boolean
+    },
   ): this
   protected bind<T>(
     value: Value<T>,
-    binding: { read: (element: E) => T; write: (element: E, value: T) => void },
+    binding: {
+      read: (element: E) => T
+      write: (element: E, value: T) => void
+    },
     event: string,
   ): this
   protected bind<T, K extends keyof E & string>(
@@ -275,11 +317,15 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     binding:
       | K
       | ((element: E, value: T) => void)
-      | { read: (element: E) => T; write: (element: E, value: T) => void },
+      | {
+          read: (element: E) => T
+          write: (element: E, value: T) => void
+        },
     event?: string,
-    options?: { skipEqual?: boolean },
+    options?: {
+      skipEqual?: boolean
+    },
   ): this {
-
     this.bindings.push(() => {
       // Bindings start after mountElement assigns the native node.
       const element = this.node

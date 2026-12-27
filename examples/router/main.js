@@ -14,17 +14,33 @@ import {
 
 const base = new URL(document.baseURI).pathname
 const router = new Router([
-  { path: base, name: 'home' },
+  {
+    path: base,
+    name: 'home',
+  },
   {
     path: `${base}projects`,
     name: 'projects',
-    children: [{ path: ':id', name: 'project' }],
+    children: [
+      {
+        path: ':id',
+        name: 'project',
+      },
+    ],
   },
 ])
 
 const projects = [
-  { id: 'atlas', title: 'Atlas', description: 'A field guide to the night sky.' },
-  { id: 'beacon', title: 'Beacon', description: 'A notebook for coastal walks.' },
+  {
+    id: 'atlas',
+    title: 'Atlas',
+    description: 'A field guide to the night sky.',
+  },
+  {
+    id: 'beacon',
+    title: 'Beacon',
+    description: 'A notebook for coastal walks.',
+  },
 ]
 
 const navigation = new Navigation([
@@ -36,7 +52,10 @@ const navigation = new Navigation([
     .attr('aria-current', () => (router.current.value.name === 'projects' ? 'page' : undefined)),
 ])
   .attr('aria-label', 'Main navigation')
-  .style({ display: 'flex', gap: 16 })
+  .style({
+    display: 'flex',
+    gap: 16,
+  })
 
 const outlet = new Section(() => {
   const { name, params } = router.current.value
@@ -52,7 +71,13 @@ const outlet = new Section(() => {
       new List(
         projects.map(
           ({ id, title }) =>
-            new ListItem(new Link(title, router).to('project', { params: { id } })),
+            new ListItem(
+              new Link(title, router).to('project', {
+                params: {
+                  id,
+                },
+              }),
+            ),
         ),
       ),
     ]
@@ -65,14 +90,20 @@ const outlet = new Section(() => {
       new Link('All projects', router).to('projects'),
     ]
   }
-  return [new Title('Page not found').tag('h2'), new Link('Go home', router).to('home')]
+  return [
+    new Title('Page not found').tag('h2'),
+    new Link('Go home', router).to('home'),
+  ]
 }).attr('aria-live', 'polite')
 
 new Application(
   new Column([
     new Title('Jetset Router Example'),
     navigation,
-    new Row([new Link('Back', router).back(), new Link('Forward', router).forward()]).style({
+    new Row([
+      new Link('Back', router).back(),
+      new Link('Forward', router).forward(),
+    ]).style({
       gap: 16,
     }),
     outlet,

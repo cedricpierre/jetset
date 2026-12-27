@@ -108,7 +108,12 @@ Try the [interactive two-way binding example](#try-it-locally): edit the name or
 import { Video } from '@jetset/jetset'
 
 const video = new Video('/demo.mp4', [
-  { src: '/demo.en.vtt', srclang: 'en', label: 'English', default: true },
+  {
+    src: '/demo.en.vtt',
+    srclang: 'en',
+    label: 'English',
+    default: true,
+  },
 ])
   .poster('/demo.jpg')
   .preload('metadata')
@@ -119,7 +124,15 @@ const video = new Video('/demo.mp4', [
 ```ts
 import { Store } from '@jetset/jetset'
 
-const preferences = new Store({ compact: false }, { key: 'preferences', storage: localStorage })
+const preferences = new Store(
+  {
+    compact: false,
+  },
+  {
+    key: 'preferences',
+    storage: localStorage,
+  },
+)
 
 preferences.update((state) => {
   state.compact = true
@@ -136,12 +149,27 @@ The [shopping cart example](examples/store/) shows how separate widgets share a 
 import { Column, Link, Router, Text } from '@jetset/jetset'
 
 const router = new Router([
-  { path: '/', name: 'home' },
-  { path: '/projects', children: [{ path: ':id', name: 'project' }] },
+  {
+    path: '/',
+    name: 'home',
+  },
+  {
+    path: '/projects',
+    children: [
+      {
+        path: ':id',
+        name: 'project',
+      },
+    ],
+  },
 ])
 
 const view = new Column([
-  new Link('Open project', router).to('project', { params: { id: 42 } }),
+  new Link('Open project', router).to('project', {
+    params: {
+      id: 42,
+    },
+  }),
   new Link('Back', router).back(),
   new Link('Forward', router).forward(),
   new Text(() => {
@@ -181,6 +209,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open the [counter example](http://127.0.0.1:8000/examples/counter/), the [router example](http://127.0.0.1:8000/examples/router/), the [two-way binding example](http://127.0.0.1:8000/examples/bindings/), or the [store example](http://127.0.0.1:8000/examples/store/) in your browser. With this static server, open the router example at its base URL before navigating to nested routes.
 
+The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailwind from a CDN and styles a sign-in form using `.class()`.
+
 Use `bun run build` to build the library for distribution. Jetset ships as standard ESM JavaScript and has no Bun runtime dependency.
 
 ## Development commands
@@ -189,7 +219,7 @@ Use `bun run build` to build the library for distribution. Jetset ships as stand
 | ---------------------- | ---------------------------------------------------------------- |
 | `bun install`          | Install the pinned dependencies from `bun.lock`                  |
 | `bun run build`        | Build the publishable library and the examples                   |
-| `bun test`             | Run the Core and Store unit tests                               |
+| `bun test`             | Run the Core and Store unit tests                                |
 | `bun run typecheck`    | Type-check library source, examples, and tests                   |
 | `bun run lint`         | Run Biome linting and import organization                        |
 | `bun run format`       | Format the repository with Biome                                 |

@@ -8,5 +8,8 @@
     "declaration": true,
     "emitDeclarationOnly": true
   },
-  "include": ["packages/index.ts", "packages/*/src/**/*.ts"]
+  "include": [
+    "packages/index.ts",
+    "packages/*/src/**/*.ts"
+  ]
 }
