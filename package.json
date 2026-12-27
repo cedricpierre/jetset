@@ -1,0 +1,24 @@
+{
+  "name": "jetset-framework",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Widget-based reactive TypeScript framework for native DOM",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
