@@ -20,7 +20,12 @@ export function mountRepeater(
   const end = document.createComment('jetset:end')
   parent.insertBefore(start, before)
   parent.insertBefore(end, before)
-  const rows = new Map<Repeated<Content>, Mounted>()
+  const rows = new Map<
+    Repeated<Content>,
+    Mounted & {
+      readonly nodes: Node[]
+    }
+  >()
   let stop: (() => void) | undefined
   function dispose() {
     stop?.()
@@ -62,7 +67,9 @@ export function mountRepeater(
         }
       }
       let next: Node = end
-      for (const entry of [...entries].reverse()) {
+      for (const entry of [
+        ...entries,
+      ].reverse()) {
         const row = rows.get(entry)
         if (!row) continue
         for (const node of row.nodes.reverse()) {
@@ -76,9 +83,6 @@ export function mountRepeater(
     throw error
   }
   return {
-    get nodes() {
-      return range(start, end)
-    },
     dispose,
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, List, ListItem, reactive, Repeater, Text } from '../../index.js'
+import { Box, List, ListItem, Repeater, reactive, Text } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -193,11 +193,13 @@ test('creates only new rows and preserves Text instances during direct array cha
     },
   ])
   const labels: Text[] = []
-  const box = new Box(new Repeater(users, (u) => {
-    const label = new Text(u.name)
-    labels.push(label)
-    return label
-  }))
+  const box = new Box(
+    new Repeater(users, (u) => {
+      const label = new Text(u.name)
+      labels.push(label)
+      return label
+    }),
+  )
   box.mountTo(parent)
   const bob = users[1]
   const label = labels[1]
@@ -237,11 +239,13 @@ test('moves complete multi-node rows including nested repeaters and dynamic frag
     2,
   ])
   const suffix = reactive('!')
-  const box = new Box(new Repeater(letters, (letter) => [
-    new Text(letter),
-    new Repeater(numbers, (number) => new Text(number)),
-    () => suffix.value,
-  ]))
+  const box = new Box(
+    new Repeater(letters, (letter) => [
+      new Text(letter),
+      new Repeater(numbers, (number) => new Text(number)),
+      () => suffix.value,
+    ]),
+  )
   box.mountTo(parent)
   expect(parent.textContent).toBe('A12!B12!')
   letters.reverse()
@@ -268,4 +272,35 @@ test('creates independent content for duplicate data references', () => {
   users.pop()
   expect(parent.textContent).toBe('A')
   box.unmount()
+})
+
+test('calls lifecycle hooks only for inserted and removed rows and supports remount', () => {
+  const values = reactive([
+    'A',
+    'B',
+  ])
+  let mounts = 0
+  let unmounts = 0
+  class Label extends Text {
+    override onMount() {
+      mounts++
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const box = new Box(new Repeater(values, (value) => new Label(value)))
+  box.mountTo(parent)
+  values.reverse()
+  expect(mounts).toBe(2)
+  expect(unmounts).toBe(0)
+  values.pop()
+  expect(unmounts).toBe(1)
+  box.unmount()
+  expect(unmounts).toBe(2)
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('B')
+  expect(mounts).toBe(3)
+  box.unmount()
+  expect(unmounts).toBe(3)
 })

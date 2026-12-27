@@ -39,7 +39,6 @@ export type Style = Partial<
   Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
 >
 export type Mounted = {
-  nodes: Node[]
   dispose(): void
 }
 type WidgetTag<E extends HTMLElement> = HTMLElement extends E
@@ -148,19 +147,8 @@ function collectItems(content: Content, items: Content[], widgets: Set<Widget>):
 
 function mountContent(content: Content, parent: Node, before: Node | null): Mounted {
   if (content instanceof Widget) {
-    const node = content.mountTo(parent, before)
+    content.mountTo(parent, before)
     return {
-      get nodes() {
-        const element = content.element
-        return element && element !== node
-          ? [
-              element,
-              node,
-            ]
-          : [
-              node,
-            ]
-      },
       dispose: () => content.unmount(),
     }
   }
@@ -189,10 +177,6 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
       child = mountContent(next, parent, end)
     })
     return {
-      nodes: [
-        start,
-        end,
-      ],
       dispose: () => {
         stop?.()
         child?.dispose()
@@ -207,9 +191,6 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     collectItems(content, items, new Set())
     const children = items.map((item) => mountContent(item, parent, before))
     return {
-      get nodes() {
-        return children.flatMap((item) => item.nodes)
-      },
       dispose: () => {
         for (const item of children) item.dispose()
       },
@@ -217,15 +198,11 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
   }
   if (content === null || content === undefined || typeof content === 'boolean')
     return {
-      nodes: [],
       dispose: () => {},
     }
   const text = document.createTextNode(String(content))
   parent.insertBefore(text, before)
   return {
-    nodes: [
-      text,
-    ],
     dispose: () => text.remove(),
   }
 }

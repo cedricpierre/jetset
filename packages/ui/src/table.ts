@@ -9,7 +9,11 @@ import type { TableHead } from './table-head'
 type TableChild = TableCaption | TableColumnGroup | TableHead | TableBody | TableFoot
 
 export class Table extends Widget<HTMLTableElement> {
-  constructor(children: Value<TableChild | readonly TableChild[] | Repeater<unknown, TableChild | readonly TableChild[]>> = []) {
+  constructor(
+    children: Value<
+      TableChild | readonly TableChild[] | Repeater<unknown, TableChild | readonly TableChild[]>
+    > = [],
+  ) {
     super(children, 'table')
   }
 }

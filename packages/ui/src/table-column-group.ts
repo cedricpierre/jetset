@@ -6,7 +6,11 @@ export class TableColumnGroup extends Widget<HTMLTableColElement> {
   // This group can go directly in a table; its columns cannot.
   declare private readonly columnGroup: never
 
-  constructor(columns: Value<TableColumn | readonly TableColumn[] | Repeater<unknown, TableColumn | readonly TableColumn[]>> = []) {
+  constructor(
+    columns: Value<
+      TableColumn | readonly TableColumn[] | Repeater<unknown, TableColumn | readonly TableColumn[]>
+    > = [],
+  ) {
     super(columns, 'colgroup')
   }
 }

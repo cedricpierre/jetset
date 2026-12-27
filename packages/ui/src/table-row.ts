@@ -6,7 +6,9 @@ import type { TableHeaderCell } from './table-header-cell'
 type Cell = TableCell | TableHeaderCell
 
 export class TableRow extends Widget<HTMLTableRowElement> {
-  constructor(cells: Value<Cell | readonly Cell[] | Repeater<unknown, Cell | readonly Cell[]>> = []) {
+  constructor(
+    cells: Value<Cell | readonly Cell[] | Repeater<unknown, Cell | readonly Cell[]>> = [],
+  ) {
     super(cells, 'tr')
   }
 }

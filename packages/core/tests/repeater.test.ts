@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { reactive, Repeater } from '../src/index.js'
+import { type Repeated, Repeater, reactive } from '../src/index.js'
 
 test('projects only new items, preserves identity on reorder and releases removed entries', () => {
   const users = reactive([
@@ -17,7 +17,7 @@ test('projects only new items, preserves identity on reorder and releases remove
     created++
     return user.name
   })
-  let entries: readonly { content: unknown }[] = []
+  let entries: readonly Repeated<unknown>[] = []
   let updates = 0
   const stop = repeater.subscribe((next) => {
     entries = next
@@ -34,7 +34,7 @@ test('projects only new items, preserves identity on reorder and releases remove
   })
   expect(created).toBe(3)
   users.shift()
-  expect(entries.includes(original as { content: unknown })).toBe(false)
+  expect(entries.some((entry) => entry === original)).toBe(false)
   users.push(bob)
   expect(created).toBe(4)
   expect(entries[2] === original).toBe(false)
