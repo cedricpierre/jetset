@@ -64,6 +64,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   expect(parent.textContent).toBe('AdaBob')
   const row = first.element
   const label = text.element
+  if (!row || !label) throw new Error('Expected mounted row and label')
   rows.value.reverse()
   expect(parent.textContent).toBe('BobAda')
   expect(first.element).toBe(row)
@@ -76,13 +77,13 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   ]
   expect(parent.textContent).toBe('AnnCam')
   expect(first.element).toBe(row)
-  expect(second.element).toBe(undefined)
+  expect(second.element).toBeUndefined()
   rows.value = []
-  expect(first.element).toBe(undefined)
+  expect(first.element).toBeUndefined()
   expect(parent.textContent).toBe('')
   list.unmount()
   rows.value.push(first)
-  expect(first.element).toBe(undefined)
+  expect(first.element).toBeUndefined()
 })
 
 test('renders fresh widgets for immutable replacements with the same data id', () => {
@@ -121,6 +122,7 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
   ])
   box.mountTo(parent)
   const node = b.element
+  if (!node) throw new Error('Expected mounted widget')
   rows.value.reverse()
   show.value = true
   expect(parent.textContent).toBe('BA-!')
@@ -142,6 +144,7 @@ test('rejects duplicate instances before changing the mounted list', () => {
   const list = new List(rows)
   list.mountTo(parent)
   const node = a.element
+  if (!node) throw new Error('Expected mounted widget')
   expect(() => rows.value.push(a)).toThrow(/duplicate widget/i)
   expect(a.element).toBe(node)
   rows.value.pop()
@@ -156,6 +159,6 @@ test('validates static rows before mounting any of them', () => {
     row,
   ])
   expect(() => list.mountTo(parent)).toThrow(/duplicate widget/i)
-  expect(row.element).toBe(undefined)
+  expect(row.element).toBeUndefined()
   list.unmount()
 })
