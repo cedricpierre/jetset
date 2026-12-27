@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, List, ListItem, reactive, repeater, Text, when } from '../../index.js'
+import { Box, List, ListItem, reactive, Text, when } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -58,7 +58,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   const first = new ListItem(text)
   const second = new ListItem('Bob')
   const rows = reactive<ListItem[]>([])
-  const list = new List(repeater(rows, (row) => row))
+  const list = new List(rows.map((row) => row))
   list.mountTo(parent)
   rows.value.push(first, second)
   expect(parent.textContent).toBe('AdaBob')
@@ -93,7 +93,14 @@ test('renders fresh widgets for immutable replacements with the same data id', (
       name: 'Ada',
     },
   ])
-  const list = new List(() => users.value.map(({ name }) => new ListItem(new Text(name))))
+  const labels: Text[] = []
+  const list = new List(
+    users.map(({ name }) => {
+      const label = new Text(name)
+      labels.push(label)
+      return new ListItem(label)
+    }),
+  )
   list.mountTo(parent)
   expect(parent.textContent).toBe('Ada')
   users.value = [
@@ -103,6 +110,8 @@ test('renders fresh widgets for immutable replacements with the same data id', (
     },
   ]
   expect(parent.textContent).toBe('Ann')
+  expect(labels.length).toBe(2)
+  expect(labels[0]?.element).toBeUndefined()
   list.unmount()
 })
 
@@ -116,7 +125,7 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
     b,
   ])
   const box = new Box([
-    repeater(rows, (row) => row),
+    rows.map((row) => row),
     label,
     '!',
   ])
@@ -147,7 +156,7 @@ test('validates static rows before mounting any of them', () => {
   list.unmount()
 })
 
-test('binds native map rows to Text without recreating widgets on a field write', () => {
+test('binds mapped rows to Text without recreating widgets on field writes or reorder', () => {
   const users = reactive([
     {
       name: 'Ada',
@@ -157,24 +166,26 @@ test('binds native map rows to Text without recreating widgets on a field write'
     },
   ])
   let renders = 0
-  const box = new Box(() => {
-    renders++
-    return users.map((u) => new Text(u.name))
-  })
+  const box = new Box(
+    users.map((u) => {
+      renders++
+      return new Text(u.name)
+    }),
+  )
   box.mountTo(parent)
   expect(parent.textContent).toBe('AdaBob')
-  const bob = users[1]
+  const bob = users.value[1]
   if (!bob) throw new Error('Missing user')
   bob.name = 'Robert'
   expect(parent.textContent).toBe('AdaRobert')
-  expect(renders).toBe(1)
-  users.push({
+  expect(renders).toBe(2)
+  users.value.push({
     name: 'Cam',
   })
   expect(parent.textContent).toBe('AdaRobertCam')
-  users.reverse()
+  users.value.reverse()
   expect(parent.textContent).toBe('CamRobertAda')
-  users[1] = {
+  users.value[1] = {
     name: 'Dan',
   }
   bob.name = 'Ignored'
@@ -194,27 +205,27 @@ test('creates only new rows and preserves Text instances during direct array cha
   ])
   const labels: Text[] = []
   const box = new Box(
-    repeater(users, (u) => {
+    users.map((u) => {
       const label = new Text(u.name)
       labels.push(label)
       return label
     }),
   )
   box.mountTo(parent)
-  const bob = users[1]
+  const bob = users.value[1]
   const label = labels[1]
   const node = label?.element
   if (!bob || !label || !node) throw new Error('Missing mounted user')
   bob.name = 'Robert'
-  users.reverse()
+  users.value.reverse()
   expect(parent.textContent).toBe('RobertAda')
   expect(labels.length).toBe(2)
   expect(label.element).toBe(node)
-  users.push({
+  users.value.push({
     name: 'Cam',
   })
   expect(labels.length).toBe(3)
-  users[1] = {
+  users.value[1] = {
     name: 'Dan',
   }
   expect(labels.length).toBe(4)
@@ -222,14 +233,14 @@ test('creates only new rows and preserves Text instances during direct array cha
   expect(labels[0]?.element).toBeUndefined()
   box.unmount()
   expect(label.element).toBeUndefined()
-  users.push({
+  users.value.push({
     name: 'Eve',
   })
   expect(labels.length).toBe(4)
   expect(parent.textContent).toBe('')
 })
 
-test('moves complete multi-node rows including nested repeaters and dynamic fragments', () => {
+test('moves complete multi-node rows including nested mappings and dynamic fragments', () => {
   const letters = reactive([
     'A',
     'B',
@@ -240,19 +251,19 @@ test('moves complete multi-node rows including nested repeaters and dynamic frag
   ])
   const suffix = reactive('!')
   const box = new Box(
-    repeater(letters, (letter) => [
+    letters.map((letter) => [
       new Text(letter),
-      repeater(numbers, (number) => new Text(number)),
+      numbers.map((number) => new Text(number)),
       () => suffix.value,
     ]),
   )
   box.mountTo(parent)
   expect(parent.textContent).toBe('A12!B12!')
-  letters.reverse()
-  numbers.reverse()
+  letters.value.reverse()
+  numbers.value.reverse()
   suffix.value = '?'
   expect(parent.textContent).toBe('B21?A21?')
-  letters.pop()
+  letters.value.pop()
   expect(parent.textContent).toBe('B21?')
   box.unmount()
   expect(parent.textContent).toBe('')
@@ -266,10 +277,10 @@ test('creates independent content for duplicate data references', () => {
     user,
     user,
   ])
-  const box = new Box(repeater(users, (u) => new Text(u.name)))
+  const box = new Box(users.map((u) => new Text(u.name)))
   box.mountTo(parent)
   expect(parent.textContent).toBe('AA')
-  users.pop()
+  users.value.pop()
   expect(parent.textContent).toBe('A')
   box.unmount()
 })
@@ -289,12 +300,12 @@ test('calls lifecycle hooks only for inserted and removed rows and supports remo
       unmounts++
     }
   }
-  const box = new Box(repeater(values, (value) => new Label(value)))
+  const box = new Box(values.map((value) => new Label(value)))
   box.mountTo(parent)
-  values.reverse()
+  values.value.reverse()
   expect(mounts).toBe(2)
   expect(unmounts).toBe(0)
-  values.pop()
+  values.value.pop()
   expect(unmounts).toBe(1)
   box.unmount()
   expect(unmounts).toBe(2)
@@ -337,14 +348,14 @@ test('when switches conditional content and disposes its bindings', () => {
   expect(mounts).toBe(1)
 })
 
-test('when composes with repeater and supports multiple contents without a wrapper', () => {
+test('when composes with mapping and supports multiple contents without a wrapper', () => {
   const visible = reactive(true)
   const numbers = reactive([
     1,
     2,
   ])
   const box = new Box(
-    repeater(numbers, (n) =>
+    numbers.map((n) =>
       when(visible, [
         new Text(n),
         '!',
@@ -353,7 +364,7 @@ test('when composes with repeater and supports multiple contents without a wrapp
   )
   box.mountTo(parent)
   expect(parent.textContent).toBe('1!2!')
-  numbers.reverse()
+  numbers.value.reverse()
   expect(parent.textContent).toBe('2!1!')
   visible.value = false
   expect(parent.textContent).toBe('')
@@ -363,25 +374,25 @@ test('when composes with repeater and supports multiple contents without a wrapp
   expect(parent.textContent).toBe('')
 })
 
-test('keeps a conditional repeater mounted while its condition remains true', () => {
+test('keeps a conditional mapping mounted while its condition remains true', () => {
   const values = reactive([
     'A',
   ])
   let created = 0
-  const rows = repeater(values, (value) => {
+  const rows = values.map((value) => {
     created++
     return new ListItem(value)
   })
-  const list = new List(when(() => values.length > 0, rows))
+  const list = new List(when(() => values.value.length > 0, rows))
   list.mountTo(parent)
-  values.push('B')
+  values.value.push('B')
   expect(created).toBe(2)
   expect(parent.textContent).toBe('AB')
-  values.pop()
+  values.value.pop()
   expect(created).toBe(2)
-  values.pop()
+  values.value.pop()
   expect(parent.textContent).toBe('')
-  values.push('C')
+  values.value.push('C')
   expect(created).toBe(3)
   expect(parent.textContent).toBe('C')
   list.unmount()
@@ -413,5 +424,43 @@ test('tracks reactive dependencies through native class getters', () => {
     label.unmount()
   }
   user.firstName.value = 'Ignored'
+  expect(parent.textContent).toBe('')
+})
+
+test('renders live indices and retains DOM nodes for moved records', () => {
+  const users = reactive([
+    {
+      name: 'A',
+    },
+    {
+      name: 'B',
+    },
+  ])
+  const labels: Text[] = []
+  const box = new Box(
+    users.map((user, index) => {
+      const position = new Text(index)
+      labels.push(position)
+      return [
+        position,
+        new Text(user.name),
+      ]
+    }),
+  )
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('0A1B')
+  const first = labels[0]?.element
+  const second = labels[1]?.element
+  if (!first || !second) throw new Error('Expected mounted indices')
+  users.value.reverse()
+  expect(parent.textContent).toBe('0B1A')
+  expect(labels.length).toBe(2)
+  expect(labels[0]?.element).toBe(first)
+  expect(labels[1]?.element).toBe(second)
+  users.value.unshift({
+    name: 'C',
+  })
+  expect(parent.textContent).toBe('0C1B2A')
+  box.unmount()
   expect(parent.textContent).toBe('')
 })

@@ -66,9 +66,9 @@ Construct widgets with `new`, for example `new Button('Save')`.
 
 In TypeScript, `Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and functions that return either type. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
 
-`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or `repeater()`. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or mapped reactive array. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
-Reactive arrays expose their indices, length and native methods directly. Plain records expose field bindings, so a text widget can subscribe to a single name.
+Reactive arrays expose `.value` for standard JavaScript array operations and `.map()` for reactive content. Plain records expose field bindings, so a text widget can subscribe to a single name.
 
 ```ts
 const users = reactive([
@@ -80,33 +80,36 @@ const users = reactive([
   },
 ])
 
-const column = new Column(() => users.map((u) => new Text(u.name)))
+const column = new Column(users.map((u) => new Text(u.name)))
 new Application(column).mount('#app')
 
-const bob = users[1]
+const bob = users.value[1]
 if (bob) bob.name = 'Robert'
-users.push({
+users.value.push({
   name: 'Cam',
 })
-users.reverse()
+users.value.reverse()
 ```
 
-Renaming Bob updates only his text. A structural change runs the native `map()` again and creates fresh widgets. Read plain values with `users.value[1]?.name` or replace the entire array through `users.value`. TypeScript accepts plain values and bindings for row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
+Renaming Bob updates only his text. Inserting a record creates only its content; reordering existing records moves their DOM nodes. Removing a record unmounts only its content. Replacing an object mounts new content even when its data ID is the same. TypeScript accepts plain values and bindings for mapped row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
 
-### Repeater and conditional content
+### Reactive lists and conditional content
 
-`repeater()` belongs to core. It maintains the results of a factory by item identity, without depending on the DOM. When used as content, Jetset mounts each result without creating an HTML wrapper.
+Reactive `.map()` belongs to core. Each subscription maintains an internal weak cache by object identity and array index (with a separate cache for primitive values). Duplicate occurrences at their previous index are matched first, then remaining occurrences by identity in order. No explicit widget key is needed. When used as content, Jetset mounts each result without creating an HTML wrapper.
 
 ```ts
 new Column([
   new Title('Users'),
-  repeater(users, (u) => new Text(u.name)),
+  users.map((u, index) => [
+    new Text(() => index.value + 1),
+    new Text(u.name),
+  ]),
 ])
 ```
 
-Adding an item creates only its content. Removing an item unmounts only its content. Reordering the same objects moves their existing DOM nodes. Replacing an object mounts new content even when its data ID is the same. Repeated references and primitive values are supported, with one result per occurrence. Each result can contain several widgets, reactive expressions or nested repeaters.
+The optional second callback argument is a read-only reactive index. Bind it directly or read `index.value` in a reactive expression. It updates when its item moves, without recreating that item’s widget. Each result can contain several widgets, reactive expressions or nested mappings. A widget instance cannot be mounted twice.
 
-Pass the reactive array directly to keep its field bindings. A function returning an array is also supported for derived collections. Ordinary content arrays remain available for composition; use `repeater()` when structural changes should preserve row instances. A widget instance cannot be mounted twice.
+Use native methods such as `users.value.filter()` and `users.value.map()` for ordinary data operations. For derived content, a function such as `() => users.value.filter(...).map(...)` is also supported, but rebuilds the resulting widgets when the expression changes.
 
 `when()` creates conditional content from a boolean, a reactive boolean or a predicate. A factory is evaluated only when its branch is selected. The optional third argument supplies fallback content.
 
@@ -120,8 +123,8 @@ new Column([
     () => new Text('Loading'),
   ),
   when(
-    () => users.length > 0,
-    repeater(users, (u) => new Text(u.name)),
+    () => users.value.length > 0,
+    users.map((u) => new Text(u.name)),
   ),
 ])
 ```
@@ -312,13 +315,13 @@ Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`,
 
 All public APIs are available from `@jetset/jetset`. The source is organized into five modules:
 
-| Module | API                                                                     |
-| ------ | ----------------------------------------------------------------------- |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`, `repeater`, `when` |
-| DOM    | `Widget`, `Application`, and DOM types                                  |
-| UI     | Native widget classes for forms, tables, media, and navigation          |
-| Store  | Shared reactive state and optional JSON persistence                     |
-| Router | Browser history, named routes, path parameters, and nested matches      |
+| Module | API                                                                |
+| ------ | ------------------------------------------------------------------ |
+| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`, `when`        |
+| DOM    | `Widget`, `Application`, and DOM types                             |
+| UI     | Native widget classes for forms, tables, media, and navigation     |
+| Store  | Shared reactive state and optional JSON persistence                |
+| Router | Browser history, named routes, path parameters, and nested matches |
 
 ## Try it locally
 
@@ -367,7 +370,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive repeater collections that reuse content and DOM nodes by item identity
+- [x] Reactive array mappings that reuse content and DOM nodes by item identity and index
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes

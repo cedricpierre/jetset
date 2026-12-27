@@ -9,7 +9,7 @@ Jetset is an experimental client-side framework. It has no JSX, template compile
 - [Getting started](guide/getting-started.md) covers local setup and a first application.
 - [Widgets and composition](guide/widgets.md) explains rendering, modifiers and lifecycle.
 - [Reactivity](guide/reactivity.md) explains values, property bindings, observers and batching.
-- [Lists and conditional content](guide/control-flow.md) explains `repeater()` and `when()`.
+- [Lists and conditional content](guide/control-flow.md) explains reactive `.map()` and `when()`.
 - [Forms and bindings](guide/forms.md) covers native controls and two-way bindings.
 - [Shared state](guide/store.md) covers stores and persistence.
 - [Routing](guide/router.md) covers browser navigation and named routes.

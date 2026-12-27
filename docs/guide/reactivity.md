@@ -35,10 +35,10 @@ The whole object can be read or replaced through `.value`. A property reference 
 
 ## Arrays
 
-Reactive array roots expose native array operations as well as `.value`.
+Reactive array roots expose `.value` for native JavaScript array operations and `.map()` for reactive content.
 
 ```ts
-import { Column, reactive, repeater, Text } from '@jetset/jetset'
+import { Column, reactive, Text } from '@jetset/jetset'
 
 const users = reactive([
   {
@@ -49,16 +49,16 @@ const users = reactive([
   },
 ])
 
-const view = new Column(repeater(users, (u) => new Text(u.name)))
+const view = new Column(users.map((u) => new Text(u.name)))
 
-const bob = users[1]
+const bob = users.value[1]
 if (bob) bob.name = 'Robert'
-users.reverse()
+users.value.reverse()
 ```
 
-Array row fields are typed as their value or a reactive binding. Use `isReactive()` to narrow a field before accessing its `.value`, or read the underlying plain field through `users.value`. Native array methods remain available. Mutate the reactive array or its reactive value view instead of a retained raw array.
+Mapped plain-record fields are typed as their value or a reactive binding. Use `isReactive()` to narrow a field before accessing its `.value`, or read the underlying plain field through `users.value`. The wrapper itself has no native array indices, length or methods such as `filter()` or `push()`. Mutate `users.value` instead of a retained raw array.
 
-Use [repeater()](control-flow.md) to preserve the content associated with an object when its position in a list changes.
+Use [reactive .map()](control-flow.md) to preserve the content associated with an object when its position in a list changes.
 
 ## Observe and batch changes
 

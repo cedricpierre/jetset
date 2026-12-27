@@ -1,4 +1,4 @@
-import type { Repeated, Repeater } from '../../core/src/index.js'
+import type { Mapped, MappedEntry } from '../../core/src/index.js'
 import type { Content, Mounted } from './widget.js'
 
 function range(start: Node, end: Node): Node[] {
@@ -10,18 +10,18 @@ function range(start: Node, end: Node): Node[] {
   return nodes
 }
 
-export function mountRepeater(
-  repeater: Repeater<Content>,
+export function mountMapped(
+  mapping: Mapped<Content>,
   parent: Node,
   before: Node | null,
   mount: (content: Content, parent: Node, before: Node | null) => Mounted,
 ): Mounted {
-  const start = document.createComment('jetset:repeat')
+  const start = document.createComment('jetset:map')
   const end = document.createComment('jetset:end')
   parent.insertBefore(start, before)
   parent.insertBefore(end, before)
   const rows = new Map<
-    Repeated<Content>,
+    MappedEntry<Content>,
     Mounted & {
       readonly nodes: Node[]
     }
@@ -35,7 +35,7 @@ export function mountRepeater(
     end.remove()
   }
   try {
-    stop = repeater.subscribe((entries) => {
+    stop = mapping.subscribe((entries) => {
       const retained = new Set(entries)
       for (const [entry, row] of rows) {
         if (retained.has(entry)) continue

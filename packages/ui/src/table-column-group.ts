@@ -1,4 +1,4 @@
-import type { Repeater } from '../../core/src/index.js'
+import type { Mapped } from '../../core/src/index.js'
 import { type Value, Widget } from '../../dom/src/index'
 import type { TableColumn } from './table-column'
 
@@ -10,7 +10,7 @@ export class TableColumnGroup extends Widget<HTMLTableColElement> {
     columns: Value<
       | TableColumn
       | readonly TableColumn[]
-      | Repeater<TableColumn | readonly TableColumn[]>
+      | Mapped<TableColumn | readonly TableColumn[]>
       | undefined
     > = [],
   ) {

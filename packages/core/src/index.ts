@@ -1,15 +1,21 @@
+import { createMapping, type Mapped } from './mapping.js'
+
 /** Jetset's single reactive primitive. All values use `.value`. */
 export interface Reactive<T> {
   value: T
 }
-// Native array methods accept plain records and return rows with bindable fields.
-type Row<T> = T extends object
-  ? Extract<T[keyof T], (...args: never[]) => unknown> extends never
-    ? { [K in keyof T]: T[K] | Reactive<T[K]> }
+// Mapped plain records expose bindable fields; other values retain their native shape.
+type Row<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? Extract<T[keyof T], (...args: never[]) => unknown> extends never
+      ? { [K in keyof T]: T[K] | Reactive<T[K]> }
+      : T
     : T
-  : T
 type ReactiveProperties<T> = T extends readonly unknown[]
-  ? { [K in keyof T]: Row<T[K]> }
+  ? {
+      map<R>(create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R): Mapped<R>
+    }
   : T extends Record<string, unknown>
     ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
     : unknown
@@ -238,7 +244,8 @@ function proxify<T>(value: T): T {
 const rows = new WeakMap<object, object>()
 
 function rowView(item: unknown): unknown {
-  if (!item || typeof item !== 'object' || !raw.has(item) || Array.isArray(item)) return item
+  if (!item || typeof item !== 'object' || !raw.has(item) || roots.has(item) || Array.isArray(item))
+    return item
   const cached = rows.get(item)
   if (cached) return cached
   const refs = new Map<PropertyKey, Reactive<unknown>>()
@@ -263,42 +270,28 @@ function rowView(item: unknown): unknown {
     },
   })
   rows.set(item, view)
-  // Native methods such as reverse write the views back into the array.
+  // If a row is written back into an array, retain its underlying object identity.
   raw.set(view, raw.get(item) ?? item)
   return view
 }
 
-function arrayView(source: Reactive<unknown[]>): Reactive<unknown[]> {
-  // Forward operations to the current array, even after replacing source.value.
-  const view = new Proxy<unknown[]>([], {
-    get(_, key, receiver) {
-      if (key === 'value') return source.value
-      const value = Reflect.get(source.value, key, receiver)
-      return arrayIndex(key) === undefined ? value : rowView(value)
+function arrayView(
+  source: Reactive<readonly unknown[]>,
+): Reactive<readonly unknown[]> & ReactiveProperties<readonly unknown[]> {
+  return {
+    get value() {
+      return source.value
     },
-    set(_, key, value) {
-      if (key === 'value') return Reflect.set(source, key, value)
-      return Reflect.set(source.value, key, value)
+    set value(value) {
+      source.value = value
     },
-    has: (_, key) => key === 'value' || Reflect.has(source.value, key),
-    deleteProperty: (_, key) => Reflect.deleteProperty(source.value, key),
-    ownKeys: () => Reflect.ownKeys(source.value),
-    getOwnPropertyDescriptor(_, key) {
-      const descriptor = Reflect.getOwnPropertyDescriptor(source.value, key)
-      if (!descriptor) return undefined
-      if (key === 'length') {
-        return {
-          ...descriptor,
-          writable: true,
-        }
-      }
-      return {
-        ...descriptor,
-        configurable: true,
-      }
+    map<R>(create: (item: unknown, index: Readonly<Reactive<number>>) => R): Mapped<R> {
+      return createMapping(
+        () => source.value,
+        (item, index) => create(rowView(item), index),
+      )
     },
-  })
-  return view as unknown as Reactive<unknown[]>
+  }
 }
 
 /** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
@@ -308,7 +301,7 @@ export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
   })
   let result: Reactive<T> = source
   if (Array.isArray(value)) {
-    result = arrayView(source as Reactive<unknown[]>) as Reactive<T>
+    result = arrayView(source as Reactive<readonly unknown[]>) as unknown as Reactive<T>
   } else if (value !== null && typeof value === 'object') {
     const prototype = Object.getPrototypeOf(value)
     if (prototype === Object.prototype || prototype === null) {
@@ -398,5 +391,5 @@ export function batch<T>(fn: () => T): T {
   }
 }
 
-export { type Repeated, type Repeater, repeater } from './repeater.js'
+export type { Mapped, MappedEntry } from './mapping.js'
 export { when } from './when.js'
