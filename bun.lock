@@ -16,6 +16,14 @@
         "@jetset/ui": "workspace:*",
       },
     },
+    "examples/router": {
+      "name": "@jetset/router-example",
+      "dependencies": {
+        "@jetset/dom": "workspace:*",
+        "@jetset/router": "workspace:*",
+        "@jetset/ui": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@jetset/core",
       "version": "0.0.1",
@@ -81,6 +89,8 @@
     "@jetset/dom": ["@jetset/dom@workspace:packages/dom"],
 
     "@jetset/router": ["@jetset/router@workspace:packages/router"],
+
+    "@jetset/router-example": ["@jetset/router-example@workspace:examples/router"],
 
     "@jetset/store": ["@jetset/store@workspace:packages/store"],
 

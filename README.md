@@ -159,7 +159,9 @@ bun run dev
 python3 -m http.server 8000
 ```
 
-Open [the counter example](http://localhost:8000/examples/counter/) in your browser. `bun run dev` builds the files; the optional static server is only for manual browser viewing. Bun is only used for development; emitted packages are standard ESM JavaScript and have no Bun runtime dependency.
+Open the [counter example](http://localhost:8000/examples/counter/) or the [router example](http://localhost:8000/examples/router/) in your browser. The router example demonstrates named links, a nested project detail route, and browser history. The static server works when navigating from the example's home page. To reload or open a nested URL directly, configure the host to serve `examples/router/index.html` for unmatched paths under `/examples/router/`.
+
+`bun run dev` builds the files; the optional static server is only for manual browser viewing. Bun is only used for development; emitted packages are standard ESM JavaScript and have no Bun runtime dependency.
 
 ## Development commands
 
