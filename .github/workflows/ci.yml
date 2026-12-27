@@ -11,11 +11,11 @@ jobs:
         with:
           bun-version: "1.2.15"
       - run: bun install --frozen-lockfile
-      - name: Type-check source and examples
-        run: bun run typecheck
-      - name: Build packages and test public types and runtime behavior
-        run: bun run test
-      - name: Build browser examples
+      - name: Build packages and examples
         run: bun run build
+      - name: Type-check source and public types
+        run: bun run typecheck
+      - name: Run Bun unit tests
+        run: bun run test
       - name: Check formatting and linting
         run: bun run lint && bun run format:check

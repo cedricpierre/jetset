@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "baseUrl": ".",
     "paths": {
       "@jetset/core": ["./packages/core/src/index.ts"],
       "@jetset/dom": ["./packages/dom/src/index.ts"],
