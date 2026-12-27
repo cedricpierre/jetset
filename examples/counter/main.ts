@@ -4,10 +4,10 @@ class Counter extends Widget {
   private count = reactive(0)
 
   override render() {
-    return Column([
-      Text('Jetset counter'),
-      Text(this.count),
-      Button('Increment').on('click', () => { this.count.value++ })
+    return new Column([
+      new Text('Jetset counter'),
+      new Text(this.count),
+      new Button('Increment').on('click', () => { this.count.value++ })
     ]).style({ gap: 12, padding: 24 })
   }
 }

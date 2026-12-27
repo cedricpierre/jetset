@@ -6,12 +6,15 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "build": "pnpm --filter './packages/**' run build",
-    "test": "pnpm run build && node --test tests/*.test.mjs",
+    "test": "pnpm run build && pnpm run test:types && node --test tests/*.test.mjs",
+    "test:types": "tsc -p tests/tsconfig.json",
     "example:build": "pnpm --filter @jetset/counter-example... run build"
   },
   "devDependencies": {
     "@jetset/core": "workspace:*",
+    "@jetset/dom": "workspace:*",
     "@jetset/jetset": "workspace:*",
+    "@jetset/ui": "workspace:*",
     "typescript": "^5.8.3"
   }
 }

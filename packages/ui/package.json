@@ -14,6 +14,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@jetset/core": "workspace:*",
     "@jetset/dom": "workspace:*"
   }
 }

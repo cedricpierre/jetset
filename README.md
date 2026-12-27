@@ -23,11 +23,11 @@ import { Application, Widget, reactive, Column, Text, Button } from '@jetset/jet
 class Counter extends Widget {
   count = reactive(0)
 
-  render() {
-    return Column([
-      Text(this.count),
+  override render() {
+    return new Column([
+      new Text(this.count),
 
-      Button('Increment')
+      new Button('Increment')
         .on('click', () => this.count.value++)
     ])
   }
@@ -36,7 +36,59 @@ class Counter extends Widget {
 new Application(new Counter()).mount('#app')
 ```
 
-All components are TypeScript objects, but they render genuine browser DOM nodes. `Column` and `Row` are flex containers using different directions. Subclasses forwarding a root widget do not insert an additional wrapper.
+## Widgets and native elements
+
+Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. The packages don't provide callable versions of the classes.
+
+`Widget<E extends HTMLElement = HTMLElement>` owns its native element. The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. `Box` owns an `HTMLDivElement`; `Row` and `Column` extend `Box` and set their CSS flex direction on that same element. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+
+```ts
+import { Widget } from '@jetset/dom'
+import { Button } from '@jetset/ui'
+
+class PrimaryButton extends Button {
+  constructor(label: string) {
+    super(label)
+    this.class('btn-primary')
+  }
+}
+
+class Canvas extends Widget<HTMLCanvasElement> {
+  constructor() {
+    super([], 'canvas')
+  }
+}
+```
+
+When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. `.tag()` remains available before mounting, with the same type constraint. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
+
+## Native forms and bindings
+
+```ts
+import { reactive } from '@jetset/core'
+import { Application } from '@jetset/dom'
+import { Button, Checkbox, Form, Input } from '@jetset/ui'
+
+const email = reactive('')
+const remember = reactive(false)
+const loading = reactive(false)
+
+const form = new Form([
+  new Input(email).type('email').name('email').autocomplete('email')
+    .placeholder('Email address').attr('aria-label', 'Email address').required(),
+  new Checkbox(remember).name('remember').attr('aria-label', 'Remember me'),
+  new Button('Sign in').type('submit').disabled(() => loading.value)
+]).on('submit', event => {
+  event.preventDefault()
+  console.log(email.value, remember.value)
+})
+
+new Application(form).mount('#app')
+```
+
+`Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. `Checkbox` synchronizes a `Reactive<boolean>` with `checked` and writes back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. The bindings do not manage file selection, radio groups, or synchronize native form resets back to state.
 
 ## Workspace packages
 
@@ -44,8 +96,8 @@ All components are TypeScript objects, but they render genuine browser DOM nodes
 | --- | --- | --- |
 | `@jetset/core` | `reactive`, `isReactive`, `watch`, `batch` | None |
 | `@jetset/dom` | `Widget`, `Application` and DOM types | `@jetset/core` |
-| `@jetset/ui` | Built-in widgets such as `Box`, `Column`, `Text` and `Button` | `@jetset/dom` |
-| `@jetset/jetset` | All existing public APIs via one import | `@jetset/core`, `@jetset/dom`, `@jetset/ui` |
+| `@jetset/ui` | Native widget classes, including `Input`, `Checkbox` and `Form` | `@jetset/core`, `@jetset/dom` |
+| `@jetset/jetset` | Unified public API | `@jetset/core`, `@jetset/dom`, `@jetset/ui` |
 | `@jetset/store` | Reserved for state management; no implementation or exports yet | None |
 | `@jetset/router` | Reserved for routing; no implementation or exports yet | None |
 
@@ -61,20 +113,20 @@ pnpm run example:build
 python3 -m http.server 8000
 ```
 
-Open [the counter example](http://localhost:8000/examples/counter/) in your browser. It uses standard TypeScript output and a browser import map for the workspace packages. To build just the library packages, run `pnpm run build`.
+Open [the counter example](http://localhost:8000/examples/counter/) in your browser. It uses standard TypeScript output and a browser import map for the workspace packages. `pnpm test` builds the packages, checks their emitted types and runs the Node.js tests. To build just the library packages, run `pnpm run build`.
 
 ## Current functionality
 
 - [x] `reactive()` with the same `.value` API for primitives, arrays and objects
 - [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
-- [x] `Box`, `Column`, `Row`, `Text`, `Button`, `Input`, `Image` and `Link`
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()` and `.when()`
+- [x] `Box`, `Column`, `Row`, `Text`, `Button`, `Input`, `Checkbox`, `Image`, `Link` and `Form` classes
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.on()`, `.when()` and `.key()`
+- [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive expressions and keyed `map()` lists, with DOM-node reuse on reorder
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies, TypeScript build and Node.js tests
-- [ ] Reactive two-way input bindings and form widgets
 - [ ] Complete conditional class/array and typed style APIs
 - [ ] Robust keyed-item data updates when immutable objects are replaced
 - [ ] Optional `Store` persistence, `Router`, named routes and nested navigation
@@ -82,4 +134,4 @@ Open [the counter example](http://localhost:8000/examples/counter/) in your brow
 
 ## Design boundaries
 
-A normal `Widget` wraps its content in one element (a `div` by default). A custom widget whose `render()` returns another `Widget` forwards that root element instead. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are native `EventListener` callbacks.
+A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. A reactive keyed array preserves existing widget instances and their DOM nodes; immutable replacements for the same key require a future data-update contract. DOM events are passed through as native events.

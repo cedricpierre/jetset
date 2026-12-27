@@ -11,9 +11,15 @@ importers:
       '@jetset/core':
         specifier: workspace:*
         version: link:packages/core
+      '@jetset/dom':
+        specifier: workspace:*
+        version: link:packages/dom
       '@jetset/jetset':
         specifier: workspace:*
         version: link:packages/jetset
+      '@jetset/ui':
+        specifier: workspace:*
+        version: link:packages/ui
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -50,6 +56,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@jetset/core':
+        specifier: workspace:*
+        version: link:../core
       '@jetset/dom':
         specifier: workspace:*
         version: link:../dom

@@ -13,6 +13,9 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm run typecheck
-      - run: pnpm test
-      - run: pnpm run example:build
+      - name: Type-check source and examples
+        run: pnpm run typecheck
+      - name: Build packages and test public types and runtime behavior
+        run: pnpm test
+      - name: Build browser examples
+        run: pnpm run example:build

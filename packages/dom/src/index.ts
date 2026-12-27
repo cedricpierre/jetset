@@ -6,6 +6,9 @@ type CSSValue = Value<string | number | null | undefined>
 export type Style = Partial<Record<Extract<keyof CSSStyleDeclaration, string>, CSSValue>> & Partial<Record<`--${string}`, CSSValue>>
 type Key = string | number
 type Mounted = { nodes: Node[]; dispose(): void }
+type WidgetTag<E extends HTMLElement> = HTMLElement extends E ? string : {
+  [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
+}[keyof HTMLElementTagNameMap]
 
 function dynamic<T>(value: Value<T>, apply: (next: T) => void): () => void {
   if (isReactive(value)) return watch(() => apply(value.value as T))
@@ -28,7 +31,13 @@ function keyedWidgets(content: Content): Widget[] | undefined {
 function mountContent(content: Content, parent: Node, before: Node | null): Mounted {
   if (content instanceof Widget) {
     const node = content.mountTo(parent, before)
-    return { nodes: [node], dispose: () => content.unmount() }
+    return {
+      get nodes() {
+        const element = content.element
+        return element && element !== node ? [element, node] : [node]
+      },
+      dispose: () => content.unmount()
+    }
   }
   if (isReactive(content) || typeof content === 'function') {
     const start = document.createComment('jetset:start')
@@ -90,42 +99,60 @@ const UNITLESS = new Set(['opacity','zIndex','fontWeight','lineHeight','flex','f
 function cssName(name: string): string { return name.startsWith('--') ? name : name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`) }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
-export class Widget {
+export class Widget<E extends HTMLElement = HTMLElement> {
   private content: Content
-  private tagName = 'div'
+  private tagName: string | undefined
   private classes: Value<string>[] = []
   private styles: Style[] = []
   private attributes: Array<[string, Value<string | number | boolean | null | undefined>]> = []
   private handlers: Array<[string, EventListener]> = []
+  private bindings: Array<() => () => void> = []
   private condition: Value<boolean> | undefined
   private cleanups: Array<() => void> = []
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
-  private node: HTMLElement | undefined
+  private node: E | undefined
   private anchor: Comment | undefined
   private stopCondition: (() => void) | undefined
   private identity: Key | undefined
 
-  constructor(content: Content = []) { this.content = content }
+  constructor(...[content = [], tagName]: HTMLElement extends E
+    ? [content?: Content, tagName?: WidgetTag<E>]
+    : [content: Content, tagName: WidgetTag<E>]) {
+    this.content = content
+    this.tagName = tagName?.toLowerCase()
+  }
   /** Override to compose widgets; the returned root has no additional wrapper. */
   render(): Content { return this.content }
-  get element(): HTMLElement | undefined { return this.node }
+  get element(): E | undefined { return this.node }
   get keyValue(): Key | undefined { return this.identity }
   key(value: Key): this { this.identity = value; return this }
-  tag(name: keyof HTMLElementTagNameMap | (string & {})): this {
+  tag(name: WidgetTag<E>): this {
     if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
-    this.tagName = name
+    this.tagName = name.toLowerCase()
     return this
   }
   class(value: Value<string>): this { this.classes.push(value); return this }
   style(value: Style): this { this.styles.push(value); return this }
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this { this.attributes.push([name, value]); return this }
+  on<K extends keyof HTMLElementEventMap>(name: K, handler: (event: HTMLElementEventMap[K]) => void): this
+  on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this { this.handlers.push([name, handler]); return this }
   when(condition: Value<boolean>): this { this.condition = condition; return this }
   onMount(): void {}
   onUnmount(): void {}
 
-  private applyModifiers(el: HTMLElement): void {
+  /** Apply a native property binding for the lifetime of the mounted element. */
+  protected bind<T>(value: Value<T>, apply: (element: E, value: T) => void): this {
+    this.bindings.push(() => {
+      // Bindings start after mountElement assigns the native node.
+      const element = this.node!
+      return dynamic(value, next => apply(element, next))
+    })
+    return this
+  }
+
+  private applyModifiers(el: E): void {
     for (const value of this.classes) {
       let previous: string[] = []
       this.cleanups.push(dynamic(value, next => {
@@ -150,24 +177,30 @@ export class Widget {
         else el.setAttribute(name, String(next))
       }))
     }
+    for (const bind of this.bindings) this.cleanups.push(bind())
     for (const [name, handler] of this.handlers) {
       el.addEventListener(name, handler)
       this.cleanups.push(() => el.removeEventListener(name, handler))
     }
   }
-  private mountElement(parent: Node, before: Node | null): HTMLElement {
+  private mountElement(parent: Node, before: Node | null): E {
     const content = this.render()
     if (this.render !== Widget.prototype.render && content instanceof Widget) {
-      this.rootWidget = content
       content.mountTo(parent, before)
       const el = content.element
-      if (!el) throw new Error('A custom widget root must produce an element')
-      this.node = el
-      this.applyModifiers(el)
+      if (!el || (this.tagName !== undefined && el.localName !== this.tagName)) {
+        content.unmount()
+        throw new Error(this.tagName === undefined
+          ? 'A custom widget root must produce an element'
+          : `A custom widget root must produce a <${this.tagName}> element`)
+      }
+      this.rootWidget = content
+      this.node = el as E
+      this.applyModifiers(this.node)
       this.onMount()
-      return el
+      return this.node
     }
-    const el = document.createElement(this.tagName)
+    const el = document.createElement(this.tagName ?? 'div') as E
     this.node = el
     insert(parent, el, before)
     this.applyModifiers(el)
@@ -215,8 +248,8 @@ export class Application extends Widget {
     if (this.target) throw new Error('Application already mounted')
     const resolved = typeof target === 'string' ? document.querySelector(target) : target
     if (!resolved) throw new Error(`Could not find mount target: ${String(target)}`)
-    this.target = resolved
     this.mountTo(resolved)
+    this.target = resolved
     return this
   }
   override unmount(): void { super.unmount(); this.target = undefined }
