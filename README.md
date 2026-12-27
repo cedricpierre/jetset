@@ -70,11 +70,14 @@ Jetset identifies each row by its widget instance. Reordering the same instances
 const name = reactive('Ada')
 const ada = new ListItem(new Text(name))
 const bob = new ListItem(new Text('Bob'))
-const rows = reactive([ada, bob])
+const rows = reactive([
+  ada,
+  bob,
+])
 
 new Application(new List(rows)).mount('#app')
 rows.value.reverse() // Moves the existing rows
-name.value = 'Ann'   // Updates the same Text widget
+name.value = 'Ann' // Updates the same Text widget
 ```
 
 A new array can reuse the same widgets. An expression such as `() => users.value.map(user => new ListItem(new Text(user.name)))` creates fresh widgets on every run. Jetset mounts those new rows even when the data IDs are unchanged. Keep widget instances around when their local state should survive a reorder.
