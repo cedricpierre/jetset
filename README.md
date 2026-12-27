@@ -39,13 +39,29 @@ new Application(new Counter()).mount('#app')
 
 Construct all widgets with `new`. This is a breaking change: replace factory calls such as `Button('Save')` with `new Button('Save')`. Jetset doesn't provide callable versions of the classes.
 
-`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container, or a dedicated widget such as `new Label(content)` for a `<label>`. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
+`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. Use `new Box(content)` for a `<div>` container. `Row` and `Column` extend `Box` and set their CSS flex direction on that same element.
 
-Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument to `List` for an `<ol>`.
+`Text`, `Output`, `Title`, `Paragraph`, `Legend`, and `Label` accept strings and numbers, including reactive values and expressions that return text. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
+
+`List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value or expression. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
 The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
 Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, `.when()` and `.key()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.href()` on links return the concrete widget, including when chained on a subclass.
+
+`.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Both class values and conditions can be reactive values or expressions. Boolean entries in arrays are ignored, so expressions such as `enabled && 'active'` work.
+
+`.style()` checks CSS property names in TypeScript and accepts camelCase, kebab-case, and custom properties (`--name`). Individual values can be reactive. `null` or `undefined` removes the inline property. Numbers get `px` for ordinary length properties; zero, supported unitless properties (such as `opacity`), and custom properties are written as plain numbers. Use a string to specify another unit.
+
+```ts
+import { Box, reactive } from '@jetset/jetset'
+
+const selected = reactive(false)
+
+const card = new Box('Featured')
+  .class(['card', { 'is-selected': selected }])
+  .style({ 'border-width': 2, opacity: () => (selected.value ? 1 : 0.6) })
+```
 
 Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
 
@@ -219,7 +235,7 @@ Use `bun run build` to build the library for distribution. Jetset ships as stand
 | ---------------------- | ---------------------------------------------------------------- |
 | `bun install`          | Install the pinned dependencies from `bun.lock`                  |
 | `bun run build`        | Build the publishable library and the examples                   |
-| `bun test`             | Run the Core and Store unit tests                                |
+| `bun test`             | Run the library unit tests                                       |
 | `bun run typecheck`    | Type-check library source, examples, and tests                   |
 | `bun run lint`         | Run Biome linting and import organization                        |
 | `bun run format`       | Format the repository with Biome                                 |
@@ -250,7 +266,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
-- [ ] Complete conditional class/array and typed style APIs
+- [x] Conditional class arrays and maps, and typed CSS styles
 - [ ] Robust keyed-item data updates when immutable objects are replaced
 - [ ] SSR, hydration and a documentation site
 

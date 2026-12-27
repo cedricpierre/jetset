@@ -58,11 +58,6 @@ const card = new Box([
             'p-4 border-2 border-green-500 bg-green-100 text-green-800 rounded-lg mt-10',
         )
         .when(() => status.value === 'success'),
-    new Paragraph('An error occured')
-        .class(
-            'p-4 border-2 border-red-500 bg-red-100 text-red-800 rounded-lg mt-10',
-        )
-        .when(() => status.value === 'error'),
 ]).class(
     'w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8',
 )

@@ -1,6 +1,15 @@
 import { isReactive, type Reactive, watch } from '../../core/src/index.js'
 
 export type Value<T> = T | Reactive<T> | (() => T)
+type ClassCondition = Value<boolean | null | undefined>
+type ClassInput =
+  | string
+  | boolean
+  | null
+  | undefined
+  | readonly ClassValue[]
+  | Readonly<Record<string, ClassCondition>>
+export type ClassValue = Value<ClassInput>
 export type Content =
   | Widget
   | string
@@ -12,8 +21,23 @@ export type Content =
   | (() => Content)
   | readonly Content[]
 type CSSValue = Value<string | number | null | undefined>
-export type Style = Partial<Record<Extract<keyof CSSStyleDeclaration, string>, CSSValue>> &
-  Partial<Record<`--${string}`, CSSValue>>
+type CSSProperty = {
+  [K in keyof CSSStyleDeclaration]: K extends string
+    ? CSSStyleDeclaration[K] extends string
+      ? K
+      : never
+    : never
+}[keyof CSSStyleDeclaration]
+type KebabCase<S extends string> = S extends `${infer First}${infer Rest}`
+  ? `${First extends Lowercase<First> ? First : `-${Lowercase<First>}`}${KebabCase<Rest>}`
+  : S
+type CSSName<S extends string> = S extends `webkit${string}`
+  ? `-${KebabCase<S>}`
+  : KebabCase<S>
+type StyleProperty = Exclude<CSSProperty, 'cssText' | 'cssFloat'>
+export type Style = Partial<
+  Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
+>
 type Key = string | number
 type Mounted = {
   nodes: Node[]
@@ -30,6 +54,63 @@ function dynamic<T>(value: Value<T>, apply: (next: T) => void): (() => void) | u
   if (typeof value === 'function') return watch(() => apply((value as () => T)()))
   apply(value as T)
   return undefined
+}
+
+const classOwners = new WeakMap<Element, Map<string, { count: number; added: boolean }>>()
+
+function collectClasses(value: ClassValue, names: Set<string>): void {
+  if (typeof value === 'string') {
+    for (const name of value.split(/[\t\n\f\r ]+/)) {
+      if (name) names.add(name)
+    }
+  } else if (isReactive(value)) {
+    collectClasses(value.value as ClassInput, names)
+  } else if (typeof value === 'function') {
+    collectClasses(value(), names)
+  } else if (Array.isArray(value)) {
+    for (const entry of value) collectClasses(entry, names)
+  } else if (value && typeof value === 'object') {
+    for (const [name, condition] of Object.entries(value as Readonly<Record<string, ClassCondition>>)) {
+      const enabled = isReactive(condition)
+        ? condition.value
+        : typeof condition === 'function'
+          ? condition()
+          : condition
+      if (enabled) collectClasses(name, names)
+    }
+  }
+}
+
+function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
+  // A composing widget and its forwarded root can both own the same class.
+  const classes = classOwners.get(el) ?? new Map<string, { count: number; added: boolean }>()
+  classOwners.set(el, classes)
+  let previous = new Set<string>()
+  return watch(() => {
+    const next = new Set<string>()
+    for (const value of values) collectClasses(value, next)
+    for (const name of previous) {
+      if (next.has(name)) continue
+      const owner = classes.get(name)
+      if (!owner) continue
+      owner.count--
+      if (owner.count === 0) {
+        if (owner.added) el.classList.remove(name)
+        classes.delete(name)
+      }
+    }
+    for (const name of next) {
+      if (previous.has(name)) continue
+      const owner = classes.get(name)
+      if (owner) owner.count++
+      else {
+        const added = !el.classList.contains(name)
+        if (added) el.classList.add(name)
+        classes.set(name, { count: 1, added })
+      }
+    }
+    previous = next
+  })
 }
 function keyedWidgets(content: Content): Map<Key, Widget> | undefined {
   if (!Array.isArray(content) || !content.length) return undefined
@@ -164,26 +245,45 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
 
 const UNITLESS = new Set([
   'opacity',
-  'zIndex',
-  'fontWeight',
-  'lineHeight',
+  'z-index',
+  'font-weight',
+  'line-height',
   'flex',
-  'flexGrow',
-  'flexShrink',
+  'flex-grow',
+  'flex-shrink',
   'order',
   'zoom',
-  'gridRow',
-  'gridColumn',
+  'grid-row',
+  'grid-row-start',
+  'grid-row-end',
+  'grid-column',
+  'grid-column-start',
+  'grid-column-end',
+  'aspect-ratio',
+  'column-count',
+  'fill-opacity',
+  'flood-opacity',
+  'stop-opacity',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+  'stroke-opacity',
+  'stroke-width',
+  'tab-size',
+  '-webkit-line-clamp',
 ])
 function cssName(name: string): string {
-  return name.startsWith('--') ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+  if (name.startsWith('--')) return name
+  if (name === 'cssFloat') return 'float'
+  const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+  return kebab.startsWith('webkit-') ? `-${kebab}` : kebab
 }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
 export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private content: Content
   private tagName: string | undefined
-  private classes: Value<string>[] = []
+  private classes: ClassValue[] = []
   private styles: Style[] = []
   private attributes: Array<
     [
@@ -242,7 +342,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.tagName = name.toLowerCase()
     return this
   }
-  class(value: Value<string>): this {
+  class(value: ClassValue): this {
     this.classes.push(value)
     return this
   }
@@ -354,29 +454,18 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
 
   private applyModifiers(el: E): void {
-    for (const value of this.classes) {
-      let previous: string[] = []
-      this.addCleanup(
-        dynamic(value, (next) => {
-          for (const name of previous) el.classList.remove(name)
-          previous = next.split(/\s+/).filter(Boolean)
-          for (const name of previous) el.classList.add(name)
-        }),
-      )
-    }
+    if (this.classes.length) this.addCleanup(watchClasses(el, this.classes.slice()))
     for (const styles of this.styles) {
       for (const [property, value] of Object.entries(styles)) {
         const name = cssName(property)
+        const unitless = name.startsWith('--') || UNITLESS.has(name)
         this.addCleanup(
           dynamic(value, (next) => {
             if (next === undefined || next === null) el.style.removeProperty(name)
-            else
-              el.style.setProperty(
-                name,
-                typeof next === 'number' && next !== 0 && !UNITLESS.has(property)
-                  ? `${next}px`
-                  : String(next),
-              )
+            else {
+              const cssValue = typeof next === 'number' && next !== 0 && !unitless ? `${next}px` : String(next)
+              el.style.setProperty(name, cssValue)
+            }
           }),
         )
       }
