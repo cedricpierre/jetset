@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { batch, isReactive, reactive, toRef, watch } from '../src/index.js'
+import { batch, isReactive, reactive, watch } from '../src/index.js'
 
 test('exposes a stable writable ref for each object field', () => {
   const state = reactive({
@@ -7,10 +7,8 @@ test('exposes a stable writable ref for each object field', () => {
     count: 1,
   })
   const field = state.name
-  const explicit = toRef(state, 'name')
   expect(isReactive(state)).toBe(true)
   expect(isReactive(field)).toBe(true)
-  expect(isReactive(explicit)).toBe(true)
   expect(
     isReactive({
       value: 1,
@@ -23,16 +21,16 @@ test('exposes a stable writable ref for each object field', () => {
     name: 'Lin',
     count: 2,
   }
-  expect(explicit.value).toBe('Lin')
-  explicit.value = 'Margaret'
-  expect(field.value).toBe('Margaret')
+  expect(field.value).toBe('Lin')
+  field.value = 'Margaret'
+  expect(state.value.name).toBe('Margaret')
 })
 
 test('tracks writes through a property ref', () => {
   const state = reactive({
     count: 0,
   })
-  const count = toRef(state, 'count')
+  const count = state.count
   const seen: number[] = []
   const stop = watch(count, (value) => seen.push(value))
   count.value = 1
