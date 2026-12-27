@@ -35,6 +35,25 @@ class Counter extends Widget {
 new Application(new Counter()).mount('#app')
 ```
 
+## Reactivity semantics
+
+Jetset tracks primitives, arrays, and plain objects (including nested properties).
+Watchers run synchronously after a change; `batch()` groups mutations and deduplicates
+pending watchers, including cascading updates. A `watch(source, callback)` tracks only
+the source, not incidental reactive reads in the callback. Use the returned disposer
+when an observer is no longer needed.
+
+Array length changes, sparse indices, and object key additions/deletions are tracked.
+Class instances, native objects such as `Date`, and collections (`Map`, `Set`, etc.)
+are treated as opaque values: replace their reactive reference to notify observers.
+Read-only non-configurable properties retain their original value to honor JavaScript
+Proxy invariants. Write through the reactive proxy (or a writable `toRef()`); mutations
+through retained raw objects are not observed.
+
+Failed watcher initialization releases its subscriptions. If an update watcher throws,
+the remaining queued watchers are notified before the error is propagated; runaway
+circular updates throw rather than looping forever.
+
 ## Widgets and native elements
 
 Construct widgets with `new`, for example `new Button('Save')`.
@@ -257,13 +276,13 @@ The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailw
 | `bun run check`                | Run tests, formatting checks, linting, type-checking, and builds |
 
 Tests live in `packages/<module>/tests/*.test.ts` and run without a browser. DOM tests use a test double.
-To run a single module's tests, use `bun test packages/core/tests`.
+Run the core reactivity suite with `bun run test:reactivity` (or `bun test packages/core/tests`).
 
 ## Repository structure and distribution
 
 Core has no DOM dependency and contains the Proxy-based reactivity engine. The DOM module owns the generic widget, DOM rendering, modifiers, and lifecycle. UI contains one native widget class per source file. The store and router depend only on core.
 
-Bun bundles `packages/index.ts` into `dist/index.js` with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. The bundle is standard ESM with no runtime dependencies. To create a local npm archive, run `bun run build`, then `npm pack --ignore-scripts`.
+Bun bundles `packages/index.ts` into `dist/index.js` with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. The bundle is standard ESM with no runtime dependencies. To create a local npm archive, run `bun run build`, then `npm pack` (the `prepack` hook also rebuilds the distribution).
 
 Biome handles formatting, linting, and import organization. Bun builds JavaScript; TypeScript checks types and emits declarations.
 

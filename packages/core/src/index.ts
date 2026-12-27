@@ -29,9 +29,10 @@ type Effect = {
   run(): void
 }
 let active: Effect | undefined
-const stack: Effect[] = []
 let batchDepth = 0
+let flushing = false
 const pending = new Set<Effect>()
+const MAX_UPDATES_PER_FLUSH = 100
 
 function clear(effect: Effect): void {
   for (const dep of effect.deps) dep.delete(effect)
@@ -54,17 +55,65 @@ function track(target: object, key: PropertyKey): void {
     active.deps.add(observers)
   }
 }
-function trigger(target: object, key: PropertyKey, iterate = false): void {
-  const keys = dependencies.get(target)
-  if (!keys) return
-  const queue = new Set(keys.get(key))
-  if (iterate) for (const effect of keys.get(ITERATE) ?? []) queue.add(effect)
-  for (const effect of queue) {
-    if (!effect.active || effect === active) continue
-    if (batchDepth) pending.add(effect)
-    else effect.run()
+function flush(): void {
+  if (batchDepth || flushing || !pending.size) return
+  flushing = true
+  const updates = new Map<Effect, number>()
+  let failure: { error: unknown } | undefined
+  try {
+    while (pending.size) {
+      // Remove only the effect about to run, so cascading writes deduplicate pending effects.
+      const observer = pending.values().next().value
+      if (!observer) break
+      pending.delete(observer)
+      if (!observer.active) continue
+      const count = (updates.get(observer) ?? 0) + 1
+      if (count > MAX_UPDATES_PER_FLUSH) {
+        pending.clear()
+        throw new Error('Reactive update cycle detected')
+      }
+      updates.set(observer, count)
+      try {
+        observer.run()
+      } catch (error) {
+        failure ??= { error }
+      }
+    }
+  } finally {
+    flushing = false
+  }
+  if (failure) throw failure.error
+}
+
+function trigger(target: object, keys: Iterable<PropertyKey>): void {
+  const tracked = dependencies.get(target)
+  if (!tracked) return
+  for (const key of keys) {
+    for (const effect of tracked.get(key) ?? []) {
+      if (effect.active && !effect.running) pending.add(effect)
+    }
+  }
+  flush()
+}
+
+function untracked<T>(fn: () => T): T {
+  const previous = active
+  active = undefined
+  try {
+    return fn()
+  } finally {
+    active = previous
   }
 }
+
+function arrayIndex(key: PropertyKey): number | undefined {
+  if (typeof key !== 'string') return undefined
+  const index = Number(key)
+  return Number.isInteger(index) && index >= 0 && index < 2 ** 32 - 1 && String(index) === key
+    ? index
+    : undefined
+}
+
 function observe(fn: () => void): () => void {
   const observer: Effect = {
     active: true,
@@ -74,39 +123,45 @@ function observe(fn: () => void): () => void {
       if (!observer.active || observer.running) return
       clear(observer)
       observer.running = true
-      stack.push(observer)
+      const previous = active
       active = observer
       try {
         fn()
       } finally {
-        stack.pop()
-        active = stack.at(-1)
+        active = previous
         observer.running = false
       }
     },
   }
-  observer.run()
-  return () => {
+  const dispose = () => {
     observer.active = false
     pending.delete(observer)
     clear(observer)
   }
+  try {
+    observer.run()
+  } catch (error) {
+    dispose()
+    throw error
+  }
+  return dispose
 }
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
   if (raw.has(value) || roots.has(value)) return value
-  if (
-    value instanceof Date ||
-    value instanceof RegExp ||
-    value instanceof Map ||
-    value instanceof Set ||
-    value instanceof Promise
-  )
-    return value
+  // Non-plain objects (including collections and class instances) retain native identity.
+  const prototype = Object.getPrototypeOf(value)
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return value
   const existing = proxies.get(value)
   if (existing) return existing as T
   const proxy = new Proxy(value, {
     get(target, key, receiver) {
+      // Proxy invariants require returning the exact value of a frozen data property.
+      const descriptor = Object.getOwnPropertyDescriptor(target, key)
+      if (descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable) {
+        track(target, key)
+        return descriptor.value
+      }
       if (Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)) {
         const mutation = Reflect.get(target, key, receiver) as (...args: unknown[]) => unknown
         return (...args: unknown[]) => batch(() => Reflect.apply(mutation, receiver, args))
@@ -118,19 +173,36 @@ function proxify<T>(value: T): T {
     set(target, key, value, receiver) {
       const existed = Object.hasOwn(target, key)
       const previous = Reflect.get(target, key, receiver)
+      const oldLength = Array.isArray(target) ? target.length : undefined
       const unwrapped =
         value !== null && typeof value === 'object' ? (raw.get(value) ?? value) : value
       const result = Reflect.set(target, key, unwrapped, receiver)
-      if (result && !Object.is(previous, unwrapped)) {
-        trigger(target, key, !existed)
-        if (Array.isArray(target) && key !== 'length') trigger(target, 'length')
+      const added = !existed && Object.hasOwn(target, key)
+      const changed = !Object.is(previous, Reflect.get(target, key, receiver))
+      const keys = new Set<PropertyKey>()
+      if (result && (added || changed)) keys.add(key)
+      if (added) keys.add(ITERATE)
+
+      if (Array.isArray(target) && oldLength !== undefined && target.length !== oldLength) {
+        keys.add('length')
+        if (target.length < oldLength) {
+          keys.add(ITERATE)
+          // Shrinking length removes indices without going through deleteProperty.
+          for (const trackedKey of dependencies.get(target)?.keys() ?? []) {
+            const index = arrayIndex(trackedKey)
+            if (index !== undefined && index >= target.length && index < oldLength) {
+              keys.add(trackedKey)
+            }
+          }
+        }
       }
+      if (keys.size) trigger(target, keys)
       return result
     },
     deleteProperty(target, key) {
       const existed = Object.hasOwn(target, key)
       const result = Reflect.deleteProperty(target, key)
-      if (result && existed) trigger(target, key, true)
+      if (result && existed) trigger(target, [key, ITERATE])
       return result
     },
     ownKeys(target) {
@@ -221,12 +293,12 @@ export function watch<T>(
       if (!Object.is(value, previous)) {
         const old = previous
         previous = value
-        callback(value, old)
+        untracked(() => callback(value, old))
       }
     } else {
       initialized = true
       previous = value
-      if (options.immediate) callback(value, value)
+      if (options.immediate) untracked(() => callback(value, value))
     }
   })
 }
@@ -236,14 +308,7 @@ export function batch<T>(fn: () => T): T {
   try {
     return fn()
   } finally {
-    if (--batchDepth === 0) {
-      while (pending.size) {
-        const queue = [
-          ...pending,
-        ]
-        pending.clear()
-        for (const observer of queue) if (observer.active) observer.run()
-      }
-    }
+    batchDepth--
+    flush()
   }
 }
