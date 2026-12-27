@@ -47,7 +47,7 @@ Array length changes, sparse indices, and object key additions/deletions are tra
 Class instances, native objects such as `Date`, and collections (`Map`, `Set`, etc.)
 are treated as opaque values: replace their reactive reference to notify observers.
 Read-only non-configurable properties retain their original value to honor JavaScript
-Proxy invariants. Write through the reactive proxy (or a writable `toRef()`); mutations
+Proxy invariants. Write through the reactive proxy (or a writable property binding); mutations
 through retained raw objects are not observed.
 
 Failed watcher initialization releases its subscriptions. If an update watcher throws,
@@ -310,7 +310,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 | Module | API                                                                |
 | ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`                |
 | DOM    | `Widget`, `Application`, and DOM types                             |
 | UI     | Native widget classes for forms, tables, media, and navigation     |
 | Store  | Shared reactive state and optional JSON persistence                |
