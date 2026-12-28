@@ -22,7 +22,7 @@ class Menu extends Widget {
         .class('font-semibold'),
       new Box([
         this.#navLink('Profile', 'profile'),
-        this.#navLink('Cat breeds', 'breeds'),
+        this.#navLink('Products', 'products'),
       ])
         .tag('nav')
         .attr('aria-label', 'Main navigation')

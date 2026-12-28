@@ -1,6 +1,6 @@
 import { Router } from '../dist/index.js'
-import BreedDetailPage from './breed-detail.js'
-import Breed from './breeds.js'
+import ProductDetailPage from './product-detail.js'
+import Products from './products.js'
 import Profile from './profile.js'
 
 const router = new Router([
@@ -10,17 +10,17 @@ const router = new Router([
     component: new Profile(),
   },
   {
-    path: '/example/breeds',
+    path: '/example/products',
     children: [
       {
         path: '',
-        name: 'breeds',
-        component: new Breed(),
+        name: 'products',
+        component: new Products(),
       },
       {
-        path: ':breed',
-        name: 'breed-detail',
-        component: new BreedDetailPage(),
+        path: ':id',
+        name: 'product-detail',
+        component: new ProductDetailPage(),
       },
     ],
   },

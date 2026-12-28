@@ -354,7 +354,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Cat breeds** to browse the Cat Facts API. Jetset handles navigation between `/example` and `/example/breeds` in the browser. Direct visits or reloads at `/example/breeds` require the host to serve `example/index.html` for that path.
+Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Products** to browse and filter the [public JSONing API](https://jsoning.com/api/). Select a product to view its details. Jetset handles navigation between `/example`, `/example/products`, and `/example/products/:id` in the browser. Direct visits or reloads at nested routes require the host to serve `example/index.html` for those paths.
 
 ## Development commands
 
