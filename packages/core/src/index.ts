@@ -376,7 +376,12 @@ export function watch<T>(
 ): () => void {
   if (!callback) return observe(source as () => void)
   const read = isReactive(source) ? () => source.value as T : (source as () => T)
-  const depth = options.deep === true ? Infinity : options.deep === false || options.deep === undefined ? 0 : Math.max(0, options.deep)
+  const depth =
+    options.deep === true
+      ? Infinity
+      : options.deep === false || options.deep === undefined
+        ? 0
+        : Math.max(0, options.deep)
   let initialized = false
   let previous!: T
   return observe(() => {
