@@ -1,4 +1,4 @@
-import { Box, Button, Input, Label, Link, reactive, Widget } from '../dist/index.js'
+import { Box, Button, Input, Label, Link, reactive, RouterView, Widget } from '../dist/index.js'
 import { fetchProducts } from './products-api.js'
 import { styles } from './styles.js'
 
@@ -48,6 +48,7 @@ export default class Products extends Widget {
 
   render() {
     return new Box([
+      new RouterView(),
       new Box([
         new Label('Search products').for('product-search').class(styles.form.label),
         new Input('search', this.#search, 'search')

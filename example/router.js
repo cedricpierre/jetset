@@ -24,15 +24,17 @@ const router = new Router([
           title: 'Products',
           description: 'Browse and filter products from the public JSONing API.',
         },
-      },
-      {
-        path: ':id',
-        name: 'product-detail',
-        component: new ProductDetailPage(),
-        meta: {
-          title: 'Product details',
-          description: 'View a product by its route parameter.',
-        },
+        children: [
+          {
+            path: ':id',
+            name: 'product-detail',
+            component: new ProductDetailPage(),
+            meta: {
+              title: 'Product details',
+              description: 'View a product by its route parameter.',
+            },
+          },
+        ],
       },
     ],
   },
