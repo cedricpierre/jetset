@@ -622,13 +622,9 @@ test('deep watch follows array changes and nested entries', () => {
     },
   ])
   const sizes: number[] = []
-  const stop = watch(
-    state,
-    (value) => sizes.push(value.length),
-    {
-      deep: true,
-    },
-  )
+  const stop = watch(state, (value) => sizes.push(value.length), {
+    deep: true,
+  })
   const first = state.value[0]
   if (!first) throw new Error('Expected first array entry')
   first.name = 'Grace'
@@ -654,13 +650,9 @@ test('deep watch handles cycles and dynamic replacement', () => {
   node.self = node
   const state = reactive(node)
   const seen: number[] = []
-  const stop = watch(
-    state,
-    (value) => seen.push(value.value),
-    {
-      deep: true,
-    },
-  )
+  const stop = watch(state, (value) => seen.push(value.value), {
+    deep: true,
+  })
   state.value.value = 2
   state.value = {
     value: 3,
@@ -681,13 +673,9 @@ test('numeric deep option limits traversal depth', () => {
     },
   })
   const seen: string[] = []
-  const stop = watch(
-    state,
-    (value) => seen.push(value.user.profile.name),
-    {
-      deep: 2,
-    },
-  )
+  const stop = watch(state, (value) => seen.push(value.user.profile.name), {
+    deep: 2,
+  })
   state.value.user.profile.name = 'Grace'
   expect(seen).toEqual([])
   state.value.user.profile = {
