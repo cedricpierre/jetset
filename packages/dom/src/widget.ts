@@ -5,7 +5,8 @@ import {
   type Mapped,
   type Reactive,
   type Value,
-  watch,
+  type WatchOptions,
+  watch as watchEffect,
   watchValue,
 } from '../../core/src/index.js'
 import { mountMapped } from './mapping.js'
@@ -45,6 +46,45 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
   : {
       [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
     }[keyof HTMLElementTagNameMap]
+
+type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
+const widgetWatchers = new Map<WidgetLifecycle, Set<() => void>>()
+let activeWatchScope:
+  | {
+      widget: WidgetLifecycle
+      watchers: Set<() => void>
+    }
+  | undefined
+
+/** Watch a reactive value, with automatic disposal inside managed widget callbacks. */
+export const watch: typeof watchEffect = <T>(
+  source: (() => void) | Reactive<T> | (() => T),
+  callback?: (value: T, previous: T | undefined) => void,
+  options?: WatchOptions,
+): (() => void) => {
+  const scope = activeWatchScope
+  const stop = callback
+    ? watchEffect(source as Reactive<T> | (() => T), callback, options)
+    : watchEffect(source as () => void)
+  if (!scope) return stop
+
+  const { widget, watchers } = scope
+  const dispose = () => {
+    watchers.delete(dispose)
+    stop()
+  }
+  // An immediate callback can unmount the widget before watchEffect returns.
+  if (widgetWatchers.get(widget) === watchers) watchers.add(dispose)
+  else dispose()
+  return dispose
+}
+
+function stopWidgetWatchers(widget: WidgetLifecycle): void {
+  const watchers = widgetWatchers.get(widget)
+  if (!watchers) return
+  widgetWatchers.delete(widget)
+  for (const stop of watchers) stop()
+}
 
 const classOwners = new WeakMap<
   Element,
@@ -95,7 +135,7 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
     >()
   classOwners.set(el, classes)
   let previous = new Set<string>()
-  return watch(() => {
+  return watchEffect(() => {
     const next = new Set<string>()
     for (const value of values) collectClasses(value, next)
     for (const name of previous) {
@@ -214,7 +254,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       Value<string | number | boolean | null | undefined>,
     ]
   > = []
-  private handlers = new Map<string, Set<EventListener>>()
+  private handlers = new Map<string, Map<EventListener, EventListener>>()
   private bindings: Array<() => (() => void) | undefined> = []
   private condition: Value<boolean> | undefined
   private cleanups: Array<() => void> = []
@@ -282,10 +322,15 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   on(name: string, handler: EventListener): this {
     let listeners = this.handlers.get(name)
     if (!listeners) {
-      listeners = new Set<EventListener>()
+      listeners = new Map<EventListener, EventListener>()
       this.handlers.set(name, listeners)
     }
-    listeners.add(handler)
+    if (!listeners.has(handler)) {
+      const widget = this
+      listeners.set(handler, function (this: EventTarget, event) {
+        widget.runInWatchScope(() => handler.call(this, event))
+      })
+    }
     return this
   }
   /** Remove a listener from the current element and future mounts. */
@@ -296,9 +341,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   off(name: string, handler: EventListener): this
   off(name: string, handler: EventListener): this {
     const listeners = this.handlers.get(name)
-    if (!listeners?.delete(handler)) return this
+    const listener = listeners?.get(handler)
+    if (!listeners || !listener) return this
+    listeners.delete(handler)
     if (!listeners.size) this.handlers.delete(name)
-    this.node?.removeEventListener(name, handler)
+    this.node?.removeEventListener(name, listener)
     return this
   }
   when(condition: Value<boolean>): this {
@@ -361,11 +408,21 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
     for (const bind of this.bindings) this.addCleanup(bind())
     for (const [name, listeners] of this.handlers) {
-      for (const listener of listeners) el.addEventListener(name, listener)
+      for (const listener of listeners.values()) el.addEventListener(name, listener)
     }
   }
   private mountElement(parent: Node, before: Node | null): E {
-    const content = this.render()
+    const watchers = new Set<() => void>()
+    widgetWatchers.set(this, watchers)
+    try {
+      return this.mountRenderedContent(parent, before)
+    } catch (error) {
+      if (widgetWatchers.get(this) === watchers) stopWidgetWatchers(this)
+      throw error
+    }
+  }
+  private mountRenderedContent(parent: Node, before: Node | null): E {
+    const content = this.runInWatchScope(() => this.render())
     if (this.render !== Widget.prototype.render && content instanceof Widget) {
       content.mountTo(parent, before)
       const el = content.element
@@ -380,7 +437,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       this.rootWidget = content
       this.node = el as E
       this.applyModifiers(this.node)
-      this.onMount()
+      this.runInWatchScope(() => this.onMount())
       return this.node
     }
     const el = document.createElement(this.tagName ?? 'div') as E
@@ -388,15 +445,31 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     parent.insertBefore(el, before)
     this.applyModifiers(el)
     this.child = mountContent(content, el, null)
-    this.onMount()
+    this.runInWatchScope(() => this.onMount())
     return el
+  }
+  private runInWatchScope<T>(callback: () => T): T {
+    const previous = activeWatchScope
+    const watchers = widgetWatchers.get(this)
+    activeWatchScope = watchers
+      ? {
+          widget: this,
+          watchers,
+        }
+      : undefined
+    try {
+      return callback()
+    } finally {
+      activeWatchScope = previous
+    }
   }
   private unmountElement(): void {
     if (!this.node) return
+    stopWidgetWatchers(this)
     this.onUnmount()
     this.clean()
     for (const [name, listeners] of this.handlers) {
-      for (const listener of listeners) this.node.removeEventListener(name, listener)
+      for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
     }
     this.child?.dispose()
     this.child = undefined

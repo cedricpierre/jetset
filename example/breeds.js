@@ -7,11 +7,10 @@ export default class Breed extends Widget {
   #result = reactive(null)
   #loading = reactive(false)
   #failed = reactive(false)
-  #stopPage
   #request
 
   onMount() {
-    this.#stopPage = watch(
+    watch(
       () => (router.current.value.name === 'breeds' ? this.#currentPage() : undefined),
       (page) => {
         if (page !== undefined && this.#result.value?.current_page !== page) {
@@ -25,7 +24,6 @@ export default class Breed extends Widget {
   }
 
   onUnmount() {
-    this.#stopPage?.()
     this.#request?.abort()
     this.#loading.value = false
   }

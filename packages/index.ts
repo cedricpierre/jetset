@@ -6,7 +6,6 @@ export {
   type Reactive,
   reactive,
   type WatchOptions,
-  watch,
   when,
 } from './core/src/index.js'
 export * from './dom/src/index'

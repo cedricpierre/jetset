@@ -63,4 +63,6 @@ class Greeting extends Widget {
 
 Use `onMount()` and `onUnmount()` for resources belonging to the mounted instance. A remount invokes rendering again. The `.element` getter is undefined until the widget is mounted and becomes undefined after unmounting.
 
+Calls to `watch()` made synchronously while Jetset runs `render()`, `onMount()`, or a handler registered with `.on()` are stopped automatically when the widget unmounts. The returned stop function still lets you stop a watcher earlier. Calls outside those callbacks, including after an `await`, must be stopped explicitly.
+
 A widget instance can only be mounted in one location at a time. Create separate instances when displaying the same data in multiple places.

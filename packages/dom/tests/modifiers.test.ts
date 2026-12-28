@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, Input, reactive, Widget } from '../../index.js'
+import { Box, Input, reactive, Widget, watch } from '../../index.js'
 
 class TestElement extends EventTarget {
   title = ''
@@ -307,4 +307,33 @@ test('updates attributes and removes event handlers from current and future moun
   element.dispatchEvent(new Event('click'))
   expect(clicks).toBe(1)
   widget.unmount()
+})
+
+test('stops watchers created in render and event handlers when the widget unmounts', () => {
+  const value = reactive(0)
+  let renderValue = 0
+  let clickValue = 0
+  class WatchedBox extends Box {
+    override render() {
+      watch(value, (next) => {
+        renderValue = next
+      })
+      return super.render()
+    }
+  }
+  const widget = new WatchedBox().on('click', () => {
+    watch(value, (next) => {
+      clickValue = next
+    })
+  })
+  widget.mountTo(parent)
+  element.dispatchEvent(new Event('click'))
+  value.value = 1
+  expect(renderValue).toBe(1)
+  expect(clickValue).toBe(1)
+
+  widget.unmount()
+  value.value = 2
+  expect(renderValue).toBe(1)
+  expect(clickValue).toBe(1)
 })

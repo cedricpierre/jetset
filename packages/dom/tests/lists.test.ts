@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Application, Box, Router, RouterView, reactive, Text, Widget, when } from '../../index.js'
+import {
+  Application,
+  Box,
+  Router,
+  RouterView,
+  reactive,
+  Text,
+  Widget,
+  watch,
+  when,
+} from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -406,6 +416,50 @@ test('calls lifecycle hooks only for inserted and removed rows and supports remo
   expect(mounts).toBe(3)
   box.unmount()
   expect(unmounts).toBe(3)
+})
+
+test('stops onMount watchers for the unmounted widget and recreates them on remount', () => {
+  const value = reactive(0)
+  const visible = reactive(true)
+  const observed: string[] = []
+  const stop = watch(value, (next) => observed.push(`outside:${next}`))
+
+  class Label extends Text {
+    constructor(private readonly label: string) {
+      super(label)
+    }
+
+    override onMount() {
+      watch(value, (next) => observed.push(`${this.label}:${next}`))
+    }
+  }
+
+  const first = new Label('first').when(visible)
+  const second = new Label('second')
+  first.mountTo(parent)
+  second.mountTo(parent)
+
+  visible.value = false
+  value.value = 1
+  expect(observed).toEqual([
+    'outside:1',
+    'second:1',
+  ])
+
+  visible.value = true
+  second.unmount()
+  value.value = 2
+  expect(observed.slice(2)).toEqual([
+    'outside:2',
+    'first:2',
+  ])
+
+  first.unmount()
+  value.value = 3
+  expect(observed.slice(4)).toEqual([
+    'outside:3',
+  ])
+  stop()
 })
 
 test('removes row and mapping anchors when an initial row fails to mount', () => {
