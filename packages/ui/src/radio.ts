@@ -10,14 +10,14 @@ export class Radio extends Field<HTMLInputElement> {
     if (selected === undefined) return
     this.bind(
       selected,
-      {
-        read: (element) => element.value,
-        write: (element, next) => {
-          const checked = element.value === next
-          if (element.checked !== checked) element.checked = checked
-        },
+      (element, next) => {
+        const checked = element.value === next
+        if (element.checked !== checked) element.checked = checked
       },
-      'change',
+      {
+        event: 'change',
+        read: (element) => element.value,
+      },
     )
   }
 }

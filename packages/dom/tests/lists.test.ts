@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, List, ListItem, reactive, Text, when } from '../../index.js'
+import { Box, reactive, Text, Widget, when } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
@@ -7,9 +7,13 @@ class TestNode {
 
   constructor(public data = '') {}
 
-  get nextSibling(): TestNode | undefined {
+  get childNodes(): readonly TestNode[] {
+    return this.children
+  }
+
+  get nextSibling(): TestNode | null {
     const siblings = this.parent?.children
-    return siblings?.[siblings.indexOf(this) + 1]
+    return siblings?.[siblings.indexOf(this) + 1] ?? null
   }
 
   get textContent(): string {
@@ -55,10 +59,10 @@ afterEach(() => {
 test('reorders existing rows and keeps their reactive text mounted', () => {
   const name = reactive('Ada')
   const text = new Text(name)
-  const first = new ListItem(text)
-  const second = new ListItem('Bob')
-  const rows = reactive<ListItem[]>([])
-  const list = new List(rows.map((row) => row))
+  const first = new Box(text)
+  const second = new Box('Bob')
+  const rows = reactive<Box[]>([])
+  const list = new Box(rows.map((row) => row))
   list.mountTo(parent)
   rows.value.push(first, second)
   expect(parent.textContent).toBe('AdaBob')
@@ -73,7 +77,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   expect(parent.textContent).toBe('BobAnn')
   rows.value = [
     first,
-    new ListItem('Cam'),
+    new Box('Cam'),
   ]
   expect(parent.textContent).toBe('AnnCam')
   expect(first.element).toBe(row)
@@ -94,11 +98,11 @@ test('renders fresh widgets for immutable replacements with the same data id', (
     },
   ])
   const labels: Text[] = []
-  const list = new List(
+  const list = new Box(
     users.map(({ name }) => {
       const label = new Text(name)
       labels.push(label)
-      return new ListItem(label)
+      return new Box(label)
     }),
   )
   list.mountTo(parent)
@@ -146,10 +150,12 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
 })
 
 test('validates static rows before mounting any of them', () => {
-  const row = new ListItem('A')
-  const list = new List([
+  const row = new Box('A')
+  const list = new Box([
     row,
-    row,
+    [
+      row,
+    ],
   ])
   expect(() => list.mountTo(parent)).toThrow(/duplicate widget/i)
   expect(row.element).toBeUndefined()
@@ -316,6 +322,35 @@ test('calls lifecycle hooks only for inserted and removed rows and supports remo
   expect(unmounts).toBe(3)
 })
 
+test('removes row and mapping anchors when an initial row fails to mount', () => {
+  class BrokenRow extends Widget {
+    override render(): never {
+      throw new Error('row failed')
+    }
+  }
+
+  const first = new Text('A')
+  const second = new BrokenRow()
+  const rows = reactive<Widget[]>([
+    first,
+    second,
+  ])
+  const box = new Box(rows.map((row) => row))
+
+  expect(() => box.mountTo(parent)).toThrow('row failed')
+  expect(box.element?.childNodes.length).toBe(0)
+  expect(first.element).toBeUndefined()
+  rows.value.pop()
+  expect(first.element).toBeUndefined()
+
+  box.unmount()
+  expect(parent.childNodes.length).toBe(0)
+  box.mountTo(parent)
+  expect(parent.textContent).toBe('A')
+  box.unmount()
+  expect(parent.childNodes.length).toBe(0)
+})
+
 test('when switches conditional content and disposes its bindings', () => {
   const visible = reactive(false)
   const name = reactive('Ada')
@@ -381,9 +416,9 @@ test('keeps a conditional mapping mounted while its condition remains true', () 
   let created = 0
   const rows = values.map((value) => {
     created++
-    return new ListItem(value)
+    return new Text(value)
   })
-  const list = new List(when(() => values.value.length > 0, rows))
+  const list = new Box(when(() => values.value.length > 0, rows))
   list.mountTo(parent)
   values.value.push('B')
   expect(created).toBe(2)

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Box, reactive, Widget } from '../../index.js'
 
-class TestElement {
+class TestElement extends EventTarget {
+  title = ''
+  id = ''
+  readonly attributes = new Map<string, string>()
   readonly classes = new Set<string>()
   readonly customProperties = new Map<string, string>()
   readonly classList = {
@@ -18,7 +21,17 @@ class TestElement {
     removeProperty: (name: string) => this.customProperties.delete(name),
   }
 
-  constructor(readonly localName: string) {}
+  constructor(readonly localName: string) {
+    super()
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value)
+  }
+
+  removeAttribute(name: string): void {
+    this.attributes.delete(name)
+  }
 
   insertBefore(): void {}
   remove(): void {}
@@ -32,6 +45,7 @@ beforeEach(() => {
   Object.defineProperty(globalThis, 'document', {
     configurable: true,
     value: {
+      createComment: () => new TestElement('#comment'),
       createElement: (tag: string) => {
         element = new TestElement(tag)
         return element
@@ -130,5 +144,136 @@ test('applies explicit CSS units, unitless values and reactive removal', () => {
   scale.value = undefined
   expect(element.style.borderWidth).toBe('')
   expect(element.customProperties.has('--scale')).toBe(false)
+  widget.unmount()
+})
+
+test('binds a forwarded root in both directions and cleans up on conditional unmount', () => {
+  const title = reactive('Initial')
+  const visible = reactive(false)
+  const root = new Box()
+  class BoundWidget extends Widget {
+    constructor() {
+      super([], 'div')
+      this.bind(
+        title,
+        (el, next) => {
+          el.title = next
+        },
+        {
+          event: 'input',
+          read: (el) => el.title,
+        },
+      )
+    }
+
+    override render() {
+      return root
+    }
+  }
+
+  const widget = new BoundWidget().when(visible)
+  widget.mountTo(parent)
+  expect(widget.element).toBeUndefined()
+  visible.value = true
+  const first = element
+  const rootElement = root.element
+  if (!rootElement) throw new Error('Expected mounted root')
+  expect(widget.element).toBe(rootElement)
+  expect(first.title).toBe('Initial')
+
+  title.value = 'From state'
+  expect(first.title).toBe('From state')
+  first.title = 'From DOM'
+  first.dispatchEvent(new Event('change'))
+  expect(title.value).toBe('From state')
+  first.dispatchEvent(new Event('input'))
+  expect(title.value).toBe('From DOM')
+
+  visible.value = false
+  expect(widget.element).toBeUndefined()
+  expect(root.element).toBeUndefined()
+  title.value = 'While hidden'
+  expect(first.title).toBe('From DOM')
+
+  visible.value = true
+  expect(element).not.toBe(first)
+  expect(element.title).toBe('While hidden')
+  element.title = 'New DOM'
+  first.dispatchEvent(new Event('input'))
+  expect(title.value).toBe('While hidden')
+  element.dispatchEvent(new Event('input'))
+  expect(title.value).toBe('New DOM')
+
+  widget.unmount()
+  visible.value = false
+  visible.value = true
+  expect(widget.element).toBeUndefined()
+})
+
+test('uses static and getter bindings to write without reading events back', () => {
+  const id = reactive('first')
+  let reads = 0
+  class DisplayWidget extends Widget {
+    constructor() {
+      super()
+      this.bind('Static', (el, next) => {
+        el.title = next
+      })
+      this.bind(
+        () => id.value,
+        (el, next) => {
+          el.id = next
+        },
+        {
+          event: 'change',
+          read: (el) => {
+            reads++
+            return el.id
+          },
+        },
+      )
+    }
+  }
+
+  const widget = new DisplayWidget()
+  widget.mountTo(parent)
+  expect(element.title).toBe('Static')
+  expect(element.id).toBe('first')
+  element.id = 'external'
+  element.dispatchEvent(new Event('change'))
+  expect(reads).toBe(0)
+  expect(id.value).toBe('first')
+  id.value = 'second'
+  expect(element.id).toBe('second')
+  widget.unmount()
+  id.value = 'third'
+  expect(element.id).toBe('second')
+})
+
+test('updates attributes and removes event handlers from current and future mounts', () => {
+  const state = reactive<string | number | boolean | null | undefined>(true)
+  let clicks = 0
+  const click = () => clicks++
+  const widget = new Box().attr('hidden', state).data('count', 0).on('click', click)
+  widget.mountTo(parent)
+  expect(element.attributes.get('hidden')).toBe('')
+  expect(element.attributes.get('data-count')).toBe('0')
+  state.value = false
+  expect(element.attributes.has('hidden')).toBe(false)
+  state.value = 'until-found'
+  expect(element.attributes.get('hidden')).toBe('until-found')
+  state.value = null
+  expect(element.attributes.has('hidden')).toBe(false)
+
+  element.dispatchEvent(new Event('click'))
+  widget.off('click', click)
+  element.dispatchEvent(new Event('click'))
+  widget.unmount()
+  state.value = true
+  expect(element.attributes.has('hidden')).toBe(false)
+  widget.mountTo(parent)
+  expect(element.attributes.get('hidden')).toBe('')
+  element.dispatchEvent(new Event('click'))
+  expect(clicks).toBe(1)
   widget.unmount()
 })

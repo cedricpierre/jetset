@@ -197,6 +197,8 @@ class Canvas extends Widget<HTMLCanvasElement> {
 
 When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. `.tag()` remains available before mounting, with the same type constraint. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
 
+For two-way bindings, pass `{ event, read }` as the third argument. On that event, `read(element)` updates the source if it is a reactive ref.
+
 ## Tables
 
 Compose a `Table` from native table sections. A section accepts one `TableRow` or an array of rows, including a reactive value or function. Each row accepts `TableCell` and `TableHeaderCell` widgets. Cells can contain text or widgets.

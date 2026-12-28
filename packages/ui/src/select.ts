@@ -52,20 +52,29 @@ export class Select extends Field<HTMLSelectElement> {
     if (config?.multiple) {
       this.bind(
         value as Value<readonly string[]>,
-        {
-          read: (element) => Array.from(element.selectedOptions, (option) => option.value),
-          write: (element, next) => {
-            const selected = new Set(next)
-            for (const option of element.options) {
-              const shouldSelect = selected.has(option.value)
-              if (option.selected !== shouldSelect) option.selected = shouldSelect
-            }
-          },
+        (element, next) => {
+          const selected = new Set(next)
+          for (const option of element.options) {
+            const shouldSelect = selected.has(option.value)
+            if (option.selected !== shouldSelect) option.selected = shouldSelect
+          }
         },
-        'change',
+        {
+          event: 'change',
+          read: (element) => Array.from(element.selectedOptions, (option) => option.value),
+        },
       )
     } else {
-      this.bind(value as Value<string>, 'value', 'change')
+      this.bind(
+        value as Value<string>,
+        (element, next) => {
+          element.value = next
+        },
+        {
+          event: 'change',
+          read: (element) => element.value,
+        },
+      )
     }
   }
 }

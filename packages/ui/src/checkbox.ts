@@ -5,7 +5,17 @@ export class Checkbox extends Field<HTMLInputElement> {
   constructor(checked?: Value<boolean>) {
     super([], 'input')
     this.attr('type', 'checkbox')
-    if (checked !== undefined) this.bind(checked, 'checked', 'change')
+    if (checked === undefined) return
+    this.bind(
+      checked,
+      (element, next) => {
+        element.checked = next
+      },
+      {
+        event: 'change',
+        read: (element) => element.checked,
+      },
+    )
   }
 
   value(value: Value<string>): this {

@@ -1,16 +1,16 @@
 import type { Properties } from 'csstype'
-import { isMapped } from '../../core/src/mapping.js'
 import {
+  isMapped,
   isReactive,
   type Mapped,
   type Reactive,
   type Value,
   watch,
   watchValue,
-} from '../../core/src/reactivity.js'
+} from '../../core/src/index.js'
 import { mountMapped } from './mapping.js'
 
-export type { Value } from '../../core/src/reactivity.js'
+export type { Value } from '../../core/src/index.js'
 
 type ClassCondition = Value<boolean | null | undefined>
 type ClassInput =
@@ -308,57 +308,25 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   onMount(): void {}
   onUnmount(): void {}
 
-  /** Apply a native property binding for the lifetime of the mounted element. */
-  protected bind<T>(value: Value<T>, apply: (element: E, value: T) => void): this
-  protected bind<K extends keyof E & string>(
-    value: Value<E[K]>,
-    property: K,
-    event: string,
-    options?: {
-      skipEqual?: boolean
-    },
-  ): this
+  /** Write to the mounted element and optionally update a reactive value on a DOM event. */
   protected bind<T>(
     value: Value<T>,
-    binding: {
-      read: (element: E) => T
-      write: (element: E, value: T) => void
-    },
-    event: string,
-  ): this
-  protected bind<T, K extends keyof E & string>(
-    value: Value<T>,
-    binding:
-      | K
-      | ((element: E, value: T) => void)
-      | {
-          read: (element: E) => T
-          write: (element: E, value: T) => void
-        },
-    event?: string,
-    options?: {
-      skipEqual?: boolean
+    write: (element: E, value: T) => void,
+    update?: {
+      event: string
+      read: (element: E) => NoInfer<T>
     },
   ): this {
     this.bindings.push(() => {
-      // Bindings start after mountElement assigns the native node.
       const element = this.node
       if (!element) throw new Error('Cannot bind a property before mounting a widget')
-      if (typeof binding === 'function') return watchValue(value, (next) => binding(element, next))
-      if (typeof binding === 'object')
-        return watchValue(value, (next) => binding.write(element, next))
-      return watchValue(value, (next) => {
-        if (!options?.skipEqual || element[binding] !== next) element[binding] = next as E[K]
-      })
+      return watchValue(value, (next) => write(element, next))
     })
 
-    if (event !== undefined && typeof binding !== 'function' && isReactive(value)) {
-      this.on(event, () => {
+    if (update && isReactive(value)) {
+      this.on(update.event, () => {
         const element = this.node
-        if (element) {
-          value.value =
-            typeof binding === 'string' ? (element[binding] as T) : binding.read(element)
-        }
+        if (element) value.value = update.read(element)
       })
     }
     return this

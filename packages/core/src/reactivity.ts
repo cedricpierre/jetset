@@ -420,6 +420,3 @@ export function batch<T>(fn: () => T): T {
     flush()
   }
 }
-
-export type { Mapped, MappedEntry } from './mapping.js'
-export { when } from './when.js'

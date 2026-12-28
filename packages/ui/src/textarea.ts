@@ -4,10 +4,17 @@ import { Field } from './field.js'
 export class Textarea extends Field<HTMLTextAreaElement> {
   constructor(value?: Value<string>) {
     super([], 'textarea')
-    if (value !== undefined)
-      this.bind(value, 'value', 'input', {
-        skipEqual: true,
-      })
+    if (value === undefined) return
+    this.bind(
+      value,
+      (element, next) => {
+        if (element.value !== next) element.value = next
+      },
+      {
+        event: 'input',
+        read: (element) => element.value,
+      },
+    )
   }
 
   rows(value: Value<number>): this {

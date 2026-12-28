@@ -9,7 +9,7 @@ export {
   type WatchOptions,
   watch,
   when,
-} from './core/src/reactivity'
+} from './core/src/index.js'
 export * from './dom/src/index'
 export * from './router/src/index'
 export * from './store/src/index'
