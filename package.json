@@ -22,6 +22,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build",
+    "test:coverage": "bun test --coverage",
     "test:reactivity": "bun test packages/core/tests"
   },
   "devDependencies": {

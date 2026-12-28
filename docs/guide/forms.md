@@ -25,14 +25,14 @@ new Application(form).mount('#app')
 
 Only writable reactive references receive changes from the browser. Static values and computed expressions can set control values without receiving changes back.
 
-| Widget | Bound value | Native event |
-| ------ | ----------- | ------------ |
-| `Input(name, value)` | String | `input` |
-| `Textarea(value)` | String | `input` |
-| `Checkbox(checked)` | Boolean | `change` |
-| `Radio(name, value, selected)` | Selected string or `undefined` | `change` |
-| `Select(name, options, value)` | Selected string | `change` |
-| `Select(name, options, value, { multiple: true })` | Array of selected strings | `change` |
+| Widget                                             | Bound value                    | Native event |
+| -------------------------------------------------- | ------------------------------ | ------------ |
+| `Input(name, value)`                               | String                         | `input`      |
+| `Textarea(value)`                                  | String                         | `input`      |
+| `Checkbox(checked)`                                | Boolean                        | `change`     |
+| `Radio(name, value, selected)`                     | Selected string or `undefined` | `change`     |
+| `Select(name, options, value)`                     | Selected string                | `change`     |
+| `Select(name, options, value, { multiple: true })` | Array of selected strings      | `change`     |
 
 Give radios in a group the same `name` and pass the same selection reference to each. Pass select options as `{ value, label, disabled? }` objects. For input suggestions, pair `new Datalist(id, suggestions)` with `new Input(name).list(id)` using the same ID.
 

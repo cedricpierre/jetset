@@ -354,11 +354,13 @@ export function isReactive(value: unknown): value is Reactive<unknown> {
   return typeof value === 'object' && value !== null && roots.has(value)
 }
 /** Recursively collect nested plain-object and array dependencies. */
-function traverse(value: unknown, seen = new WeakSet<object>(), depth = Infinity): void {
-  if (value === null || typeof value !== 'object' || seen.has(value) || depth <= 0) return
+function traverse(value: unknown, seen = new WeakMap<object, number>(), depth = Infinity): void {
+  if (value === null || typeof value !== 'object' || depth <= 0) return
   // Only proxies owned by Jetset expose trackable nested properties.
   if (!raw.has(value)) return
-  seen.add(value)
+  // Shared objects may first be reached through a longer path with less depth remaining.
+  if ((seen.get(value) ?? 0) >= depth) return
+  seen.set(value, depth)
   for (const key of Reflect.ownKeys(value)) {
     traverse(Reflect.get(value, key), seen, depth - 1)
   }
@@ -393,7 +395,7 @@ export function watch<T>(
   let previous!: T
   return observe(() => {
     const value = read()
-    if (depth > 0) traverse(value, new WeakSet(), depth)
+    if (depth > 0) traverse(value, new WeakMap(), depth)
     if (initialized) {
       if (depth > 0 || !Object.is(value, previous)) {
         const old = previous
