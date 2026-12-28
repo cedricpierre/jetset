@@ -126,7 +126,7 @@ test('restores outer dependency tracking after a nested watcher', () => {
 
 test('immediate watchers report the initial and previous value', () => {
   const state = reactive('first')
-  const seen: string[][] = []
+  const seen: (string | undefined)[][] = []
   const stop = watch(
     state,
     (value, previous) =>
