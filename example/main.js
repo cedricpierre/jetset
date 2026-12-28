@@ -1,7 +1,12 @@
-import { Application, Box, RouterView } from '../dist/index.js'
+import { Application, Box, RouterView, watch } from '../dist/index.js'
 
 import Menu from './menu.js'
 import router from './router.js'
+
+watch(router.current, (current) => {
+  document.title = `Jetset - ${current.meta.title}`
+  document.description = `${current.meta.description}`
+})
 
 new Application([
   new Menu(),

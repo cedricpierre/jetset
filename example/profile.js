@@ -23,6 +23,7 @@ function field(id, label, control) {
 
 class Profile extends Widget {
   #status = reactive('')
+  #fullname = reactive(() => store.state.value.profile.name || 'Anonymous')
 
   #loadProfile() {
     store.update((state) => {
@@ -48,7 +49,7 @@ class Profile extends Widget {
     const { email, newsletter, profile } = store.state
 
     const form = new Form([
-      new Box('Your profile').tag('h2').class(styles.text.heading),
+      new Box(() => `Your profile: ${this.#fullname.value}`).tag('h2').class(styles.text.heading),
       field('name', 'Full name', new Input('name', profile.name).autocomplete('name').required()),
       field(
         'email',
