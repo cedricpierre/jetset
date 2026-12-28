@@ -312,13 +312,13 @@ const router = new Router([
 ])
 
 const view = new Column([
-  new Link('Open project', router).to('project', {
+  new Link('Open project').to('project', {
     params: {
       id: 42,
     },
   }),
-  new Link('Back', router).back(),
-  new Link('Forward', router).forward(),
+  new Link('Back').back(),
+  new Link('Forward').forward(),
   new Text(() => {
     const route = router.current.value
     if (route.name === 'project') return `Project ${route.params.id}`
@@ -330,7 +330,7 @@ const view = new Column([
 
 The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. For direct links and reloads, configure the host to serve the app HTML at client-side routes.
 
-Pass the router to `Link` to use `.to(name, { params, search, hash, replace })`, `.back()` or `.forward()`. Named links have a real `href`, so copy-link and open-in-new-tab still work. History controls are keyboard-operable buttons for accessibility. Ordinary links such as `new Link('Website').href('https://example.com')` keep native navigation.
+Create the router before mounting widgets. `Link` uses the browser's active router for `.to(name, { params, search, hash, replace })`, `.back()` and `.forward()`. Named links have a real `href`, so copy-link and open-in-new-tab still work. History controls are keyboard-operable buttons for accessibility. Ordinary links such as `new Link('Website').href('https://example.com')` keep native navigation.
 
 ## Library modules
 
@@ -346,7 +346,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 ## Try it locally
 
-Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the local server. Run these commands from the repository root:
+Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the local static server. Run these commands from the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -354,7 +354,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [JavaScript form example](http://127.0.0.1:8000/example/) in your browser. It imports `dist/index.js` directly and uses Tailwind CSS from a CDN. Edit the form to see primitive values, a nested object, and an array update in the live JSON preview.
+Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Cat breeds** to browse the Cat Facts API. Jetset handles navigation between `/example` and `/example/breeds` in the browser. Direct visits or reloads at `/example/breeds` require the host to serve `example/index.html` for that path.
 
 ## Development commands
 

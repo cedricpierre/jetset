@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, reactive, Text, Widget, when } from '../../index.js'
+import { Application, Box, Router, RouterView, reactive, Text, Widget, when } from '../../index.js'
 
 class TestNode {
   private parent: TestNode | undefined
   private children: TestNode[] = []
 
   constructor(public data = '') {}
+
+  get parentNode(): TestNode | null {
+    return this.parent ?? null
+  }
+
+  get ownerDocument(): Document {
+    return document
+  }
 
   get childNodes(): readonly TestNode[] {
     return this.children
@@ -54,6 +62,84 @@ beforeEach(() => {
 afterEach(() => {
   if (descriptor) Object.defineProperty(globalThis, 'document', descriptor)
   else Reflect.deleteProperty(globalThis, 'document')
+})
+
+test('switches nested route views without remounting their parent layout', () => {
+  const browser = Object.assign(new EventTarget(), {
+    location: {
+      href: 'https://example.test/projects',
+    } as Location,
+    history: {
+      pushState(_state: unknown, _unused: string, href: string) {
+        browser.location.href = href
+      },
+    } as History,
+  })
+  Object.defineProperty(document, 'defaultView', {
+    value: browser,
+  })
+  const project = new Text((): string => `Project ${router.current.value.params.id}`)
+  const layout = new Box([
+    new Text('Layout: '),
+    new RouterView(),
+  ])
+  class Settings extends Widget {
+    override render() {
+      return 'Settings'
+    }
+  }
+  const router = new Router(
+    [
+      {
+        path: '/projects',
+        name: 'projects',
+        component: layout,
+        children: [
+          {
+            path: ':id',
+            name: 'project',
+            component: project,
+          },
+          {
+            path: 'settings',
+            children: [
+              {
+                path: '',
+                component: Settings,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    browser,
+  )
+  const app = new Application(new RouterView())
+  try {
+    app.mountTo(parent)
+    const layoutElement = layout.element
+    expect(parent.textContent).toBe('Layout: ')
+
+    router.navigate('/projects/atlas')
+    const projectElement = project.element
+    if (!layoutElement || !projectElement) throw new Error('Expected mounted layout and project')
+    expect(parent.textContent).toBe('Layout: Project atlas')
+    router.navigate('/projects/beacon')
+    expect(parent.textContent).toBe('Layout: Project beacon')
+    expect(project.element).toBe(projectElement)
+
+    router.navigate('/projects/settings')
+    expect(parent.textContent).toBe('Layout: Settings')
+    expect(project.element).toBeUndefined()
+    expect(layout.element).toBe(layoutElement)
+
+    router.navigate('/missing')
+    expect(parent.textContent).toBe('')
+    expect(layout.element).toBeUndefined()
+  } finally {
+    app.unmount()
+    router.dispose()
+  }
 })
 
 test('reorders existing rows and keeps their reactive text mounted', () => {

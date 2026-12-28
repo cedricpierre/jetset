@@ -1,5 +1,6 @@
 import { reactive } from '../../core/src/index.js'
 import { type Content, type Value, Widget } from '../../dom/src/index.js'
+import { getRouterForBrowser } from '../../router/src/browser-router.js'
 import type { NamedDestination, Router } from '../../router/src/index.js'
 
 type RouteOptions = Omit<NamedDestination, 'name'> & {
@@ -12,7 +13,7 @@ type LinkAction =
     }
   | {
       kind: 'route'
-      href: string
+      destination: NamedDestination | string
       replace: boolean
     }
   | {
@@ -32,11 +33,9 @@ export class Link extends Widget<HTMLAnchorElement> {
     private readonly router?: Router,
   ) {
     super(content, 'a')
-    if (!router) return
-
     this.attr('href', () => {
       const action = this.action.value
-      if (action?.kind === 'route') return action.href
+      if (action?.kind === 'route') return this.routeHref(action.destination)
       if (action?.kind !== 'href') return undefined
       const value = action.value
       if (typeof value === 'string') return value
@@ -51,14 +50,14 @@ export class Link extends Widget<HTMLAnchorElement> {
         return
       if (action.kind === 'history') {
         event.preventDefault()
-        router[action.direction]()
-      } else if (action.kind === 'route' && anchor.href === action.href) {
+        this.requireRouter()[action.direction]()
+      } else if (action.kind === 'route' && anchor.href === this.routeHref(action.destination)) {
         const target =
           anchor.target ||
           anchor.ownerDocument.querySelector('base[target]')?.getAttribute('target')
         if ((target && target.toLowerCase() !== '_self') || anchor.hasAttribute('download')) return
         event.preventDefault()
-        router.navigate(action.href, {
+        this.requireRouter().navigate(action.destination, {
           replace: action.replace,
         })
       }
@@ -73,7 +72,6 @@ export class Link extends Widget<HTMLAnchorElement> {
   }
 
   href(value: Value<string>): this {
-    if (!this.router) return this.attr('href', value)
     this.action.value = {
       kind: 'href',
       value,
@@ -83,20 +81,19 @@ export class Link extends Widget<HTMLAnchorElement> {
 
   /** Link to a named route while preserving native anchor behavior for modified clicks. */
   to(name: string, { replace = false, ...destination }: RouteOptions = {}): this {
-    const href = this.requireRouter().href({
+    const target = {
       ...destination,
       name,
-    })
+    }
     this.action.value = {
       kind: 'route',
-      href,
+      destination: this.router ? this.router.href(target) : target,
       replace,
     }
     return this
   }
 
   back(): this {
-    this.requireRouter()
     this.action.value = {
       kind: 'history',
       direction: 'back',
@@ -105,7 +102,6 @@ export class Link extends Widget<HTMLAnchorElement> {
   }
 
   forward(): this {
-    this.requireRouter()
     this.action.value = {
       kind: 'history',
       direction: 'forward',
@@ -121,7 +117,10 @@ export class Link extends Widget<HTMLAnchorElement> {
   }
 
   private requireRouter(): Router {
-    if (!this.router) throw new Error('Pass a Router to Link to use to(), back(), or forward()')
-    return this.router
+    return this.router ?? getRouterForBrowser(this.element?.ownerDocument.defaultView ?? undefined)
+  }
+
+  private routeHref(destination: NamedDestination | string): string {
+    return typeof destination === 'string' ? destination : this.requireRouter().href(destination)
   }
 }

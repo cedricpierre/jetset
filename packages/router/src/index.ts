@@ -1,9 +1,14 @@
 import { type Reactive, reactive } from '../../core/src/index.js'
+import type { Widget } from '../../dom/src/index.js'
+import { registerRouter, unregisterRouter } from './browser-router.js'
+
+export { RouterView } from './router-view.js'
 
 export interface Route {
   /** Absolute at the top level, relative under a parent. An empty child path is an index route. */
   readonly path: string
   readonly name?: string
+  readonly component?: Widget | (new () => Widget)
   readonly children?: readonly Route[]
 }
 
@@ -181,6 +186,7 @@ export class Router {
     this.location = reactive(matchLocation(this.routes, url))
     browser.addEventListener('popstate', this.sync)
     browser.addEventListener('hashchange', this.sync)
+    registerRouter(browser, this)
   }
 
   get current(): Readonly<Reactive<RouteLocation>> {
@@ -226,6 +232,7 @@ export class Router {
   dispose(): void {
     this.browser.removeEventListener('popstate', this.sync)
     this.browser.removeEventListener('hashchange', this.sync)
+    unregisterRouter(this.browser, this)
   }
 
   private readonly sync = (): void => {
