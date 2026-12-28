@@ -225,15 +225,17 @@ test('mapped rows preserve frozen fields and unwrap direct reactive assignments'
   const rows = reactive([
     item,
   ])
-  const stop = rows.map((row) => row).subscribe((entries) => {
-    const row = entries[0]?.content
-    if (!row) throw new Error('Expected mapped row')
-    expect(row.fixed).toBe('constant')
-    expect(Reflect.get(row, 'missing')).toBeUndefined()
-    row.count = 1
-    expect(rows.value[0]?.count).toBe(1)
-    row.count = reactive(2)
-  })
+  const stop = rows
+    .map((row) => row)
+    .subscribe((entries) => {
+      const row = entries[0]?.content
+      if (!row) throw new Error('Expected mapped row')
+      expect(row.fixed).toBe('constant')
+      expect(Reflect.get(row, 'missing')).toBeUndefined()
+      row.count = 1
+      expect(rows.value[0]?.count).toBe(1)
+      row.count = reactive(2)
+    })
   try {
     expect(rows.value[0]?.count).toBe(2)
   } finally {
