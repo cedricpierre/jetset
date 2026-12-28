@@ -4,11 +4,17 @@ import { registerRouter, unregisterRouter } from './browser-router.js'
 
 export { RouterView } from './router-view.js'
 
+/** Arbitrary application-defined metadata associated with a route. */
+export interface RouteMeta {
+  readonly [key: string]: unknown
+}
+
 export interface Route {
   /** Absolute at the top level, relative under a parent. An empty child path is an index route. */
   readonly path: string
   readonly name?: string
   readonly component?: Widget | (new () => Widget)
+  readonly meta?: RouteMeta
   readonly children?: readonly Route[]
 }
 
@@ -19,6 +25,8 @@ export interface RouteLocation {
   readonly hash: string
   readonly name: string | undefined
   readonly params: Readonly<Record<string, string>>
+  /** Shallow merged metadata from the outermost parent to the matched route. */
+  readonly meta: RouteMeta
   /** From the outermost parent to the matched route. Empty if no route matches. */
   readonly matched: readonly Route[]
 }
@@ -136,6 +144,7 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocatio
       ...location,
       name: undefined,
       params: {},
+      meta: {},
       matched: [],
     }
   }
@@ -161,6 +170,9 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocatio
         ...location,
         name: route.name,
         params: Object.fromEntries(params),
+        meta: Object.fromEntries(
+          route.matched.flatMap((match) => Object.entries(match.meta ?? {})),
+        ),
         matched: route.matched,
       }
   }
@@ -168,6 +180,7 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocatio
     ...location,
     name: undefined,
     params: {},
+    meta: {},
     matched: [],
   }
 }
