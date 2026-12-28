@@ -26,8 +26,8 @@ type ArrayMapping<T extends readonly unknown[]> = {
 type ReactiveProperties<T> = T extends readonly unknown[] ? ArrayMapping<T> : RecordBindings<T>
 type DerivedReactive<T> = Readonly<Reactive<T>> &
   (T extends readonly unknown[] ? ArrayMapping<T> : unknown)
-const roots = new WeakSet<object>()
-const derivedRoots = new WeakSet<object>()
+const reactiveRefs = new WeakSet<object>()
+const readonlyRefs = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
 const dependencies = new WeakMap<object, Map<PropertyKey, Dependency>>()
@@ -216,7 +216,7 @@ function isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
 
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
-  if (raw.has(value) || roots.has(value)) return value
+  if (raw.has(value) || reactiveRefs.has(value)) return value
   // Non-plain objects (including collections and class instances) retain native identity.
   if (!Array.isArray(value) && !isPlainRecord(value)) return value
   const existing = proxies.get(value)
@@ -292,7 +292,13 @@ function proxify<T>(value: T): T {
 const rows = new WeakMap<object, object>()
 
 function rowView(item: unknown): unknown {
-  if (!item || typeof item !== 'object' || !raw.has(item) || roots.has(item) || Array.isArray(item))
+  if (
+    !item ||
+    typeof item !== 'object' ||
+    !raw.has(item) ||
+    reactiveRefs.has(item) ||
+    Array.isArray(item)
+  )
     return item
   const cached = rows.get(item)
   if (cached) return cached
@@ -392,8 +398,8 @@ function createDerived<T>(getter: () => T): DerivedReactive<T> {
     subscription,
     deps: effect.deps,
   })
-  roots.add(result)
-  derivedRoots.add(result)
+  reactiveRefs.add(result)
+  readonlyRefs.add(result)
   return result as unknown as DerivedReactive<T>
 }
 
@@ -419,7 +425,7 @@ export function createWritable<T>(value: T): Reactive<T> & ReactiveProperties<T>
   } else if (isPlainRecord(value)) {
     result = withFieldBindings(source)
   }
-  roots.add(result)
+  reactiveRefs.add(result)
   return result as Reactive<T> & ReactiveProperties<T>
 }
 
@@ -450,16 +456,16 @@ function createFieldBinding(source: Reactive<Record<PropertyKey, unknown>>, key:
       source.value[key] = value
     },
   })
-  roots.add(ref)
+  reactiveRefs.add(ref)
   return ref
 }
 export function isReactive(value: unknown): value is Readonly<Reactive<unknown>> {
-  return typeof value === 'object' && value !== null && roots.has(value)
+  return typeof value === 'object' && value !== null && reactiveRefs.has(value)
 }
 
 /** Distinguish writable references from read-only derived references. */
 export function isWritableReactive(value: unknown): value is Reactive<unknown> {
-  return isReactive(value) && !derivedRoots.has(value)
+  return isReactive(value) && !readonlyRefs.has(value)
 }
 /** Recursively collect nested plain-object and array dependencies. */
 function traverse(value: unknown, seen = new WeakMap<object, number>(), depth = Infinity): void {
