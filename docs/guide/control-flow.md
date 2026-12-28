@@ -58,6 +58,63 @@ const filtered = users.value.filter((u) => u.name.startsWith('A'))
 
 For a live filtered view, use a reactive content expression, for example `() => users.value.filter((u) => u.name.startsWith('A')).map((u) => new Text(u.name))`. Such expressions rebuild their content when their dependencies change. The reactive root's `.map()` is the identity-preserving projection.
 
+## Reactive filtering and search
+
+To filter a list without recreating the widgets for records that remain matched, use a second reactive array and derive its value with `watch()`. This uses native JavaScript `filter()` on the source's `.value` and Jetset's reactive `.map()` on the result.
+
+```ts
+import { Column, Input, reactive, Text, watch } from '@jetset/jetset'
+
+interface User {
+  name: string
+}
+
+const users = reactive<User[]>([
+  { name: 'Ada' },
+  { name: 'Bob' },
+  { name: 'Cam' },
+])
+
+const search = reactive('')
+const filtered = reactive<User[]>([])
+
+const stop = watch(() => {
+  const query = search.value.trim().toLowerCase()
+  filtered.value = users.value.filter((user) =>
+    user.name.toLowerCase().includes(query),
+  )
+})
+
+const view = new Column([
+  new Input('search', search, 'search').attr('aria-label', 'Search users'),
+  filtered.map((user) => new Text(user.name)),
+])
+```
+
+The input binds to `search` in both directions. The watcher runs immediately and automatically tracks the search, the source array's structure and the names read by the filter. Adding, removing or renaming users therefore updates the results even if the search text has not changed.
+
+The filtered array contains the same object references as the source array. As the results change, Jetset keeps the widgets for records that remain matched, creates widgets for newly matched records and unmounts records that no longer match. If a removed record matches again later, it gets new content. No explicit keys are needed.
+
+Calling `reactive(users.value.filter(...))` alone creates a snapshot of the matching records; it does not re-run the filter when its dependencies change.
+
+If only changes to the query should trigger filtering, `watch(search, callback, { immediate: true })` is also supported:
+
+```ts
+const stopSearch = watch(
+  search,
+  (query) => {
+    filtered.value = users.value.filter((user) =>
+      user.name.toLowerCase().includes(query.toLowerCase()),
+    )
+  },
+  { immediate: true },
+)
+```
+
+This is an alternative to the single-function watcher, not a second watcher to install alongside it. The source-and-callback form tracks only `search`, so changing the users independently will not recalculate this filtered collection.
+
+Call the returned disposer (`stop()` or `stopSearch()`) when the derived collection is no longer needed, for example when its owning widget unmounts. No separate computed primitive or manually declared dependency list is needed when using the single-function watcher.
+
 ## Conditional content
 
 ```ts

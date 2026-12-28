@@ -111,6 +111,27 @@ The optional second callback argument is a read-only reactive index. Bind it dir
 
 Use native methods such as `users.value.filter()` and `users.value.map()` for ordinary data operations. For derived content, a function such as `() => users.value.filter(...).map(...)` is also supported, but rebuilds the resulting widgets when the expression changes.
 
+For a searchable list that preserves the widgets of matching records, derive a reactive array with `watch()`:
+
+```ts
+const search = reactive('')
+const filtered = reactive<typeof users.value>([])
+
+const stop = watch(() => {
+  const query = search.value.toLowerCase()
+  filtered.value = users.value.filter((user) =>
+    user.name.toLowerCase().includes(query),
+  )
+})
+
+new Column([
+  new Input('search', search, 'search').attr('aria-label', 'Search users'),
+  filtered.map((user) => new Text(user.name)),
+])
+```
+
+The watcher tracks both the search and the source collection. The mapped result retains widgets for records that remain matched; removed results are unmounted. Call `stop()` when the derived collection is no longer needed. See [reactive filtering and search](docs/guide/control-flow.md#reactive-filtering-and-search) for details.
+
 `when()` creates conditional content from a boolean, a reactive boolean or a predicate. A factory is evaluated only when its branch is selected. The optional third argument supplies fallback content.
 
 ```ts
