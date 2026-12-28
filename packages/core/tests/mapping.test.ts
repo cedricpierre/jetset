@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type MappedEntry, reactive, watch } from '../src/index.js'
+import { type MappedEntry, reactive, watch } from '../src/reactivity.js'
 
 test('projects only new items, preserves identity on reorder and releases removed entries', () => {
   const users = reactive([

@@ -4,6 +4,8 @@ import { createMapping, type Mapped } from './mapping.js'
 export interface Reactive<T> {
   value: T
 }
+export type Value<T> = T | Reactive<T> | (() => T)
+
 // Mapped plain records expose bindable fields; other values retain their native shape.
 type Row<T> = T extends readonly unknown[]
   ? T
@@ -400,6 +402,14 @@ export function watch<T>(
     }
   })
 }
+/** Apply a static value once or track a reactive ref or getter until disposed. */
+export function watchValue<T>(value: Value<T>, apply: (next: T) => void): (() => void) | undefined {
+  if (isReactive(value)) return watch(() => apply(value.value as T))
+  if (typeof value === 'function') return watch(() => apply((value as () => T)()))
+  apply(value as T)
+  return undefined
+}
+
 /** Deduplicate dependents while performing multiple related mutations. */
 export function batch<T>(fn: () => T): T {
   batchDepth++

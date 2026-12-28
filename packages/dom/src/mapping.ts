@@ -1,4 +1,4 @@
-import type { Mapped, MappedEntry } from '../../core/src/index.js'
+import type { Mapped, MappedEntry } from '../../core/src/reactivity.js'
 import type { Content, Mounted } from './widget.js'
 
 function range(start: Node, end: Node): Node[] {

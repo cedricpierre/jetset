@@ -1,4 +1,4 @@
-import { batch, type Reactive, reactive, watch } from './index.js'
+import { batch, type Reactive, reactive, watch } from './reactivity.js'
 
 /** One occurrence of an item, with a stable result while it remains present. */
 export interface MappedEntry<R> {

@@ -1,4 +1,4 @@
-import { batch, type Reactive, reactive, watch } from '../../core/src/index.js'
+import { batch, type Reactive, reactive, watch } from '../../core/src/reactivity.js'
 
 export interface StoreStorage {
   getItem(key: string): string | null

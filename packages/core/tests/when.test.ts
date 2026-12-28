@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { reactive, watch, when } from '../src/index.js'
+import { reactive, watch, when } from '../src/reactivity.js'
 
 test('evaluates only the selected branch and remains independent of rendering', () => {
   const active = reactive(false)

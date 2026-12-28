@@ -1,4 +1,4 @@
-import { reactive } from '../../core/src/index.js'
+import { reactive } from '../../core/src/reactivity.js'
 import { type Content, type Value, Widget } from '../../dom/src/index.js'
 import type { NamedDestination, Router } from '../../router/src/index.js'
 

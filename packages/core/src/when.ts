@@ -1,4 +1,4 @@
-import { isReactive, type Reactive } from './index.js'
+import { isReactive, type Reactive } from './reactivity.js'
 
 type Condition = boolean | Reactive<boolean> | (() => boolean)
 type Branch<T> = T | (() => T)

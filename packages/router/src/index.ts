@@ -1,4 +1,4 @@
-import { type Reactive, reactive } from '../../core/src/index.js'
+import { type Reactive, reactive } from '../../core/src/reactivity.js'
 
 export interface Route {
   /** Absolute at the top level, relative under a parent. An empty child path is an index route. */

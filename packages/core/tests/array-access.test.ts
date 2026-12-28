@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isReactive, reactive, watch } from '../src/index.js'
+import { isReactive, reactive, watch } from '../src/reactivity.js'
 
 test('reactive arrays expose mapping and value, not native array methods or indices', () => {
   const values = reactive([

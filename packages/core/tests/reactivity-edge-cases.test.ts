@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { batch, isReactive, reactive, toRef, watch } from '../src/index.js'
+import { batch, isReactive, reactive, toRef, watch } from '../src/reactivity.js'
 
 test('exposes a stable writable ref for each object field', () => {
   const state = reactive({

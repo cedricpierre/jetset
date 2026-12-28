@@ -3,15 +3,19 @@ import { Box, reactive, Widget } from '../../index.js'
 
 class TestElement {
   readonly classes = new Set<string>()
-  readonly styles = new Map<string, string>()
+  readonly customProperties = new Map<string, string>()
   readonly classList = {
     add: (name: string) => this.classes.add(name),
     remove: (name: string) => this.classes.delete(name),
     contains: (name: string) => this.classes.has(name),
   }
   readonly style = {
-    setProperty: (name: string, value: string) => this.styles.set(name, value),
-    removeProperty: (name: string) => this.styles.delete(name),
+    borderWidth: '',
+    gap: '',
+    lineHeight: '',
+    margin: '',
+    setProperty: (name: string, value: string) => this.customProperties.set(name, value),
+    removeProperty: (name: string) => this.customProperties.delete(name),
   }
 
   constructor(readonly localName: string) {}
@@ -97,26 +101,34 @@ test('reacts to nested class inputs and keeps classes shared with the forwarded 
   widget.unmount()
 })
 
-test('normalizes style aliases, units and reactive removal', () => {
-  const width = reactive<number | null>(8)
+test('applies explicit CSS units, unitless values and reactive removal', () => {
+  new Box().style({
+    // @ts-expect-error Lengths other than zero need a unit.
+    gap: 16,
+  })
+  new Box().style({
+    // @ts-expect-error The same rule applies to computed values.
+    gap: () => 16,
+  })
+
+  const width = reactive<string | null>('8px')
+  const scale = reactive<number | undefined>(2)
   const widget = new Box().style({
     borderWidth: width,
-    'line-height': 1.5,
-    webkitLineClamp: 2,
-    cssFloat: 'left',
-    '--scale': 2,
+    gap: '0.5rem',
+    lineHeight: 1.5,
+    '--scale': scale,
     margin: 0,
   })
   widget.mountTo(parent)
-  expect(Object.fromEntries(element.styles)).toEqual({
-    'border-width': '8px',
-    'line-height': '1.5',
-    '-webkit-line-clamp': '2',
-    float: 'left',
-    '--scale': '2',
-    margin: '0',
-  })
+  expect(element.style.borderWidth).toBe('8px')
+  expect(element.style.gap).toBe('0.5rem')
+  expect(element.style.lineHeight).toBe('1.5')
+  expect(element.style.margin).toBe('0')
+  expect(element.customProperties.get('--scale')).toBe('2')
   width.value = null
-  expect(element.styles.has('border-width')).toBe(false)
+  scale.value = undefined
+  expect(element.style.borderWidth).toBe('')
+  expect(element.customProperties.has('--scale')).toBe(false)
   widget.unmount()
 })

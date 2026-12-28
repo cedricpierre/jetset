@@ -1,4 +1,4 @@
-import { isReactive } from '../../core/src/index.js'
+import { isReactive } from '../../core/src/reactivity.js'
 import type { Value } from '../../dom/src/index.js'
 import { Field } from './field.js'
 

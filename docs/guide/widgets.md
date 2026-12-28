@@ -36,7 +36,7 @@ const loading = reactive(false)
 const save = new Button('Save')
   .class('primary')
   .style({
-    padding: 12,
+    padding: '12px',
     opacity: () => (loading.value ? 0.6 : 1),
   })
   .disabled(loading)
@@ -44,6 +44,8 @@ const save = new Button('Save')
 ```
 
 Use `.class()` for classes, `.style()` for CSS properties, `.attr()` for native attributes and `.on()` for native browser events. Reactive references and functions can bind supported modifier values.
+
+Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript checks the accepted value types for each property. Custom properties keep their `--name` spelling.
 
 ## Custom widgets
 

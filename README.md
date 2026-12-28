@@ -156,7 +156,7 @@ Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
-`.style()` checks CSS property names in TypeScript and accepts camelCase, kebab-case, and custom properties (`--name`). Individual values can be reactive. `null` or `undefined` removes the inline property. Numbers get a `px` suffix except for zero, supported unitless properties such as `opacity`, and custom properties. Use a string to specify another unit.
+`.style()` uses camelCase CSS property names and accepts custom properties (`--name`). TypeScript checks property names and their value types. Use explicit units for lengths (for example, `'2px'`), with `0` and unitless values such as `opacity: 0.6` allowed as numbers. Individual values can be reactive, and `null` or `undefined` removes the inline property.
 
 ```ts
 import { Box, reactive } from '@jetset/jetset'
@@ -171,7 +171,7 @@ const card = new Box('Featured')
     },
   ])
   .style({
-    'border-width': 2,
+    borderWidth: '2px',
     opacity: () => (selected.value ? 1 : 0.6),
   })
 ```

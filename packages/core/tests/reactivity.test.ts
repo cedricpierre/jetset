@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { batch, reactive, watch } from '../src/index.js'
+import { batch, reactive, watch } from '../src/reactivity.js'
 
 test('tracks nested mutations and follows replacement of the root value', () => {
   const state = reactive({

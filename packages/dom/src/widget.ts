@@ -1,8 +1,17 @@
-import { isReactive, type Mapped, type Reactive, watch } from '../../core/src/index.js'
+import type { Properties } from 'csstype'
 import { isMapped } from '../../core/src/mapping.js'
+import {
+  isReactive,
+  type Mapped,
+  type Reactive,
+  type Value,
+  watch,
+  watchValue,
+} from '../../core/src/reactivity.js'
 import { mountMapped } from './mapping.js'
 
-export type Value<T> = T | Reactive<T> | (() => T)
+export type { Value } from '../../core/src/reactivity.js'
+
 type ClassCondition = Value<boolean | null | undefined>
 type ClassInput =
   | string
@@ -23,22 +32,11 @@ export type Content =
   | Reactive<Content>
   | (() => Content)
   | readonly Content[]
-type CSSValue = Value<string | number | null | undefined>
-type CSSProperty = {
-  [K in keyof CSSStyleDeclaration]: K extends string
-    ? CSSStyleDeclaration[K] extends string
-      ? K
-      : never
-    : never
-}[keyof CSSStyleDeclaration]
-type KebabCase<S extends string> = S extends `${infer First}${infer Rest}`
-  ? `${First extends Lowercase<First> ? First : `-${Lowercase<First>}`}${KebabCase<Rest>}`
-  : S
-type CSSName<S extends string> = S extends `webkit${string}` ? `-${KebabCase<S>}` : KebabCase<S>
-type StyleProperty = Exclude<CSSProperty, 'cssText' | 'cssFloat'>
-export type Style = Partial<
-  Record<StyleProperty | CSSName<StyleProperty> | 'cssFloat' | 'float' | `--${string}`, CSSValue>
->
+export type Style = {
+  [K in keyof Properties]?: Value<Properties[K] | null | undefined>
+} & {
+  [K in `--${string}`]?: Value<string | number | null | undefined>
+}
 export type Mounted = {
   dispose(): void
 }
@@ -47,13 +45,6 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
   : {
       [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
     }[keyof HTMLElementTagNameMap]
-
-function dynamic<T>(value: Value<T>, apply: (next: T) => void): (() => void) | undefined {
-  if (isReactive(value)) return watch(() => apply(value.value as T))
-  if (typeof value === 'function') return watch(() => apply((value as () => T)()))
-  apply(value as T)
-  return undefined
-}
 
 const classOwners = new WeakMap<
   Element,
@@ -162,7 +153,7 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
     let child: Mounted | undefined
     let current: Content
     let textNode: Text | undefined
-    const stop = dynamic(content as Value<Content>, (next) => {
+    const stop = watchValue(content as Value<Content>, (next) => {
       if (next === current && (next instanceof Widget || isMapped(next))) return
       current = next
       if (typeof next === 'string' || typeof next === 'number') {
@@ -209,42 +200,6 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
   return {
     dispose: () => text.remove(),
   }
-}
-
-const UNITLESS = new Set([
-  'opacity',
-  'z-index',
-  'font-weight',
-  'line-height',
-  'flex',
-  'flex-grow',
-  'flex-shrink',
-  'order',
-  'zoom',
-  'grid-row',
-  'grid-row-start',
-  'grid-row-end',
-  'grid-column',
-  'grid-column-start',
-  'grid-column-end',
-  'aspect-ratio',
-  'column-count',
-  'fill-opacity',
-  'flood-opacity',
-  'stop-opacity',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-  'stroke-miterlimit',
-  'stroke-opacity',
-  'stroke-width',
-  'tab-size',
-  '-webkit-line-clamp',
-])
-function cssName(name: string): string {
-  if (name.startsWith('--')) return name
-  if (name === 'cssFloat') return 'float'
-  const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
-  return kebab.startsWith('webkit-') ? `-${kebab}` : kebab
 }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
@@ -389,9 +344,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       // Bindings start after mountElement assigns the native node.
       const element = this.node
       if (!element) throw new Error('Cannot bind a property before mounting a widget')
-      if (typeof binding === 'function') return dynamic(value, (next) => binding(element, next))
-      if (typeof binding === 'object') return dynamic(value, (next) => binding.write(element, next))
-      return dynamic(value, (next) => {
+      if (typeof binding === 'function') return watchValue(value, (next) => binding(element, next))
+      if (typeof binding === 'object')
+        return watchValue(value, (next) => binding.write(element, next))
+      return watchValue(value, (next) => {
         if (!options?.skipEqual || element[binding] !== next) element[binding] = next as E[K]
       })
     })
@@ -416,23 +372,19 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (this.classes.length) this.addCleanup(watchClasses(el, this.classes.slice()))
     for (const styles of this.styles) {
       for (const [property, value] of Object.entries(styles)) {
-        const name = cssName(property)
-        const unitless = name.startsWith('--') || UNITLESS.has(name)
         this.addCleanup(
-          dynamic(value, (next) => {
-            if (next === undefined || next === null) el.style.removeProperty(name)
-            else {
-              const cssValue =
-                typeof next === 'number' && next !== 0 && !unitless ? `${next}px` : String(next)
-              el.style.setProperty(name, cssValue)
-            }
+          watchValue<string | number | null | undefined>(value, (next) => {
+            if (property.startsWith('--')) {
+              if (next == null) el.style.removeProperty(property)
+              else el.style.setProperty(property, String(next))
+            } else Reflect.set(el.style, property, next == null ? '' : String(next))
           }),
         )
       }
     }
     for (const [name, value] of this.attributes) {
       this.addCleanup(
-        dynamic(value, (next) => {
+        watchValue(value, (next) => {
           if (next === false || next === null || next === undefined) el.removeAttribute(name)
           else if (next === true) el.setAttribute(name, '')
           else el.setAttribute(name, String(next))
@@ -474,7 +426,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private unmountElement(): void {
     if (!this.node) return
     this.onUnmount()
-    for (const cleanup of this.cleanups.splice(0)) cleanup()
+    this.clean()
     for (const [name, listeners] of this.handlers) {
       for (const listener of listeners) this.node.removeEventListener(name, listener)
     }
@@ -493,7 +445,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     const anchor = document.createComment('jetset:when')
     this.anchor = anchor
     parent.insertBefore(anchor, before)
-    this.stopCondition = dynamic(this.condition, (visible) => {
+    this.stopCondition = watchValue(this.condition, (visible) => {
       if (visible && !this.node) this.mountElement(parent, anchor)
       if (!visible && this.node) this.unmountElement()
     })
@@ -503,8 +455,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.stopCondition?.()
     this.stopCondition = undefined
     this.unmountElement()
-    for (const cleanup of this.cleanups.splice(0)) cleanup()
+    this.clean()
     this.anchor?.remove()
     this.anchor = undefined
+  }
+
+  clean() {
+    for (const cleanup of this.cleanups.splice(0)) {
+      cleanup()
+    }
   }
 }
