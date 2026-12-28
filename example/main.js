@@ -9,22 +9,25 @@ import {
   Row,
   reactive,
   Select,
+  Store,
   Textarea,
 } from '../dist/index.js'
 
-// Valeurs primitives et objets réactifs regroupés dans l’aperçu JSON.
-const email = reactive('')
-const newsletter = reactive(false)
-const profile = reactive({
-  name: '',
-  bio: '',
-  interests: [],
-  address: {
-    city: '',
-    postalCode: '',
+const store = new Store({
+  email: '',
+  newsletter: false,
+  profile: {
+    name: '',
+    bio: '',
+    interests: [],
+    address: {
+      city: '',
+      postalCode: '',
+    },
   },
 })
 
+const { email, newsletter, profile } = store.state
 const status = reactive('')
 
 const controlClass = 'mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2'
@@ -37,20 +40,22 @@ function field(id, label, control) {
 }
 
 function loadProfile() {
-  email.value = 'camille@example.com'
-  newsletter.value = true
-  profile.value = {
-    name: 'Camille Martin',
-    bio: 'Je conçois des interfaces web accessibles.',
-    interests: [
-      'design',
-      'web',
-    ],
-    address: {
-      city: 'Lyon',
-      postalCode: '69002',
-    },
-  }
+  store.update((state) => {
+    state.email = 'camille@example.com'
+    state.newsletter = true
+    state.profile = {
+      name: 'Camille Martin',
+      bio: 'Je conçois des interfaces web accessibles.',
+      interests: [
+        'design',
+        'web',
+      ],
+      address: {
+        city: 'Lyon',
+        postalCode: '69002',
+      },
+    }
+  })
   status.value = 'Profil chargé.'
 }
 
@@ -127,20 +132,8 @@ const form = new Form([
   })
 
 const preview = new Box([
-  new Box('État réactif en direct').tag('h2').class('mb-3 text-lg font-semibold'),
-  new Box(
-    new Box(() =>
-      JSON.stringify(
-        {
-          email: email.value,
-          newsletter: newsletter.value,
-          profile: profile.value,
-        },
-        null,
-        2,
-      ),
-    ).tag('code'),
-  )
+  new Box('État du Store en direct').tag('h2').class('mb-3 text-lg font-semibold'),
+  new Box(new Box(() => JSON.stringify(store.state.value, null, 2)).tag('code'))
     .tag('pre')
     .class('overflow-x-auto rounded-md bg-slate-950 p-4 text-sm text-slate-100'),
 ])
