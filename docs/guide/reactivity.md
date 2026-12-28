@@ -83,10 +83,21 @@ stop()
 `watch(source, callback, { immediate: true })` invokes the callback during registration, with `previous === undefined` on its first call. By default, source watchers are shallow: nested changes are only observed when the getter explicitly reads those properties.
 
 ```ts
-const user = reactive({ profile: { name: 'Ada' } })
-const stopDeep = watch(user, (current, previous) => {
-  console.log(current.profile.name, previous?.profile.name)
-}, { immediate: true, deep: true })
+const user = reactive({
+  profile: {
+    name: 'Ada',
+  },
+})
+const stopDeep = watch(
+  user,
+  (current, previous) => {
+    console.log(current.profile.name, previous?.profile.name)
+  },
+  {
+    immediate: true,
+    deep: true,
+  },
+)
 
 user.value.profile.name = 'Grace' // triggers the deep watcher
 stopDeep()
