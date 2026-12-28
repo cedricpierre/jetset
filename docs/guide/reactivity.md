@@ -15,6 +15,45 @@ count.value++
 
 The reference remains stable while its value changes. Widgets with compatible reactive bindings subscribe to the reference.
 
+## Derived values
+
+Pass a getter to `reactive()` to create a read-only reference whose value is derived from reactive dependencies. The getter is evaluated lazily (on the first read), and its result is cached until a dependency changes.
+
+```ts
+const price = reactive(100)
+const quantity = reactive(2)
+const total = reactive(() => price.value * quantity.value)
+const tax = reactive(() => total.value * 0.21)
+
+const label = new Text(() => `Total: ${(total.value + tax.value).toFixed(2)}`)
+quantity.value = 3
+console.log(total.value) // 300
+```
+
+Multiple consumers share the cached result. Dependencies are collected automatically on each evaluation, including reads of other derived references. A change invalidates the cache immediately, even inside `batch()`, so subsequent reads never return an outdated value. The next read performs the calculation only if necessary. A getter should be pure and synchronous; perform side effects in `watch()` instead.
+
+The reference itself is read-only in TypeScript and at runtime. It does not recursively freeze the object or array returned by the getter; treat derived results as data to read, not mutate. A derived object exposes its result through `.value`. A derived array also supports reactive `.map()`, preserving mapped content for retained items.
+
+```ts
+const users = reactive([
+  {
+    name: 'Ada',
+  },
+  {
+    name: 'Bob',
+  },
+])
+const search = reactive('')
+const filtered = reactive(() =>
+  users.value.filter((user) => user.name.toLowerCase().includes(search.value.toLowerCase())),
+)
+
+const view = new Column(filtered.map((user) => new Text(user.name)))
+search.value = 'bob'
+```
+
+Both writable and derived references are recognized by `isReactive()`. Use `isWritableReactive()` to check whether a reference can be assigned to. Bindings to derived references update the DOM but never write back to the derived value (including form inputs). To store a function as data rather than interpret it as a getter, keep it in a plain record such as `reactive({ handler })`.
+
 ## Objects
 
 Every field of a plain object exposes a writable reference, whether it contains a primitive or another plain object. Follow the field path without `.value` to pass the reference to a widget. Use `.value` at the end of the path to read or replace the data there.

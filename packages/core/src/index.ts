@@ -1,7 +1,9 @@
 export { isMapped, type Mapped, type MappedEntry } from './mapping.js'
 export {
   batch,
+  createWritable,
   isReactive,
+  isWritableReactive,
   type Reactive,
   reactive,
   type Value,

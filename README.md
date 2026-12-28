@@ -13,7 +13,7 @@ Start with the [documentation](docs/index.md) for guided examples, API usage and
 ## Philosophy
 
 - **Everything is a Widget.** Use persistent TypeScript classes with explicit lifecycles.
-- **One reactive API.** `reactive(value)` always exposes `.value`, even for objects and arrays.
+- **One reactive API.** `reactive(value)` creates writable state and `reactive(getter)` creates a lazy, cached, read-only derived reference. Both expose `.value`.
 - **Native DOM.** Browser elements, styles and events are updated directly.
 - **Composition.** Use `Box`, `Column`, `Row`, `Text`, `Button` and your own widget classes.
 - **JavaScript syntax.** Use `map()`, ternaries and callbacks instead of template directives.
@@ -42,6 +42,7 @@ new Application(new Counter()).mount('#app')
 ## Reactivity semantics
 
 Jetset tracks primitives, arrays, and plain objects (including nested properties).
+Pass a getter to `reactive()` for a cached, read-only derived reference. It tracks its dependencies automatically, invalidates synchronously (including inside `batch()`), and recomputes on demand. Derived arrays also support reactive `.map()`.
 Watchers run synchronously after a change; `batch()` groups mutations and deduplicates
 pending watchers, including cascading updates. A `watch(source, callback)` tracks only
 the source, not incidental reactive reads in the callback. Use the returned disposer
@@ -111,15 +112,13 @@ The optional second callback argument is a read-only reactive index. Bind it dir
 
 Use native methods such as `users.value.filter()` and `users.value.map()` for ordinary data operations. For derived content, a function such as `() => users.value.filter(...).map(...)` is also supported, but rebuilds the resulting widgets when the expression changes.
 
-For a searchable list that preserves the widgets of matching records, derive a reactive array with `watch()`:
+For a searchable list that preserves the widgets of matching records, derive a reactive array with `reactive(getter)`:
 
 ```ts
 const search = reactive('')
-const filtered = reactive<typeof users.value>([])
-
-const stop = watch(() => {
+const filtered = reactive(() => {
   const query = search.value.toLowerCase()
-  filtered.value = users.value.filter((user) => user.name.toLowerCase().includes(query))
+  return users.value.filter((user) => user.name.toLowerCase().includes(query))
 })
 
 new Column([
@@ -128,7 +127,7 @@ new Column([
 ])
 ```
 
-The watcher tracks both the search and the source collection. The mapped result retains widgets for records that remain matched; removed results are unmounted. Call `stop()` when the derived collection is no longer needed. See [reactive filtering and search](docs/guide/control-flow.md#reactive-filtering-and-search) for details.
+The derived reference tracks both the search and the source collection, and caches the result shared by all consumers. The mapped result retains widgets for records that remain matched; removed results are unmounted. See [reactive filtering and search](docs/guide/control-flow.md#reactive-filtering-and-search) for details.
 
 `when()` creates conditional content from a boolean, a reactive boolean or a predicate. A factory is evaluated only when its branch is selected. The optional third argument supplies fallback content.
 
@@ -243,7 +242,7 @@ new Application(form).mount('#app')
 
 `Input` synchronizes a `Reactive<string>` with the native `value` property and writes back on `input`. A `number` input still binds a string; convert it when you need to do arithmetic. For a `file` input, leave the value unset and read the selected files via `FormData` on submit or the element's `files` property on `change`.
 
-`Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
+`Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values, expressions and read-only derived references initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
 
 Try the [interactive two-way binding example](#try-it-locally): edit the fields to update reactive state, or click **Charger un profil** to update that state from code.
 
@@ -336,13 +335,13 @@ Create the router before mounting widgets. `Link` uses the browser's active rout
 
 All public APIs are available from `@jetset/jetset`. The source is organized into five modules:
 
-| Module | API                                                                |
-| ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `watch`, `batch`, `when`                 |
-| DOM    | `Widget`, `Application`, and DOM types                             |
-| UI     | Native widget classes for forms, tables, media, and navigation     |
-| Store  | Shared reactive state and optional JSON persistence                |
-| Router | Browser history, named routes, path parameters, and nested matches |
+| Module | API                                                                      |
+| ------ | ------------------------------------------------------------------------ |
+| Core   | `reactive`, `isReactive`, `isWritableReactive`, `watch`, `batch`, `when` |
+| DOM    | `Widget`, `Application`, and DOM types                                   |
+| UI     | Native widget classes for forms, tables, media, and navigation           |
+| Store  | Shared reactive state and optional JSON persistence                      |
+| Router | Browser history, named routes, path parameters, and nested matches       |
 
 ## Try it locally
 
@@ -383,7 +382,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 ## Current functionality
 
 - [x] `reactive()` with the same `.value` API for primitives, arrays and objects
-- [x] Deep proxy tracking, `watch()`, `batch()` and effect disposal
+- [x] Deep proxy tracking, lazy derived references, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] Native widgets for layout, text, lists, forms, tables, navigation, and media
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`

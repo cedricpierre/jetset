@@ -1,35 +1,30 @@
-import { Box, Button, Input, Label, Link, reactive, Widget, watch } from '../dist/index.js'
+import { Box, Button, Input, Label, Link, reactive, Widget } from '../dist/index.js'
 import { fetchProducts } from './products-api.js'
 import { styles } from './styles.js'
 
 export default class Products extends Widget {
   #products = reactive([])
-  #filtered = reactive([])
   #search = reactive('')
-  #status = reactive('loading')
-  #request
-
-  onMount() {
-    watch(this.#search, (search) => this.#filterProducts(search), {
-      immediate: true,
-    })
-    if (this.#status.value !== 'ready') void this.#loadProducts()
-  }
-
-  onUnmount() {
-    this.#request?.abort()
-    this.#request = undefined
-  }
-
-  #filterProducts(value) {
-    const search = value.trim().toLowerCase()
-    this.#filtered.value = this.#products.value.filter((product) =>
+  #filtered = reactive(() => {
+    const search = this.#search.value.trim().toLowerCase()
+    return this.#products.value.filter((product) =>
       [
         product.name,
         product.category,
         product.sku,
       ].some((value) => value.toLowerCase().includes(search)),
     )
+  })
+  #status = reactive('loading')
+  #request
+
+  onMount() {
+    if (this.#status.value !== 'ready') void this.#loadProducts()
+  }
+
+  onUnmount() {
+    this.#request?.abort()
+    this.#request = undefined
   }
 
   async #loadProducts() {
@@ -43,7 +38,6 @@ export default class Products extends Widget {
       })
       if (request.signal.aborted) return
       this.#products.value = products
-      this.#filterProducts(this.#search.value)
       this.#status.value = 'ready'
     } catch {
       if (!request.signal.aborted) this.#status.value = 'error'

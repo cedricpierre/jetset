@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isReactive, reactive, watch } from '../src/reactivity.js'
+import { isReactive, isWritableReactive, reactive, watch } from '../src/reactivity.js'
 
 test('reactive arrays expose mapping and value, not native array methods or indices', () => {
   const values = reactive([
@@ -76,7 +76,7 @@ test('mapped rows expose stable writable bindings across reordering and subscrip
     )?.content
   })
   const original = first
-  if (!isReactive(original)) throw new Error('Expected mapped field binding')
+  if (!isWritableReactive(original)) throw new Error('Expected mapped field binding')
   users.value.reverse()
   expect(first).toBe(original)
   users.value = [
