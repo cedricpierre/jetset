@@ -348,7 +348,10 @@ test('pushes, replaces and traverses history without adding duplicate entries', 
 test('notifies route watchers once per URL change and stops listening after disposal', () => {
   const { browser, router } = setup([])
   const seen: string[] = []
-  const stop = watch(() => router.current.value.href, (href) => seen.push(href))
+  const stop = watch(
+    () => router.current.value.href,
+    (href) => seen.push(href),
+  )
   try {
     router.navigate('/projects')
     router.navigate('/projects')

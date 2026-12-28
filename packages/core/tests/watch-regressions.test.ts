@@ -3,7 +3,10 @@ import { batch, reactive, watch, watchValue } from '../src/index.js'
 
 test('reports the final batched value and the previous committed value just once', () => {
   const count = reactive(0)
-  const changes: [number, number | undefined][] = []
+  const changes: [
+    number,
+    number | undefined,
+  ][] = []
   const stop = watch(count, (value, previous) => {
     changes.push([
       value,
@@ -114,13 +117,9 @@ test('numeric deep watch visits shared objects again when reached at a shallower
     shorter: shared,
   })
   let calls = 0
-  const stop = watch(
-    state,
-    () => calls++,
-    {
-      deep: 3,
-    },
-  )
+  const stop = watch(state, () => calls++, {
+    deep: 3,
+  })
   try {
     state.value.shorter.profile.count++
     expect(calls).toBe(1)
@@ -138,13 +137,9 @@ test('deep zero and false observe root replacement only', () => {
       count: 0,
     })
     let calls = 0
-    const stop = watch(
-      state,
-      () => calls++,
-      {
-        deep,
-      },
-    )
+    const stop = watch(state, () => calls++, {
+      deep,
+    })
     try {
       state.value.count++
       expect(calls).toBe(0)
@@ -165,13 +160,9 @@ test('deep observation tracks symbol keys and array holes through additions and 
     list: [] as number[],
   })
   let calls = 0
-  const stop = watch(
-    state,
-    () => calls++,
-    {
-      deep: true,
-    },
-  )
+  const stop = watch(state, () => calls++, {
+    deep: true,
+  })
   try {
     state.value[key]++
     state.value.list[4] = 1
@@ -216,5 +207,36 @@ test('watchValue applies static values once and releases reference and getter su
   } finally {
     stopRef?.()
     stopGetter?.()
+  }
+})
+
+test('mapped rows preserve frozen fields and unwrap direct reactive assignments', () => {
+  const item = Object.defineProperty(
+    {
+      count: 0,
+      fixed: 'constant',
+    },
+    'fixed',
+    {
+      configurable: false,
+      writable: false,
+    },
+  )
+  const rows = reactive([
+    item,
+  ])
+  const stop = rows.map((row) => row).subscribe((entries) => {
+    const row = entries[0]?.content
+    if (!row) throw new Error('Expected mapped row')
+    expect(row.fixed).toBe('constant')
+    expect(Reflect.get(row, 'missing')).toBeUndefined()
+    row.count = 1
+    expect(rows.value[0]?.count).toBe(1)
+    row.count = reactive(2)
+  })
+  try {
+    expect(rows.value[0]?.count).toBe(2)
+  } finally {
+    stop()
   }
 })
