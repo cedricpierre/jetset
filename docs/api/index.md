@@ -6,7 +6,7 @@ This overview links to the usage guides. A full reference generated from TypeScr
 
 | Module | Main exports                                                        | Guide                                                     |
 | ------ | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`                 | [Reactivity](../guide/reactivity.md)                      |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`                          | [Reactivity](../guide/reactivity.md)                      |
 | Core   | `reactive(array).map`, `when`                                       | [Lists and conditional content](../guide/control-flow.md) |
 | DOM    | `Widget`, `Application`, content and value types                    | [Widgets](../guide/widgets.md)                            |
 | UI     | `Box`, `Column`, `Row`, `Text`, `Title`, `List` and native controls | [Widgets](../guide/widgets.md)                            |

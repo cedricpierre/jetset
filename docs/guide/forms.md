@@ -27,4 +27,24 @@ A number input still binds a string. Parse it when performing numeric calculatio
 
 Native form resets do not currently synchronize reactive values. Update the references explicitly when resetting a form.
 
+## Native submission
+
+Use `action()` and `method()` to let the browser send the form to a server endpoint. This example navigates to `/search?q=...` when the user submits a search:
+
+```ts
+import { Application, Button, Form, Input, Label } from '@jetset/jetset'
+
+const form = new Form([
+  new Label('Search').for('search-query'),
+  new Input('q').id('search-query').type('search').required(),
+  new Button('Search').type('submit'),
+])
+  .action('/search')
+  .method('get')
+
+new Application(form).mount('#app')
+```
+
+Once the form is mounted, `form.submit()` sends it directly, bypassing browser validation and the `submit` event. Use a submit button or `form.element?.requestSubmit()` when you want normal validation and the `submit` event.
+
 See the [bindings example](https://github.com/cedricpierre/jetset/tree/main/examples/bindings) for a runnable demonstration.
