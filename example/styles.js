@@ -20,6 +20,7 @@ export const styles = {
     heading: 'text-lg font-semibold',
     muted: 'text-slate-700 dark:text-slate-300',
     accent: 'text-indigo-700 dark:text-indigo-300',
+    paragraph: 'text-slate-700 dark:text-slate-300',
   },
   form: {
     label: 'block text-sm font-medium',

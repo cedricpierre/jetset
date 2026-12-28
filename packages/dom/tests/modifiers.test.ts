@@ -60,6 +60,21 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'document')
 })
 
+test('adds all classes from an array of space-separated strings', () => {
+  const paragraph = 'text-slate-700 dark:text-slate-300'
+  const widget = new Box().tag('p').class([
+    'mt-2',
+    paragraph,
+  ])
+  widget.mountTo(parent)
+  expect(Array.from(element.classes)).toEqual([
+    'mt-2',
+    'text-slate-700',
+    'dark:text-slate-300',
+  ])
+  widget.unmount()
+})
+
 test('reacts to nested class inputs and keeps classes shared with the forwarded root', () => {
   const active = reactive(true)
   const extra = reactive([
@@ -176,6 +191,42 @@ test('applies explicit CSS units, unitless values and reactive removal', () => {
   expect(element.style.borderWidth).toBe('')
   expect(element.customProperties.has('--scale')).toBe(false)
   widget.unmount()
+})
+
+test('combines style arrays and chained styles in declaration order', () => {
+  const baseGap = reactive('4px')
+  const gap = reactive<string | null>('8px')
+  const widget = new Box()
+    .style([
+      {
+        gap: baseGap,
+        margin: '2px',
+      },
+      [
+        {
+          gap,
+          '--scale': 2,
+        },
+      ],
+    ])
+    .style({
+      margin: '6px',
+    })
+  widget.mountTo(parent)
+  expect(element.style.margin).toBe('6px')
+  expect(element.style.gap).toBe('8px')
+  expect(element.customProperties.get('--scale')).toBe('2')
+
+  baseGap.value = '10px'
+  expect(element.style.gap).toBe('8px')
+  gap.value = '12px'
+  expect(element.style.gap).toBe('12px')
+  gap.value = null
+  expect(element.style.gap).toBe('')
+
+  widget.unmount()
+  gap.value = '16px'
+  expect(element.style.gap).toBe('')
 })
 
 test('binds a forwarded root in both directions and cleans up on conditional unmount', () => {

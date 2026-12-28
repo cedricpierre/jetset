@@ -39,6 +39,8 @@ export type Style = {
 } & {
   [K in `--${string}`]?: Value<string | number | null | undefined>
 }
+type StyleInput = Style | readonly StyleInput[]
+type StyleDeclaration = Value<string | number | null | undefined>
 export type Mounted = {
   dispose(): void
 }
@@ -166,6 +168,18 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
   })
 }
 
+function collectStyles(input: StyleInput, declarations: Map<string, StyleDeclaration>): void {
+  if (Array.isArray(input)) {
+    for (const entry of input) collectStyles(entry, declarations)
+    return
+  }
+  for (const [property, value] of Object.entries(input)) {
+    // Keep the last declaration in order, including relative to CSS shorthands.
+    declarations.delete(property)
+    declarations.set(property, value)
+  }
+}
+
 function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
   if (Array.isArray(content) && !isReactive(content)) {
     for (const item of content) collectItems(item, items, widgets)
@@ -248,7 +262,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private content: Content
   private tagName: string | undefined
   private classes: ClassValue[] = []
-  private styles: Style[] = []
+  private styles: StyleInput[] = []
   private attributes: Array<
     [
       string,
@@ -301,7 +315,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.classes.push(value)
     return this
   }
-  style(value: Style): this {
+  style(value: StyleInput): this {
     this.styles.push(value)
     return this
   }
@@ -386,10 +400,12 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
 
   private applyModifiers(el: E): void {
     if (this.classes.length) this.addCleanup(watchClasses(el, this.classes.slice()))
-    for (const styles of this.styles) {
-      for (const [property, value] of Object.entries(styles)) {
+    if (this.styles.length) {
+      const declarations = new Map<string, StyleDeclaration>()
+      collectStyles(this.styles, declarations)
+      for (const [property, value] of declarations) {
         this.addCleanup(
-          watchValue<string | number | null | undefined>(value, (next) => {
+          watchValue(value, (next) => {
             if (property.startsWith('--')) {
               if (next == null) el.style.removeProperty(property)
               else el.style.setProperty(property, String(next))
