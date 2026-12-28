@@ -560,80 +560,164 @@ test('rejects cyclic updates without leaving the scheduler stuck', () => {
   ])
 })
 
-
 test('deep watch detects nested writes, additions, deletions and root replacement', () => {
-  const state = reactive({ user: { name: 'Ada' } })
-  const changes: Array<[string, string, boolean]> = []
-  const stop = watch(state, (value, previous) => {
-    changes.push([previous?.user.name ?? '', value.user.name, value === previous])
-  }, { deep: true })
+  const state = reactive({
+    user: {
+      name: 'Ada',
+    },
+  })
+  const changes: string[] = []
+  const stop = watch(
+    state,
+    (value, previous) => {
+      changes.push(`${previous?.user.name ?? ''}:${value.user.name}:${value === previous}`)
+    },
+    {
+      deep: true,
+    },
+  )
   state.value.user.name = 'Grace'
   ;(state.value.user as Record<string, unknown>).age = 42
   delete (state.value.user as Record<string, unknown>).age
-  state.value = { user: { name: 'Lin' } }
+  state.value = {
+    user: {
+      name: 'Lin',
+    },
+  }
   stop()
   state.value.user.name = 'Ignored'
   expect(changes).toEqual([
-    ['Grace', 'Grace', true],
-    ['Grace', 'Grace', true],
-    ['Grace', 'Grace', true],
-    ['Grace', 'Lin', false],
+    'Grace:Grace:true',
+    'Grace:Grace:true',
+    'Grace:Grace:true',
+    'Grace:Lin:false',
   ])
 })
 
 test('shallow watch ignores nested changes', () => {
-  const state = reactive({ user: { name: 'Ada' } })
+  const state = reactive({
+    user: {
+      name: 'Ada',
+    },
+  })
   const values: string[] = []
   const stop = watch(state, (value) => values.push(value.user.name))
   state.value.user.name = 'Grace'
   expect(values).toEqual([])
-  state.value = { user: { name: 'Lin' } }
+  state.value = {
+    user: {
+      name: 'Lin',
+    },
+  }
   stop()
-  expect(values).toEqual(['Lin'])
+  expect(values).toEqual([
+    'Lin',
+  ])
 })
 
 test('deep watch follows array changes and nested entries', () => {
-  const state = reactive([{ name: 'Ada' }])
+  const state = reactive([
+    {
+      name: 'Ada',
+    },
+  ])
   const sizes: number[] = []
-  const stop = watch(state, (value) => sizes.push(value.length), { deep: true })
-  state.value[0]!.name = 'Grace'
-  state.value.push({ name: 'Lin' })
+  const stop = watch(
+    state,
+    (value) => sizes.push(value.length),
+    {
+      deep: true,
+    },
+  )
+  const first = state.value[0]
+  if (!first) throw new Error('Expected first array entry')
+  first.name = 'Grace'
+  state.value.push({
+    name: 'Lin',
+  })
   state.value.splice(0, 1)
   stop()
-  expect(sizes).toEqual([1, 2, 1])
+  expect(sizes).toEqual([
+    1,
+    2,
+    1,
+  ])
 })
 
 test('deep watch handles cycles and dynamic replacement', () => {
-  const node: { value: number; self?: unknown } = { value: 1 }
+  const node: {
+    value: number
+    self?: unknown
+  } = {
+    value: 1,
+  }
   node.self = node
   const state = reactive(node)
   const seen: number[] = []
-  const stop = watch(state, (value) => seen.push(value.value), { deep: true })
+  const stop = watch(
+    state,
+    (value) => seen.push(value.value),
+    {
+      deep: true,
+    },
+  )
   state.value.value = 2
-  state.value = { value: 3 }
+  state.value = {
+    value: 3,
+  }
   stop()
-  expect(seen).toEqual([2, 3])
+  expect(seen).toEqual([
+    2,
+    3,
+  ])
 })
 
 test('numeric deep option limits traversal depth', () => {
-  const state = reactive({ user: { profile: { name: 'Ada' } } })
+  const state = reactive({
+    user: {
+      profile: {
+        name: 'Ada',
+      },
+    },
+  })
   const seen: string[] = []
-  const stop = watch(state, (value) => seen.push(value.user.profile.name), { deep: 2 })
+  const stop = watch(
+    state,
+    (value) => seen.push(value.user.profile.name),
+    {
+      deep: 2,
+    },
+  )
   state.value.user.profile.name = 'Grace'
   expect(seen).toEqual([])
-  state.value.user.profile = { name: 'Lin' }
+  state.value.user.profile = {
+    name: 'Lin',
+  }
   stop()
-  expect(seen).toEqual(['Lin'])
+  expect(seen).toEqual([
+    'Lin',
+  ])
 })
 
 test('immediate and deep options work together and callback reads stay untracked', () => {
-  const state = reactive({ nested: { count: 0 } })
+  const state = reactive({
+    nested: {
+      count: 0,
+    },
+  })
   const unrelated = reactive(0)
   const previousValues: Array<unknown> = []
-  const stop = watch(state, (_value, previous) => {
-    previousValues.push(previous)
-    void unrelated.value
-  }, { immediate: true, deep: true })
+  const stop = watch(
+    state,
+    (_value, previous) => {
+      previousValues.push(previous)
+      void unrelated.value
+    },
+    {
+      immediate: true,
+      deep: true,
+    },
+  )
   unrelated.value++
   state.value.nested.count++
   stop()
