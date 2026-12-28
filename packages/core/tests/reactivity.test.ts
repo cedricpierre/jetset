@@ -7,7 +7,7 @@ test('tracks nested mutations and follows replacement of the root value', () => 
       name: 'Ada',
     },
   })
-  const changes: string[][] = []
+  const changes: (string | undefined)[][] = []
   const stop = watch(
     () => state.value.user.name,
     (name, previous) =>
@@ -49,7 +49,7 @@ test('tracks nested mutations and follows replacement of the root value', () => 
 
 test('defers notifications until the outer batch completes', () => {
   const count = reactive(0)
-  const changes: number[][] = []
+  const changes: (number | undefined)[][] = []
   const stop = watch(count, (value, previous) =>
     changes.push([
       previous,
