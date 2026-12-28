@@ -1,4 +1,4 @@
-import { batch, type Reactive, reactive, watch } from '../../core/src/index.js'
+import { batch, createWritable, type Reactive, watch } from '../../core/src/index.js'
 
 export interface StoreStorage {
   getItem(key: string): string | null
@@ -31,7 +31,7 @@ export class Store<T> {
         persistence.onError?.(error)
       }
     }
-    this.state = reactive(value)
+    this.state = createWritable(value)
     if (!persistence) return
 
     // Record the initial snapshot without overwriting stored data during construction.

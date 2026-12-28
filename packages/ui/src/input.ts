@@ -1,4 +1,4 @@
-import { isReactive } from '../../core/src/index.js'
+import { isWritableReactive } from '../../core/src/index.js'
 import type { Value } from '../../dom/src/index.js'
 import { Field } from './field.js'
 
@@ -37,7 +37,7 @@ export class Input extends Field<HTMLInputElement> {
     this.bind(value, (element, next) => {
       if (element.type !== 'file' && element.value !== next) element.value = next
     })
-    if (isReactive(value)) {
+    if (isWritableReactive(value)) {
       this.on('input', () => {
         const element = this.element
         if (element && element.type !== 'file') value.value = element.value

@@ -2,6 +2,7 @@ import type { Properties } from 'csstype'
 import {
   isMapped,
   isReactive,
+  isWritableReactive,
   type Mapped,
   type Reactive,
   type Value,
@@ -30,7 +31,7 @@ export type Content =
   | boolean
   | null
   | undefined
-  | Reactive<Content>
+  | Readonly<Reactive<Content>>
   | (() => Content)
   | readonly Content[]
 export type Style = {
@@ -58,13 +59,13 @@ let activeWatchScope:
 
 /** Watch a reactive value, with automatic disposal inside managed widget callbacks. */
 export const watch: typeof watchEffect = <T>(
-  source: (() => void) | Reactive<T> | (() => T),
+  source: (() => void) | Readonly<Reactive<T>> | (() => T),
   callback?: (value: T, previous: T | undefined) => void,
   options?: WatchOptions,
 ): (() => void) => {
   const scope = activeWatchScope
   const stop = callback
-    ? watchEffect(source as Reactive<T> | (() => T), callback, options)
+    ? watchEffect(source as Readonly<Reactive<T>> | (() => T), callback, options)
     : watchEffect(source as () => void)
   if (!scope) return stop
 
@@ -370,7 +371,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       return watchValue(value, (next) => write(element, next))
     })
 
-    if (update && isReactive(value)) {
+    if (update && isWritableReactive(value)) {
       this.on(update.event, () => {
         const element = this.node
         if (element) value.value = update.read(element)

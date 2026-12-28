@@ -88,3 +88,12 @@ test('keeps state usable after persistence is disposed', () => {
   expect(storage.setItem).toHaveBeenCalledTimes(1)
   expect(storage.setItem).toHaveBeenCalledWith('counter', '1')
 })
+
+test('keeps function-valued store state writable as ordinary data', () => {
+  const initial = () => 'initial'
+  const replacement = () => 'replacement'
+  const store = new Store(initial)
+  expect(store.state.value).toBe(initial)
+  store.state.value = replacement
+  expect(store.state.value()).toBe('replacement')
+})

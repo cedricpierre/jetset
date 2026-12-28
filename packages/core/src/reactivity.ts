@@ -20,15 +20,17 @@ type Row<T> = T extends readonly unknown[]
       ? { [K in keyof T]: T[K] | FieldBinding<T[K]> }
       : T
     : T
-type ReactiveProperties<T> = T extends readonly unknown[]
-  ? {
-      map<R>(create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R): Mapped<R>
-    }
-  : RecordBindings<T>
+type ArrayMapping<T extends readonly unknown[]> = {
+  map<R>(create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R): Mapped<R>
+}
+type ReactiveProperties<T> = T extends readonly unknown[] ? ArrayMapping<T> : RecordBindings<T>
+type DerivedReactive<T> = Readonly<Reactive<T>> &
+  (T extends readonly unknown[] ? ArrayMapping<T> : unknown)
 const roots = new WeakSet<object>()
+const derivedRoots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
-const dependencies = new WeakMap<object, Map<PropertyKey, Set<Effect>>>()
+const dependencies = new WeakMap<object, Map<PropertyKey, Dependency>>()
 const ITERATE = Symbol('iterate')
 const MUTATIONS = new Set([
   'push',
@@ -41,12 +43,24 @@ const MUTATIONS = new Set([
   'copyWithin',
   'fill',
 ])
+type Subscription = Effect | WeakRef<Effect>
+type Dependency = Set<Subscription>
 type Effect = {
   active: boolean
   running: boolean
-  deps: Set<Set<Effect>>
+  deps: Set<Dependency>
+  invalidate: (() => void) | undefined
   run(): void
 }
+// Derived references have no explicit disposal API. Sources must not retain an
+// otherwise unreachable derived reference, its getter or its cached value.
+const weakSubscriptions = new WeakMap<Effect, WeakRef<Effect>>()
+const derivedFinalizer = new FinalizationRegistry<{
+  subscription: WeakRef<Effect>
+  deps: Set<Dependency>
+}>(({ subscription, deps }) => {
+  for (const dep of deps) dep.delete(subscription)
+})
 let active: Effect | undefined
 let batchDepth = 0
 let flushing = false
@@ -54,7 +68,8 @@ const pending = new Set<Effect>()
 const MAX_UPDATES_PER_FLUSH = 100
 
 function clear(effect: Effect): void {
-  for (const dep of effect.deps) dep.delete(effect)
+  const subscription = weakSubscriptions.get(effect) ?? effect
+  for (const dep of effect.deps) dep.delete(subscription)
   effect.deps.clear()
 }
 function track(target: object, key: PropertyKey): void {
@@ -69,8 +84,9 @@ function track(target: object, key: PropertyKey): void {
     observers = new Set()
     keys.set(key, observers)
   }
-  if (!observers.has(active)) {
-    observers.add(active)
+  const subscription = weakSubscriptions.get(active) ?? active
+  if (!observers.has(subscription)) {
+    observers.add(subscription)
     active.deps.add(observers)
   }
 }
@@ -110,14 +126,29 @@ function flush(): void {
   if (failure) throw failure.error
 }
 
-function trigger(target: object, keys: Iterable<PropertyKey>): void {
+// Invalidate the entire derived graph before flushing any ordinary effects.
+// Derived reads inside a batch must also see the latest values.
+function notify(target: object, keys: Iterable<PropertyKey>): void {
   const tracked = dependencies.get(target)
   if (!tracked) return
   for (const key of keys) {
-    for (const effect of tracked.get(key) ?? []) {
-      if (effect.active && !effect.running) pending.add(effect)
+    const subscribers = tracked.get(key)
+    if (!subscribers) continue
+    for (const subscription of subscribers) {
+      const effect = subscription instanceof WeakRef ? subscription.deref() : subscription
+      if (!effect) {
+        subscribers.delete(subscription)
+        continue
+      }
+      if (!effect.active || effect.running) continue
+      if (effect.invalidate) effect.invalidate()
+      else pending.add(effect)
     }
   }
+}
+
+function trigger(target: object, keys: Iterable<PropertyKey>): void {
+  notify(target, keys)
   flush()
 }
 
@@ -139,11 +170,12 @@ function arrayIndex(key: PropertyKey): number | undefined {
     : undefined
 }
 
-function observe(fn: () => void): () => void {
+function createEffect(fn: () => void, invalidate?: () => void): Effect {
   const observer: Effect = {
     active: true,
     running: false,
     deps: new Set(),
+    invalidate,
     run() {
       if (!observer.active || observer.running) return
       clear(observer)
@@ -158,6 +190,11 @@ function observe(fn: () => void): () => void {
       }
     },
   }
+  return observer
+}
+
+function observe(fn: () => void): () => void {
+  const observer = createEffect(fn)
   const dispose = () => {
     observer.active = false
     pending.delete(observer)
@@ -305,8 +342,74 @@ function arrayView(
   }
 }
 
+function createDerived<T>(getter: () => T): DerivedReactive<T> {
+  let dirty = true
+  let failed = false
+  let cached!: T
+  const effect = createEffect(
+    () => {
+      try {
+        cached = getter()
+        dirty = false
+        failed = false
+      } catch (error) {
+        // Retry on a subsequent read; the next dependency change must still
+        // notify subscribers even though the previous evaluation failed.
+        failed = true
+        throw error
+      }
+    },
+    () => {
+      if (dirty && !failed) return
+      dirty = true
+      failed = false
+      notify(result, [
+        'value',
+      ])
+    },
+  )
+  const result = Object.freeze({
+    get value(): T {
+      if (effect.running) throw new Error('Reactive derivation cycle detected')
+      track(result, 'value')
+      if (dirty) effect.run()
+      return cached
+    },
+    map<R>(create: (item: unknown, index: Readonly<Reactive<number>>) => R): Mapped<R> {
+      return createMapping(
+        () => {
+          const items = result.value
+          if (!Array.isArray(items)) throw new TypeError('Reactive mapping requires an array')
+          return items
+        },
+        (item, index) => create(rowView(item), index),
+      )
+    },
+  })
+  const subscription = new WeakRef(effect)
+  weakSubscriptions.set(effect, subscription)
+  derivedFinalizer.register(effect, {
+    subscription,
+    deps: effect.deps,
+  })
+  roots.add(result)
+  derivedRoots.add(result)
+  return result as unknown as DerivedReactive<T>
+}
+
+/** Create a lazy, cached, read-only reference derived from reactive reads. */
+export function reactive<T>(getter: () => T): DerivedReactive<T>
 /** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
-export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
+export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T>
+export function reactive<T>(
+  value: T | (() => T),
+): (Reactive<T> & ReactiveProperties<T>) | DerivedReactive<T> {
+  if (typeof value === 'function') return createDerived(value as () => T)
+  return createWritable(value)
+}
+
+/** Internal writable-state factory, including function-valued store state. */
+export function createWritable<T>(value: T): Reactive<T> & ReactiveProperties<T> {
   const source = proxify({
     value,
   })
@@ -350,8 +453,13 @@ function createFieldBinding(source: Reactive<Record<PropertyKey, unknown>>, key:
   roots.add(ref)
   return ref
 }
-export function isReactive(value: unknown): value is Reactive<unknown> {
+export function isReactive(value: unknown): value is Readonly<Reactive<unknown>> {
   return typeof value === 'object' && value !== null && roots.has(value)
+}
+
+/** Distinguish writable references from read-only derived references. */
+export function isWritableReactive(value: unknown): value is Reactive<unknown> {
+  return isReactive(value) && !derivedRoots.has(value)
 }
 /** Recursively collect nested plain-object and array dependencies. */
 function traverse(value: unknown, seen = new WeakMap<object, number>(), depth = Infinity): void {
@@ -374,12 +482,12 @@ export interface WatchOptions {
 
 export function watch(callback: () => void): () => void
 export function watch<T>(
-  source: Reactive<T> | (() => T),
+  source: Readonly<Reactive<T>> | (() => T),
   callback: (value: T, previous: T | undefined) => void,
   options?: WatchOptions,
 ): () => void
 export function watch<T>(
-  source: (() => void) | Reactive<T> | (() => T),
+  source: (() => void) | Readonly<Reactive<T>> | (() => T),
   callback?: (value: T, previous: T | undefined) => void,
   options: WatchOptions = {},
 ): () => void {

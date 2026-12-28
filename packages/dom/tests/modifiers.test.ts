@@ -402,3 +402,58 @@ test('disposes an immediate watcher that unmounts its own widget during registra
     widget.unmount()
   }
 })
+
+test('binds a derived input value in one direction without writing back', () => {
+  const name = reactive('Ada')
+  const label = reactive(() => name.value.toUpperCase())
+  const input = new Input('name', label)
+  input.mountTo(parent)
+  try {
+    expect(element.value).toBe('ADA')
+    element.value = 'external'
+    element.dispatchEvent(new Event('input'))
+    expect(label.value).toBe('ADA')
+    expect(name.value).toBe('Ada')
+    name.value = 'Grace'
+    expect(element.value).toBe('GRACE')
+  } finally {
+    input.unmount()
+  }
+})
+
+test('does not install a write-back listener for a read-only derived property binding', () => {
+  const name = reactive('Ada')
+  const label = reactive(() => name.value.toUpperCase())
+  let events = 0
+  class DerivedWidget extends Widget {
+    constructor() {
+      super()
+      this.bind(
+        label,
+        (el, next) => {
+          el.title = next
+        },
+        {
+          event: 'input',
+          read: (el) => {
+            events++
+            return el.title
+          },
+        },
+      )
+    }
+  }
+  const widget = new DerivedWidget()
+  widget.mountTo(parent)
+  try {
+    expect(element.title).toBe('ADA')
+    element.title = 'external'
+    element.dispatchEvent(new Event('input'))
+    expect(events).toBe(0)
+    expect(label.value).toBe('ADA')
+    name.value = 'Grace'
+    expect(element.title).toBe('GRACE')
+  } finally {
+    widget.unmount()
+  }
+})
