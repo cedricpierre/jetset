@@ -78,6 +78,33 @@ batch(() => {
 stop()
 ```
 
+### Vue-style watch options
+
+`watch(source, callback, { immediate: true })` invokes the callback during registration, with `previous === undefined` on its first call. By default, source watchers are shallow: nested changes are only observed when the getter explicitly reads those properties.
+
+```ts
+const user = reactive({
+  profile: {
+    name: 'Ada',
+  },
+})
+const stopDeep = watch(
+  user,
+  (current, previous) => {
+    console.log(current.profile.name, previous?.profile.name)
+  },
+  {
+    immediate: true,
+    deep: true,
+  },
+)
+
+user.value.profile.name = 'Grace' // triggers the deep watcher
+stopDeep()
+```
+
+`deep: true` traverses nested plain objects and arrays to track changes, including added or removed keys. `deep: 2` limits the traversal to two object levels (as in Vue 3.5+). On an in-place mutation, both callback arguments refer to the same live object; no historical snapshot is created. Jetset does not automatically make direct reactive-object watchers deep, because its public `Reactive<T>` wrapper also represents scalar refs. Set `deep: true` explicitly. Class instances and native collections remain opaque.
+
 Watchers run synchronously. A source-and-callback watcher tracks the source rather than incidental reads in the callback. A single-function watcher tracks reactive reads during its execution and runs initially. `batch()` combines notifications, and the disposer returned by `watch()` releases the subscriptions.
 
 For a practical example of a watcher that derives a filtered reactive array and preserves the identity of rendered results, see [reactive filtering and search](control-flow.md#reactive-filtering-and-search).

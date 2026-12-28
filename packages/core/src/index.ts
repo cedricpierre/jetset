@@ -346,29 +346,49 @@ export function toRef<T extends object, K extends keyof T>(
 export function isReactive(value: unknown): value is Reactive<unknown> {
   return typeof value === 'object' && value !== null && roots.has(value)
 }
+/** Recursively collect nested plain-object and array dependencies. */
+function traverse(value: unknown, seen = new WeakSet<object>(), depth = Infinity): void {
+  if (value === null || typeof value !== 'object' || seen.has(value) || depth <= 0) return
+  // Only proxies owned by Jetset expose trackable nested properties.
+  if (!raw.has(value)) return
+  seen.add(value)
+  for (const key of Reflect.ownKeys(value)) {
+    traverse(Reflect.get(value, key), seen, depth - 1)
+  }
+}
+
+export interface WatchOptions {
+  immediate?: boolean
+  /** Track nested changes. A number limits the traversal depth (Vue 3.5 style). */
+  deep?: boolean | number
+}
+
 export function watch(callback: () => void): () => void
 export function watch<T>(
   source: Reactive<T> | (() => T),
-  callback: (value: T, previous: T) => void,
-  options?: {
-    immediate?: boolean
-  },
+  callback: (value: T, previous: T | undefined) => void,
+  options?: WatchOptions,
 ): () => void
 export function watch<T>(
   source: (() => void) | Reactive<T> | (() => T),
-  callback?: (value: T, previous: T) => void,
-  options: {
-    immediate?: boolean
-  } = {},
+  callback?: (value: T, previous: T | undefined) => void,
+  options: WatchOptions = {},
 ): () => void {
   if (!callback) return observe(source as () => void)
   const read = isReactive(source) ? () => source.value as T : (source as () => T)
+  const depth =
+    options.deep === true
+      ? Infinity
+      : options.deep === false || options.deep === undefined
+        ? 0
+        : Math.max(0, options.deep)
   let initialized = false
   let previous!: T
   return observe(() => {
     const value = read()
+    if (depth > 0) traverse(value, new WeakSet(), depth)
     if (initialized) {
-      if (!Object.is(value, previous)) {
+      if (depth > 0 || !Object.is(value, previous)) {
         const old = previous
         previous = value
         untracked(() => callback(value, old))
@@ -376,7 +396,7 @@ export function watch<T>(
     } else {
       initialized = true
       previous = value
-      if (options.immediate) untracked(() => callback(value, value))
+      if (options.immediate) untracked(() => callback(value, undefined))
     }
   })
 }
