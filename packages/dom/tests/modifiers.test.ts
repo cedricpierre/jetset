@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, reactive, Widget } from '../../index.js'
+import { Box, Input, reactive, Widget } from '../../index.js'
 
 class TestElement extends EventTarget {
   title = ''
   id = ''
+  value = ''
   readonly attributes = new Map<string, string>()
   readonly classes = new Set<string>()
   readonly customProperties = new Map<string, string>()
@@ -113,6 +114,36 @@ test('reacts to nested class inputs and keeps classes shared with the forwarded 
   widget.mountTo(parent)
   expect(element.classes.has('selected')).toBe(true)
   widget.unmount()
+})
+
+test('binds an input to a nested field through object replacements', () => {
+  const profile = reactive({
+    address: {
+      city: 'Paris',
+    },
+  })
+  const city = profile.address.city
+  const input = new Input('city', city).autocomplete('address-level2').required()
+  input.mountTo(parent)
+  expect(element.value).toBe('Paris')
+
+  profile.value = {
+    address: {
+      city: 'Lyon',
+    },
+  }
+  expect(profile.address.city).toBe(city)
+  expect(element.value).toBe('Lyon')
+
+  profile.address.value = {
+    city: 'Lille',
+  }
+  expect(element.value).toBe('Lille')
+
+  element.value = 'Nantes'
+  element.dispatchEvent(new Event('input'))
+  expect(profile.value.address.city).toBe('Nantes')
+  input.unmount()
 })
 
 test('applies explicit CSS units, unitless values and reactive removal', () => {

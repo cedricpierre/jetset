@@ -6,21 +6,25 @@ export interface Reactive<T> {
 }
 export type Value<T> = T | Reactive<T> | (() => T)
 
+type FieldBinding<T> = Reactive<T> & RecordBindings<T>
+type RecordBindings<T> =
+  T extends Record<string, unknown>
+    ? { readonly [K in Exclude<keyof T, 'value'>]: FieldBinding<T[K]> }
+    : unknown
+
 // Mapped plain records expose bindable fields; other values retain their native shape.
 type Row<T> = T extends readonly unknown[]
   ? T
   : T extends object
     ? Extract<T[keyof T], (...args: never[]) => unknown> extends never
-      ? { [K in keyof T]: T[K] | Reactive<T[K]> }
+      ? { [K in keyof T]: T[K] | FieldBinding<T[K]> }
       : T
     : T
 type ReactiveProperties<T> = T extends readonly unknown[]
   ? {
       map<R>(create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R): Mapped<R>
     }
-  : T extends Record<string, unknown>
-    ? { readonly [K in Exclude<keyof T, 'value'>]: Reactive<T[K]> }
-    : unknown
+  : RecordBindings<T>
 const roots = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
@@ -167,12 +171,17 @@ function observe(fn: () => void): () => void {
   }
   return dispose
 }
+function isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
+  if (value === null || typeof value !== 'object') return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
   if (raw.has(value) || roots.has(value)) return value
   // Non-plain objects (including collections and class instances) retain native identity.
-  const prototype = Object.getPrototypeOf(value)
-  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return value
+  if (!Array.isArray(value) && !isPlainRecord(value)) return value
   const existing = proxies.get(value)
   if (existing) return existing as T
   const proxy = new Proxy(value, {
@@ -262,7 +271,7 @@ function rowView(item: unknown): unknown {
       }
       let ref = refs.get(key)
       if (!ref) {
-        ref = toRef(source, key)
+        ref = createFieldBinding(source, key)
         refs.set(key, ref)
       }
       return ref
@@ -304,44 +313,40 @@ export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T> {
   let result: Reactive<T> = source
   if (Array.isArray(value)) {
     result = arrayView(source as Reactive<readonly unknown[]>) as unknown as Reactive<T>
-  } else if (value !== null && typeof value === 'object') {
-    const prototype = Object.getPrototypeOf(value)
-    if (prototype === Object.prototype || prototype === null) {
-      const state = source as Reactive<Record<PropertyKey, unknown>>
-      const refs = new Map<PropertyKey, Reactive<unknown>>()
-      result = new Proxy(source, {
-        get(target, key, receiver) {
-          if (key !== 'value') {
-            const existing = refs.get(key)
-            if (existing) return existing
-            const fields = state.value
-            if (fields != null && Object.hasOwn(fields, key)) {
-              const ref = toRef(state, key)
-              refs.set(key, ref)
-              return ref
-            }
-          }
-          return Reflect.get(target, key, receiver)
-        },
-      })
-    }
+  } else if (isPlainRecord(value)) {
+    result = withFieldBindings(source)
   }
   roots.add(result)
   return result as Reactive<T> & ReactiveProperties<T>
 }
-/** Expose a property of a reactive object as a writable `.value` binding. */
-export function toRef<T extends object, K extends keyof T>(
-  source: Reactive<T>,
-  key: K,
-): Reactive<T[K]> {
-  const ref = {
+
+function withFieldBindings<T>(source: Reactive<T>): Reactive<T> {
+  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  return new Proxy(source, {
+    get(target, key, receiver) {
+      if (key === 'value') return Reflect.get(target, key, receiver)
+      const existing = refs.get(key)
+      if (existing) return existing
+      const fields = source.value
+      if (isPlainRecord(fields) && Object.hasOwn(fields, key)) {
+        const ref = createFieldBinding(source as Reactive<Record<PropertyKey, unknown>>, key)
+        refs.set(key, ref)
+        return ref
+      }
+      return Reflect.get(target, key, receiver)
+    },
+  })
+}
+
+function createFieldBinding(source: Reactive<Record<PropertyKey, unknown>>, key: PropertyKey) {
+  const ref = withFieldBindings({
     get value() {
       return source.value[key]
     },
-    set value(value: T[K]) {
+    set value(value: unknown) {
       source.value[key] = value
     },
-  }
+  })
   roots.add(ref)
   return ref
 }

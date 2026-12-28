@@ -5,7 +5,6 @@ export {
   type MappedEntry,
   type Reactive,
   reactive,
-  toRef,
   type WatchOptions,
   watch,
   when,

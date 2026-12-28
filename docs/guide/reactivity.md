@@ -17,21 +17,31 @@ The reference remains stable while its value changes. Widgets with compatible re
 
 ## Objects
 
-Plain object fields expose writable references. They can be passed directly to widgets.
+Every field of a plain object exposes a writable reference, whether it contains a primitive or another plain object. Follow the field path without `.value` to pass the reference to a widget. Use `.value` at the end of the path to read or replace the data there.
 
 ```ts
-import { reactive, Text } from '@jetset/jetset'
+import { Input, reactive } from '@jetset/jetset'
 
-const user = reactive({
-  name: 'Ada',
+const profile = reactive({
+  name: 'cedric',
+  address: {
+    city: 'paris',
+  },
 })
 
-const label = new Text(user.name)
-user.name.value = 'Robert'
-user.value.name = 'Grace'
+const name = profile.name // Reference to a string
+const address = profile.address // Reference to an object
+const city = profile.address.city // Reference to a string
+const cityInput = new Input('city', city)
+
+name.value = 'Cedric'
+city.value = 'lyon'
+address.value = {
+  city: 'nantes',
+} // cityInput now shows "nantes"
 ```
 
-The whole object can be read or replaced through `.value`. A property reference follows replacement of the root record.
+References stay linked when an enclosing object is replaced. Use `profile.value` to read or replace the whole profile, or `profile.value.address.city` to access the string directly through the data object. The name `value` is reserved for accessing the data at each reference.
 
 ## Arrays
 

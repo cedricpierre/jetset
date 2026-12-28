@@ -51,8 +51,8 @@ Array length changes, sparse indices, and object key additions/deletions are tra
 Class instances, native objects such as `Date`, and collections (`Map`, `Set`, etc.)
 are treated as opaque values: replace their reactive reference to notify observers.
 Read-only non-configurable properties retain their original value to honor JavaScript
-Proxy invariants. Write through the reactive proxy (or a writable `toRef()`); mutations
-through retained raw objects are not observed.
+Proxy invariants. Write through the reactive proxy or a field binding such as
+`state.name.value`; mutations through retained raw objects are not observed.
 
 Failed watcher initialization releases its subscriptions. If an update watcher throws,
 the remaining queued watchers are notified before the error is propagated; runaway
@@ -245,7 +245,7 @@ new Application(form).mount('#app')
 
 `Checkbox` synchronizes a `Reactive<boolean>` with `checked`. `Radio` buttons with the same name can share one reactive selection. Both write back on `change`. Static values and expressions initialize or update the DOM without writing back. `Form` uses normal browser submission and validation; handle `submit` explicitly when you need to prevent navigation. Native form resets do not synchronize back to reactive state.
 
-Try the [interactive two-way binding example](#try-it-locally): edit the fields to update reactive state, or click **Load example values** to update that state from code.
+Try the [interactive two-way binding example](#try-it-locally): edit the fields to update reactive state, or click **Charger un profil** to update that state from code.
 
 ## Video
 
@@ -338,7 +338,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 | Module | API                                                                |
 | ------ | ------------------------------------------------------------------ |
-| Core   | `reactive`, `isReactive`, `toRef`, `watch`, `batch`, `when`        |
+| Core   | `reactive`, `isReactive`, `watch`, `batch`, `when`                 |
 | DOM    | `Widget`, `Application`, and DOM types                             |
 | UI     | Native widget classes for forms, tables, media, and navigation     |
 | Store  | Shared reactive state and optional JSON persistence                |
@@ -354,9 +354,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [counter](http://127.0.0.1:8000/examples/counter/), [router](http://127.0.0.1:8000/examples/router/), [two-way binding](http://127.0.0.1:8000/examples/bindings/), [form](http://127.0.0.1:8000/examples/form/), or [store](http://127.0.0.1:8000/examples/store/) example in your browser. With this static server, start at the router example's base URL before navigating to nested routes.
-
-The [Tailwind CSS example](http://127.0.0.1:8000/examples/tailwind/) loads Tailwind from a CDN and styles a sign-in form using `.class()`.
+Open the [JavaScript form example](http://127.0.0.1:8000/example/) in your browser. It imports `dist/index.js` directly and uses Tailwind CSS from a CDN. Edit the form to see primitive values, a nested object, and an array update in the live JSON preview.
 
 ## Development commands
 

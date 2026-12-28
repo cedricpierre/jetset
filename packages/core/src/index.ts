@@ -4,7 +4,6 @@ export {
   isReactive,
   type Reactive,
   reactive,
-  toRef,
   type Value,
   type WatchOptions,
   watch,

@@ -1,38 +1,52 @@
 import { expect, test } from 'bun:test'
-import { batch, isReactive, reactive, toRef, watch } from '../src/reactivity.js'
+import { batch, isReactive, reactive, watch } from '../src/reactivity.js'
 
-test('exposes a stable writable ref for each object field', () => {
+test('exposes stable writable refs for primitive and object fields at any depth', () => {
   const state = reactive({
     name: 'Ada',
-    count: 1,
+    address: {
+      city: 'Paris',
+    },
   })
-  const field = state.name
-  const explicit = toRef(state, 'name')
+  const { name, address } = state
+  const { city } = address
   expect(isReactive(state)).toBe(true)
-  expect(isReactive(field)).toBe(true)
-  expect(isReactive(explicit)).toBe(true)
+  expect(isReactive(name)).toBe(true)
+  expect(isReactive(address)).toBe(true)
+  expect(isReactive(city)).toBe(true)
   expect(
     isReactive({
       value: 1,
     }),
   ).toBe(false)
-  expect(state.name).toBe(field)
-  field.value = 'Grace'
+  name.value = 'Grace'
   expect(state.value.name).toBe('Grace')
+  expect(address.value).toBe(state.value.address)
+  city.value = 'Lyon'
+  expect(state.value.address.city).toBe('Lyon')
+  address.value = {
+    city: 'Nantes',
+  }
+  expect(city.value).toBe('Nantes')
+
   state.value = {
     name: 'Lin',
-    count: 2,
+    address: {
+      city: 'Lille',
+    },
   }
-  expect(explicit.value).toBe('Lin')
-  explicit.value = 'Margaret'
-  expect(field.value).toBe('Margaret')
+  expect(state.name).toBe(name)
+  expect(state.address).toBe(address)
+  expect(state.address.city).toBe(city)
+  expect(name.value).toBe('Lin')
+  expect(city.value).toBe('Lille')
 })
 
 test('tracks writes through a property ref', () => {
   const state = reactive({
     count: 0,
   })
-  const count = toRef(state, 'count')
+  const count = state.count
   const seen: number[] = []
   const stop = watch(count, (value) => seen.push(value))
   count.value = 1
