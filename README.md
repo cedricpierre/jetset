@@ -119,9 +119,7 @@ const filtered = reactive<typeof users.value>([])
 
 const stop = watch(() => {
   const query = search.value.toLowerCase()
-  filtered.value = users.value.filter((user) =>
-    user.name.toLowerCase().includes(query),
-  )
+  filtered.value = users.value.filter((user) => user.name.toLowerCase().includes(query))
 })
 
 new Column([

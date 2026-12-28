@@ -70,9 +70,15 @@ interface User {
 }
 
 const users = reactive<User[]>([
-  { name: 'Ada' },
-  { name: 'Bob' },
-  { name: 'Cam' },
+  {
+    name: 'Ada',
+  },
+  {
+    name: 'Bob',
+  },
+  {
+    name: 'Cam',
+  },
 ])
 
 const search = reactive('')
@@ -80,9 +86,7 @@ const filtered = reactive<User[]>([])
 
 const stop = watch(() => {
   const query = search.value.trim().toLowerCase()
-  filtered.value = users.value.filter((user) =>
-    user.name.toLowerCase().includes(query),
-  )
+  filtered.value = users.value.filter((user) => user.name.toLowerCase().includes(query))
 })
 
 const view = new Column([
@@ -107,7 +111,9 @@ const stopSearch = watch(
       user.name.toLowerCase().includes(query.toLowerCase()),
     )
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 ```
 
