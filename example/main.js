@@ -1,9 +1,8 @@
 import { Application, Box, RouterView } from '../dist/index.js'
 
 import Menu from './menu.js'
-import store from './store.js'
 import router from './router.js'
-
+import store from './store.js'
 
 new Application([
   new Menu(),

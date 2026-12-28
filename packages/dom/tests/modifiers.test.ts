@@ -337,3 +337,68 @@ test('stops watchers created in render and event handlers when the widget unmoun
   expect(renderValue).toBe(1)
   expect(clickValue).toBe(1)
 })
+
+test('manually stopped widget watchers stay stopped after unmount and remount', () => {
+  const count = reactive(0)
+  const seen: number[] = []
+  let stop: (() => void) | undefined
+  class WatchedBox extends Box {
+    override onMount() {
+      stop = watch(() => {
+        seen.push(count.value)
+      })
+    }
+  }
+
+  const widget = new WatchedBox()
+  try {
+    widget.mountTo(parent)
+    count.value = 1
+    stop?.()
+    count.value = 2
+    widget.unmount()
+    widget.mountTo(parent)
+    count.value = 3
+    widget.unmount()
+    count.value = 4
+    expect(seen).toEqual([
+      0,
+      1,
+      2,
+      3,
+    ])
+  } finally {
+    widget.unmount()
+  }
+})
+
+test('disposes an immediate watcher that unmounts its own widget during registration', () => {
+  const count = reactive(0)
+  let calls = 0
+
+  class WatchedBox extends Box {
+    override onMount() {
+      watch(
+        count,
+        () => {
+          calls++
+          this.unmount()
+        },
+        {
+          immediate: true,
+        },
+      )
+    }
+  }
+
+  const widget = new WatchedBox()
+  try {
+    widget.mountTo(parent)
+    expect(widget.element).toBeUndefined()
+    expect(calls).toBe(1)
+    count.value++
+    expect(calls).toBe(1)
+  } finally {
+    widget.unmount()
+  }
+})
