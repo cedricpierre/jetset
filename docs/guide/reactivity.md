@@ -72,6 +72,10 @@ Use [reactive .map()](control-flow.md) to preserve the content associated with a
 
 ## Observe and batch changes
 
+`watch()` has two forms. Choose a source-and-callback watcher when you want to explicitly control what triggers the callback, or a single-function watcher when you want Jetset to discover dependencies automatically.
+
+### Watch an explicit source
+
 ```ts
 import { batch, reactive, watch } from '@jetset/jetset'
 
@@ -87,6 +91,60 @@ batch(() => {
 
 stop()
 ```
+
+A source can be a reactive reference or a getter that returns a derived value. The callback normally runs only when the source's value changes (using `Object.is` for comparison), and receives the new and previous values. Reactive reads inside the callback do not become additional dependencies.
+
+```ts
+const firstName = reactive('Ada')
+const lastName = reactive('Lovelace')
+
+// Only firstName triggers this callback. Reading lastName here does not subscribe to it.
+watch(firstName, (first) => {
+  console.log(first, lastName.value)
+})
+
+// Both references are tracked because the getter reads both values.
+watch(
+  () => `${firstName.value} ${lastName.value}`,
+  (fullName, previous) => {
+    console.log(previous, fullName)
+  },
+)
+```
+
+### Watch an effect with automatic dependencies
+
+Pass a single function to `watch()` to run an effect immediately and rerun it whenever one of its tracked reactive properties changes. There is no separate source or previous-value argument.
+
+```ts
+const stop = watch(() => {
+  console.log(firstName.value, lastName.value)
+})
+
+firstName.value = 'Grace' // reruns the effect
+lastName.value = 'Hopper' // reruns it again
+stop()
+```
+
+Jetset does not inspect the function's source code or its closure. Instead, it executes the function while its effect is active. Reactive `Proxy` getters register each property read as a dependency in the engine's `WeakMap`-based registry. Proxy setters notify the effects subscribed to the changed properties. The same mechanism also powers reactive functions passed to widgets.
+
+Dependencies are collected again on every execution, so they can change with conditional logic:
+
+```ts
+const enabled = reactive(true)
+const name = reactive('Ada')
+
+watch(() => {
+  if (enabled.value) {
+    console.log(name.value)
+  }
+})
+
+enabled.value = false // reruns and removes the dependency on name
+name.value = 'Grace' // does not rerun this effect
+```
+
+Only reactive reads during synchronous execution are tracked. For example, reads after an `await` are not collected by a single-function watcher. Use an explicit source when an asynchronous operation needs to react to particular values.
 
 ### Vue-style watch options
 
@@ -115,7 +173,7 @@ stopDeep()
 
 `deep: true` traverses nested plain objects and arrays to track changes, including added or removed keys. `deep: 2` limits the traversal to two object levels (as in Vue 3.5+). On an in-place mutation, both callback arguments refer to the same live object; no historical snapshot is created. Jetset does not automatically make direct reactive-object watchers deep, because its public `Reactive<T>` wrapper also represents scalar refs. Set `deep: true` explicitly. Class instances and native collections remain opaque.
 
-Watchers run synchronously. A source-and-callback watcher tracks the source rather than incidental reads in the callback. A single-function watcher tracks reactive reads during its execution and runs initially. `batch()` combines notifications, and the disposer returned by `watch()` releases the subscriptions.
+Watchers run synchronously. `batch()` combines notifications, and the disposer returned by either form of `watch()` releases its subscriptions. Watchers created inside managed widget lifecycle callbacks are also disposed automatically when the widget unmounts.
 
 For a practical example of a watcher that derives a filtered reactive array and preserves the identity of rendered results, see [reactive filtering and search](control-flow.md#reactive-filtering-and-search).
 
