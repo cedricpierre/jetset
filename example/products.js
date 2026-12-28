@@ -10,30 +10,26 @@ export default class Products extends Widget {
   #request
 
   onMount() {
-    watch(
-      () => {
-        const search = this.#search.value.trim().toLowerCase()
-        return this.#products.value.filter((product) =>
-          [
-            product.name,
-            product.category,
-            product.sku,
-          ].some((value) => value.toLowerCase().includes(search)),
-        )
-      },
-      (products) => {
-        this.#filtered.value = products
-      },
-      {
-        immediate: true,
-      },
-    )
+    watch(this.#search, (search) => this.#filterProducts(search), {
+      immediate: true,
+    })
     if (this.#status.value !== 'ready') void this.#loadProducts()
   }
 
   onUnmount() {
     this.#request?.abort()
     this.#request = undefined
+  }
+
+  #filterProducts(value) {
+    const search = value.trim().toLowerCase()
+    this.#filtered.value = this.#products.value.filter((product) =>
+      [
+        product.name,
+        product.category,
+        product.sku,
+      ].some((value) => value.toLowerCase().includes(search)),
+    )
   }
 
   async #loadProducts() {
@@ -47,6 +43,7 @@ export default class Products extends Widget {
       })
       if (request.signal.aborted) return
       this.#products.value = products
+      this.#filterProducts(this.#search.value)
       this.#status.value = 'ready'
     } catch {
       if (!request.signal.aborted) this.#status.value = 'error'

@@ -42,7 +42,37 @@ Root paths are absolute and nested paths are relative. Named destinations resolv
 
 Create one shared router per browser window before mounting. Routed links and views find it automatically. Declare each route's `component` as a widget instance or a widget class with a no-argument constructor. `new RouterView()` displays the matched component or stays empty when no component matches. A `RouterView` inside a route component automatically displays its matched child while the parent stays mounted. Routes without a component can group children without adding an outlet level. Use an empty child path for a default child.
 
-The reactive `router.current` exposes the pathname, search string, hash, params and matched routes. Call `router.dispose()` to remove browser event subscriptions.
+The reactive `router.current` exposes the pathname, search string, hash, params, metadata and matched routes. Call `router.dispose()` to remove browser event subscriptions.
+
+## Route metadata
+
+Declare arbitrary application metadata with `meta` on any route, and access it through `router.current.value.meta`. For nested routes, metadata is shallow-merged from parent to child: child values override parent values with the same key. Routes without metadata inherit their parent's metadata; unmatched locations expose an empty object.
+
+```ts
+const router = new Router([
+  {
+    path: '/products',
+    meta: {
+      title: 'Products',
+      section: 'catalog',
+    },
+    children: [
+      {
+        path: ':id',
+        name: 'product-detail',
+        meta: {
+          title: 'Product details',
+        },
+      },
+    ],
+  },
+])
+
+// At /products/42: { title: 'Product details', section: 'catalog' }
+const pageTitle = new Text(() => String(router.current.value.meta.title ?? 'Not found'))
+```
+
+The exported `RouteMeta` interface accepts application-defined fields. In TypeScript, narrow unknown metadata values before using them, or augment the interface with your own typed fields.
 
 For direct visits and reloads at nested client-side routes, configure your host to return the application's HTML. Route guards are not implemented.
 

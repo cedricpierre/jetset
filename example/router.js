@@ -8,6 +8,10 @@ const router = new Router([
     path: '/example',
     name: 'profile',
     component: new Profile(),
+    meta: {
+      title: 'Profile',
+      description: 'Edit your profile and see the reactive store update live.',
+    },
   },
   {
     path: '/example/products',
@@ -16,11 +20,19 @@ const router = new Router([
         path: '',
         name: 'products',
         component: new Products(),
+        meta: {
+          title: 'Products',
+          description: 'Browse and filter products from the public JSONing API.',
+        },
       },
       {
         path: ':id',
         name: 'product-detail',
         component: new ProductDetailPage(),
+        meta: {
+          title: 'Product details',
+          description: 'View a product by its route parameter.',
+        },
       },
     ],
   },

@@ -79,6 +79,7 @@ test('matches the initial URL including decoded parameters, search and hash', ()
   expect(router.current.value.search).toBe('?tab=profile')
   expect(router.current.value.hash).toBe('#bio')
   expect(router.current.value.matched).toHaveLength(1)
+  expect(router.current.value.meta).toEqual({})
 })
 
 test('prioritizes literal routes over parameters independently of declaration order', () => {
@@ -158,7 +159,110 @@ test('returns an unmatched location for unknown paths and malformed encoded segm
     expect(router.current.value.pathname).toBe(path)
     expect(router.current.value.name).toBeUndefined()
     expect(router.current.value.params).toEqual({})
+    expect(router.current.value.meta).toEqual({})
     expect(router.current.value.matched).toEqual([])
+  }
+})
+
+test('merges route metadata from parent to child without mutating route definitions', () => {
+  const parentMeta = {
+    title: 'Projects',
+    requiresAuth: true,
+    settings: {
+      compact: true,
+      sidebar: true,
+    },
+  }
+  const childMeta = {
+    title: 'Project details',
+    settings: {
+      compact: false,
+    },
+  }
+  const { router } = setup(
+    [
+      {
+        path: '/projects',
+        meta: parentMeta,
+        children: [
+          {
+            path: '',
+            name: 'projects',
+          },
+          {
+            path: ':id',
+            name: 'project',
+            meta: childMeta,
+          },
+        ],
+      },
+    ],
+    '/projects/42',
+  )
+  expect(router.current.value.meta).toEqual({
+    title: 'Project details',
+    requiresAuth: true,
+    settings: {
+      compact: false,
+    },
+  })
+  expect(router.current.value.matched[0]?.meta).toEqual(parentMeta)
+  expect(router.current.value.matched[1]?.meta).toEqual(childMeta)
+
+  router.navigate({
+    name: 'projects',
+  })
+  expect(router.current.value.meta).toEqual(parentMeta)
+  expect(parentMeta.title).toBe('Projects')
+  expect(parentMeta.settings.sidebar).toBe(true)
+})
+
+test('updates metadata reactively during navigation and history traversal', () => {
+  const { router } = setup([
+    {
+      path: '/',
+      meta: {
+        title: 'Home',
+      },
+    },
+    {
+      path: '/products',
+      meta: {
+        title: 'Products',
+      },
+    },
+    {
+      path: '/plain',
+    },
+  ])
+  const seen: unknown[] = []
+  const stop = watch(
+    () => router.current.value.meta.title,
+    (title) => seen.push(title),
+    {
+      immediate: true,
+    },
+  )
+  try {
+    router.navigate('/products')
+    router.navigate('/plain')
+    expect(router.current.value.meta).toEqual({})
+    router.back()
+    router.forward()
+    router.navigate('/products')
+    router.navigate('/missing')
+    expect(router.current.value.meta).toEqual({})
+    expect(seen).toEqual([
+      'Home',
+      'Products',
+      undefined,
+      'Products',
+      undefined,
+      'Products',
+      undefined,
+    ])
+  } finally {
+    stop()
   }
 })
 
