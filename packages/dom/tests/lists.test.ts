@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import {
   Application,
   Box,
+  type Content,
   Router,
   RouterView,
   reactive,
@@ -11,11 +12,25 @@ import {
   when,
 } from '../../index.js'
 
+let operations = {
+  moves: 0,
+  siblings: 0,
+  textWrites: 0,
+  comments: 0,
+}
+
 class TestNode {
   private parent: TestNode | undefined
   private children: TestNode[] = []
 
-  constructor(public data = '') {}
+  constructor(private text = '') {}
+  get data(): string {
+    return this.text
+  }
+  set data(value: string) {
+    operations.textWrites++
+    this.text = value
+  }
 
   get parentNode(): TestNode | null {
     return this.parent ?? null
@@ -30,6 +45,7 @@ class TestNode {
   }
 
   get nextSibling(): TestNode | null {
+    operations.siblings++
     const siblings = this.parent?.children
     return siblings?.[siblings.indexOf(this) + 1] ?? null
   }
@@ -39,6 +55,7 @@ class TestNode {
   }
 
   insertBefore(child: TestNode, before: TestNode | null): void {
+    if (child.parentNode) operations.moves++
     child.remove()
     const index = before ? this.children.indexOf(before) : this.children.length
     if (index < 0) throw new Error('Missing insertion point')
@@ -58,12 +75,21 @@ const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
 let parent: Node
 
 beforeEach(() => {
+  operations = {
+    moves: 0,
+    siblings: 0,
+    textWrites: 0,
+    comments: 0,
+  }
   parent = new TestNode() as unknown as Node
   Object.defineProperty(globalThis, 'document', {
     configurable: true,
     value: {
       createElement: () => new TestNode(),
-      createComment: () => new TestNode(),
+      createComment: () => {
+        operations.comments++
+        return new TestNode()
+      },
       createTextNode: (text: string) => new TestNode(text),
     },
   })
@@ -712,6 +738,184 @@ test('retains all 1,000 keyed DOM nodes on an immutable reload and updates their
     const originalFirst = original[0]
     if (!originalFirst) throw new Error('Missing original DOM node')
     expect(cards[1_000]?.card.element).not.toBe(originalFirst)
+  } finally {
+    list.unmount()
+  }
+})
+
+test('keyed immutable reload writes only changed text and skips all DOM range scans', () => {
+  const size = 1_000
+  const records = (changed = false) =>
+    Array.from(
+      {
+        length: size,
+      },
+      (_, id) => ({
+        id,
+        name: changed && id === 10 ? 'Changed' : `User ${id}`,
+      }),
+    )
+  const users = reactive(records())
+  const labels: Text[] = []
+  const list = new Box(
+    users.map((user) => {
+      const label = new Text(user.name)
+      labels.push(label)
+      return label
+    }, 'id'),
+  )
+  list.mountTo(parent)
+  try {
+    expect(operations.comments).toBe(size * 2 + 2)
+    const nodes = labels.map((label) => label.element?.childNodes[0])
+    expect(nodes.every(Boolean)).toBe(true)
+    operations = {
+      moves: 0,
+      siblings: 0,
+      textWrites: 0,
+      comments: 0,
+    }
+    users.value = records(true)
+    expect(operations).toEqual({
+      moves: 0,
+      siblings: 0,
+      textWrites: 1,
+      comments: 0,
+    })
+    expect(labels).toHaveLength(size)
+    for (const [index, label] of labels.entries()) {
+      expect(label.element?.childNodes.length).toBe(1)
+      expect(label.element?.childNodes[0] === nodes[index]).toBe(true)
+    }
+    expect(labels[10]?.element?.textContent).toBe('Changed')
+  } finally {
+    list.unmount()
+  }
+})
+
+test('LIS moves exactly one range for a last-to-first rotation and preserves order on mixed changes', () => {
+  const count = 1_000
+  const users = reactive(
+    Array.from(
+      {
+        length: count,
+      },
+      (_, id) => ({
+        id,
+      }),
+    ),
+  )
+  const list = new Box(users.map((user) => new Text(user.id), 'id'))
+  list.mountTo(parent)
+  try {
+    operations.moves = 0
+    const original = [
+      ...users.value,
+    ]
+    const last = original[count - 1]
+    if (!last) throw new Error('Missing last item')
+    users.value = [
+      last,
+      ...original.slice(0, -1),
+    ]
+    // Row start anchor + widget + end anchor, rather than 999 ranges.
+    expect(operations.moves).toBe(3)
+    expect(parent.textContent).toBe(users.value.map((user) => user.id).join(''))
+    users.value = [
+      {
+        id: count,
+      },
+      ...original.slice(50, 180).reverse(),
+      ...original.slice(0, 40),
+      {
+        id: count + 1,
+      },
+    ]
+    expect(parent.textContent).toBe(users.value.map((user) => user.id).join(''))
+    users.value = []
+    expect(parent.textContent).toBe('')
+    expect(list.element?.childNodes.length).toBe(2)
+  } finally {
+    list.unmount()
+  }
+})
+
+test('sole dynamic content switches between compact text and anchored fragments', () => {
+  const value = reactive<Content>('A')
+  const box = new Box(value)
+  box.mountTo(parent)
+  try {
+    const node = box.element?.childNodes[0]
+    if (!node) throw new Error('Missing text node')
+    expect(box.element?.childNodes.length).toBe(1)
+    value.value = 'B'
+    expect(box.element?.childNodes[0]).toBe(node)
+    const label = new Text('C')
+    value.value = label
+    expect(parent.textContent).toBe('C')
+    expect(label.element).not.toBeUndefined()
+    value.value = [
+      'D',
+      new Text('E'),
+    ]
+    expect(label.element).toBeUndefined()
+    expect(parent.textContent).toBe('DE')
+    value.value = 'F'
+    expect(parent.textContent).toBe('F')
+    expect(box.element?.childNodes.length).toBe(1)
+    value.value = undefined
+    expect(parent.textContent).toBe('')
+    expect(box.element?.childNodes.length).toBe(1)
+    value.value = 'G'
+    expect(parent.textContent).toBe('G')
+    expect(box.element?.childNodes.length).toBe(1)
+  } finally {
+    box.unmount()
+  }
+  value.value = 'Ignored'
+  expect(parent.childNodes.length).toBe(0)
+})
+
+test('LIS preserves the order of multiple dynamic nodes over repeated permutations', () => {
+  const values = reactive([
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+  ])
+  const visible = reactive(true)
+  const list = new Box(
+    values.map((value) => [
+      new Text(value),
+      when(visible, new Text('!')),
+    ]),
+  )
+  list.mountTo(parent)
+  let seed = 41
+  try {
+    for (let iteration = 0; iteration < 50; iteration++) {
+      const next = [
+        ...values.value,
+      ]
+      for (let i = next.length - 1; i > 0; i--) {
+        seed = (seed * 1664525 + 1013904223) >>> 0
+        const j = seed % (i + 1)
+        const a = next[i]
+        const b = next[j]
+        if (a === undefined || b === undefined) throw new Error('Missing item')
+        next[i] = b
+        next[j] = a
+      }
+      values.value = next
+      visible.value = iteration % 2 === 0
+      expect(parent.textContent).toBe(
+        next.map((number) => `${number}${visible.value ? '!' : ''}`).join(''),
+      )
+    }
   } finally {
     list.unmount()
   }

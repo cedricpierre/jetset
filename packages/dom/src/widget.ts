@@ -234,7 +234,12 @@ function collectItems(content: Content, items: Content[], widgets: Set<Widget>):
   items.push(content)
 }
 
-function mountContent(content: Content, parent: Node, before: Node | null): Mounted {
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  soleContent = false,
+): Mounted {
   if (content instanceof Widget) {
     content.mountTo(parent, before)
     return {
@@ -243,39 +248,61 @@ function mountContent(content: Content, parent: Node, before: Node | null): Moun
   }
   if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
-    const start = document.createComment('jetset:start')
-    const end = document.createComment('jetset:end')
-    parent.insertBefore(start, before)
-    parent.insertBefore(end, before)
+    // When the expression is the sole content of a widget (e.g. Text), a
+    // persistent text node is enough. Fragments retain comment boundaries.
+    const start = soleContent ? undefined : document.createComment('jetset:start')
+    let end = soleContent ? undefined : document.createComment('jetset:end')
+    if (start) parent.insertBefore(start, before)
+    if (end) parent.insertBefore(end, before)
     let child: Mounted | undefined
     let current: Content
     let textNode: Text | undefined
-    const stop = watchValue(content as Value<Content>, (next) => {
-      if (next === current && (next instanceof Widget || isMapped(next))) return
-      current = next
-      if (typeof next === 'string' || typeof next === 'number') {
+    let stop: (() => void) | undefined
+    function dispose() {
+      stop?.()
+      child?.dispose()
+      textNode?.remove()
+      start?.remove()
+      end?.remove()
+    }
+    try {
+      stop = watchValue(content as Value<Content>, (next) => {
+        if (child && next === current && (next instanceof Widget || isMapped(next))) return
+        current = next
+        if (typeof next === 'string' || typeof next === 'number') {
+          child?.dispose()
+          child = undefined
+          const text = String(next)
+          if (textNode) {
+            if (textNode.data !== text) textNode.data = text
+          } else {
+            textNode = document.createTextNode(text)
+            parent.insertBefore(textNode, end ?? before)
+          }
+          if (soleContent && end) {
+            end.remove()
+            end = undefined
+          }
+          return
+        }
+        if (!end) {
+          // Promote a text-only expression to an anchored fragment at its
+          // current position, rather than relying on an old insertion point.
+          end = document.createComment('jetset:end')
+          parent.insertBefore(end, textNode ?? before)
+        }
+        textNode?.remove()
+        textNode = undefined
         child?.dispose()
         child = undefined
-        if (textNode) textNode.data = String(next)
-        else {
-          textNode = document.createTextNode(String(next))
-          parent.insertBefore(textNode, end)
-        }
-        return
-      }
-      textNode?.remove()
-      textNode = undefined
-      child?.dispose()
-      child = mountContent(next, parent, end)
-    })
+        child = mountContent(next, parent, end)
+      })
+    } catch (error) {
+      dispose()
+      throw error
+    }
     return {
-      dispose: () => {
-        stop?.()
-        child?.dispose()
-        textNode?.remove()
-        start.remove()
-        end.remove()
-      },
+      dispose,
     }
   }
   if (Array.isArray(content)) {
@@ -449,10 +476,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       for (const [property, value] of declarations) {
         this.addCleanup(
           watchValue(value, (next) => {
+            const serialized = next == null ? '' : String(next)
             if (property.startsWith('--')) {
+              if (el.style.getPropertyValue(property) === serialized) return
               if (next == null) el.style.removeProperty(property)
-              else el.style.setProperty(property, String(next))
-            } else Reflect.set(el.style, property, next == null ? '' : String(next))
+              else el.style.setProperty(property, serialized)
+            } else if (Reflect.get(el.style, property) !== serialized) {
+              Reflect.set(el.style, property, serialized)
+            }
           }),
         )
       }
@@ -460,9 +491,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     for (const [name, value] of this.attributes) {
       this.addCleanup(
         watchValue(value, (next) => {
-          if (next === false || next === null || next === undefined) el.removeAttribute(name)
-          else if (next === true) el.setAttribute(name, '')
-          else el.setAttribute(name, String(next))
+          const serialized =
+            next === false || next == null ? null : next === true ? '' : String(next)
+          if (el.getAttribute(name) === serialized) return
+          if (serialized === null) el.removeAttribute(name)
+          else el.setAttribute(name, serialized)
         }),
       )
     }
@@ -504,7 +537,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.node = el
     parent.insertBefore(el, before)
     this.applyModifiers(el)
-    this.child = mountContent(content, el, null)
+    this.child = mountContent(content, el, null, true)
     this.runInWatchScope(() => this.onMount())
     return el
   }
