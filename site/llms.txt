@@ -1,0 +1,40 @@
+# Jetset — Native DOM. Reactive by design.
+
+> Jetset is an experimental client-side JavaScript and TypeScript framework for developers and AI coding agents. It has persistent widgets, fine-grained reactivity, native DOM and zero external package dependencies.
+
+## Start here
+
+- [Documentation](https://github.com/cedricpierre/jetset/tree/main/docs): Public API and guides.
+- [Getting started](https://github.com/cedricpierre/jetset/blob/main/docs/guide/getting-started.md): Setup and mounting.
+- [Widget guide](https://github.com/cedricpierre/jetset/blob/main/docs/guide/widgets.md): Native UI primitives and modifiers.
+- [Reactivity](https://github.com/cedricpierre/jetset/blob/main/docs/guide/reactivity.md): State, derived values and watchers.
+- [Lists and conditional content](https://github.com/cedricpierre/jetset/blob/main/docs/guide/control-flow.md): Reactive map and when().
+- [Forms](https://github.com/cedricpierre/jetset/blob/main/docs/guide/forms.md): Writable bindings and native controls.
+- [Router](https://github.com/cedricpierre/jetset/blob/main/docs/guide/router.md): Named routes and RouterLink.
+- [Store](https://github.com/cedricpierre/jetset/blob/main/docs/guide/store.md): Shared state and persistence.
+- [Public exports](https://github.com/cedricpierre/jetset/blob/main/packages/index.ts): Current API source.
+- [Runnable example HTML](https://cedricpierre.github.io/jetset/quickstart/index.html): Browser example.
+- [Runnable example JS](https://cedricpierre.github.io/jetset/quickstart/app.js): Exact task manager source.
+- [Runnable example CSS](https://cedricpierre.github.io/jetset/quickstart/styles.css): Application-owned styles.
+- [Builder](https://cedricpierre.github.io/jetset/builder/): Visual widget editor with native JavaScript export.
+- [ES module bundle](https://cedricpierre.github.io/jetset/dist/index.js): Prebuilt browser runtime.
+
+## Minimal conventions
+
+- Instantiate native widgets with new, such as new Box([...]), new Text(...), new Button(...).
+- Mount a single root with new Application(widget).mount('#app').
+- Use reactive(value) for writable state. Read and write its .value.
+- Use reactive(() => expression) for lazy, cached, read-only derived state.
+- Pass reactive references or getter functions to widget content and modifiers for live bindings.
+- Use reactiveArray.map(...) for identity-preserving widget lists, and when(...) for conditional content.
+- Use .style({...}), .class(...), .attr(...) and .on(...) for CSS, classes, attributes and native events.
+- Use class MyWidget extends Widget with render(), onMount() and onUnmount() for composition and explicit resource lifecycles.
+- Use .element to access a mounted native element for integration with browser libraries.
+- Keep layout and visual styling in application CSS. Box is an unstyled generic native container.
+- A plain JavaScript app can import the prebuilt ES module over HTTP; TypeScript still needs transpilation.
+
+## What not to generate
+
+Do not invent JSX, TSX, template directives, React-style hooks, Virtual DOM, mandatory application build configuration or Jetset-specific CSS utilities. Jetset does not yet support SSR or hydration. It is not published to npm yet. Framework-specific third-party components may require an adapter.
+
+Prefer the current public exports and guides over assumptions from other frameworks.

@@ -163,6 +163,18 @@ test('binds an input to a nested field through object replacements', () => {
 
 test('applies explicit CSS units, unitless values and reactive removal', () => {
   new Box().style({
+    // @ts-expect-error Unknown native CSS property.
+    backgroundColour: 'red',
+  })
+  new Box().style({
+    // @ts-expect-error DOM methods are not CSS properties.
+    setProperty: 'invalid',
+  })
+  new Box().style({
+    // @ts-expect-error Whole declarations are not individual CSS properties.
+    cssText: 'color: red',
+  })
+  new Box().style({
     // @ts-expect-error Lengths other than zero need a unit.
     gap: 16,
   })

@@ -21,6 +21,10 @@ cpSync(fromRoot('example'), fromRoot('pages-dist/example'), {
   recursive: true,
   filter: (source) => source !== fromRoot('example/tests'),
 })
+cpSync(fromRoot('builder'), fromRoot('pages-dist/builder'), {
+  recursive: true,
+  filter: (source) => source !== fromRoot('builder/tests'),
+})
 mkdirSync(fromRoot('pages-dist/dist'))
 copyFileSync(bundle, fromRoot('pages-dist/dist/index.js'))
 if (existsSync(fromRoot('dist/index.js.map'))) {

@@ -1,4 +1,3 @@
-import type { Properties } from 'csstype'
 import {
   isMapped,
   isReactive,
@@ -34,8 +33,51 @@ export type Content =
   | Readonly<Reactive<Content>>
   | (() => Content)
   | readonly Content[]
+// Use the browser's own declarations for property-name completion without external types.
+type CSSProperty = Exclude<
+  Extract<
+    {
+      [K in keyof CSSStyleDeclaration]: CSSStyleDeclaration[K] extends string ? K : never
+    }[keyof CSSStyleDeclaration],
+    string
+  >,
+  'cssText'
+>
+// Non-zero numeric values are restricted to common unitless native properties.
+type UnitlessProperty =
+  | 'animationIterationCount'
+  | 'aspectRatio'
+  | 'borderImageOutset'
+  | 'borderImageSlice'
+  | 'borderImageWidth'
+  | 'columnCount'
+  | 'fillOpacity'
+  | 'flex'
+  | 'flexGrow'
+  | 'flexShrink'
+  | 'fontWeight'
+  | 'gridArea'
+  | 'gridColumn'
+  | 'gridColumnEnd'
+  | 'gridColumnStart'
+  | 'gridRow'
+  | 'gridRowEnd'
+  | 'gridRowStart'
+  | 'lineHeight'
+  | 'opacity'
+  | 'order'
+  | 'orphans'
+  | 'scale'
+  | 'stopOpacity'
+  | 'strokeDashoffset'
+  | 'strokeOpacity'
+  | 'strokeWidth'
+  | 'tabSize'
+  | 'widows'
+  | 'zIndex'
+  | 'zoom'
 export type Style = {
-  [K in keyof Properties]?: Value<Properties[K] | null | undefined>
+  [K in CSSProperty]?: Value<string | (K extends UnitlessProperty ? number : 0) | null | undefined>
 } & {
   [K in `--${string}`]?: Value<string | number | null | undefined>
 }
