@@ -745,3 +745,50 @@ test('RouterLink renders a real destination and preserves native non-routing cli
     router.dispose()
   }
 })
+
+test('RouterLink generates a native hash-mode URL including basePath and navigates to its logical route', () => {
+  browser.location.href = 'https://example.test/jetset/example/'
+  const router = new Router(
+    [
+      {
+        path: '/',
+        name: 'home',
+      },
+      {
+        path: '/products/:id',
+        name: 'product',
+      },
+    ],
+    {
+      browser,
+      basePath: '/jetset/example/',
+      mode: 'hash',
+    },
+  )
+  const link = new RouterLink('View').to('product', {
+    params: {
+      id: 42,
+    },
+    search: 'tab=details',
+  })
+  const node = mount(link)
+  try {
+    expect(node.href).toBe('https://example.test/jetset/example/#/products/42?tab=details')
+    const event = Object.assign(
+      new Event('click', {
+        cancelable: true,
+      }),
+      {
+        button: 0,
+      },
+    )
+    node.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(router.current.value.name).toBe('product')
+    expect(router.current.value.params.id).toBe('42')
+    expect(router.current.value.search).toBe('?tab=details')
+  } finally {
+    link.unmount()
+    router.dispose()
+  }
+})

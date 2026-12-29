@@ -1,18 +1,17 @@
-const endpoint = 'https://api.jsoning.com/mock/public/products'
+// Fetch static data asynchronously, so the example also works on GitHub Pages.
+const endpoint = new URL('./products.json', import.meta.url)
 
 export async function fetchProducts({ signal } = {}) {
   const response = await fetch(endpoint, {
     signal,
   })
-  if (!response.ok) throw new Error(`JSONing API returned ${response.status}`)
+  if (!response.ok) throw new Error(`Sample catalogue returned ${response.status}`)
   return response.json()
 }
 
 export async function fetchProduct(id, { signal } = {}) {
-  const response = await fetch(`${endpoint}/${encodeURIComponent(id)}`, {
+  const products = await fetchProducts({
     signal,
   })
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error(`JSONing API returned ${response.status}`)
-  return response.json()
+  return products.find((product) => String(product.id) === String(id)) ?? null
 }

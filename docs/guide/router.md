@@ -79,6 +79,36 @@ const pageTitle = new Text(() => String(router.current.value.meta.title ?? 'Not 
 
 The exported `RouteMeta` interface accepts application-defined fields. In TypeScript, narrow unknown metadata values before using them, or augment the interface with your own typed fields.
 
-For direct visits and reloads at nested client-side routes, configure your host to return the application's HTML. Route guards are not implemented.
+## Deployment and URL modes
+
+The default router uses browser history with `basePath: '/'`. When the application is hosted under a subdirectory, use the `RouterOptions` second argument. Route definitions and path strings given to `navigate()` or `href()` are relative to the application, not the host root.
+
+```ts
+const router = new Router(
+  [
+    {
+      path: '/',
+      name: 'home',
+      component: new Text('Home'),
+    },
+    {
+      path: '/products/:id',
+      name: 'product',
+    },
+  ],
+  {
+    basePath: '/jetset/example/',
+    mode: 'hash',
+  },
+)
+```
+
+With this configuration `router.href({ name: 'product', params: { id: 42 } })` generates `https://cedricpierre.github.io/jetset/example/#/products/42` when hosted at that origin. The route's `pathname` is `/products/42`; `href` is the actual browser URL. Query strings and in-app fragments belong inside the route fragment (for example `#/products/42?tab=details#price`). Hash mode does not scroll to an in-app fragment automatically. A hashless URL starts at the application root, and a document query is independent of route search.
+
+History mode with a base path produces ordinary prefixed paths, e.g. `/jetset/example/products/42`. Direct visits and reloads in history mode require a host rewrite to the application's HTML. Hash mode is intended for static hosting such as GitHub Pages and does not require that rewrite. Absolute same-origin browser URLs are accepted only within the configured base path; ordinary absolute path strings are application-relative. The trailing slash on the base path is normalized.
+
+The legacy second-argument browser adapter remains supported. To supply both an adapter and options, use `{ browser, basePath, mode }`.
+
+Route guards are not implemented.
 
 See the [routing example](https://github.com/cedricpierre/jetset/tree/main/example).

@@ -41,6 +41,15 @@ export interface NamedDestination {
 
 export type Destination = string | NamedDestination
 type Browser = Pick<Window, 'location' | 'history' | 'addEventListener' | 'removeEventListener'>
+
+export interface RouterOptions {
+  /** Root directory of the application. Defaults to '/'. */
+  readonly basePath?: string
+  /** History uses the pathname; hash keeps the route in the fragment for static hosts. */
+  readonly mode?: 'history' | 'hash'
+  /** Browser adapter; defaults to window. */
+  readonly browser?: Browser
+}
 type Segment =
   | {
       literal: string
@@ -130,9 +139,9 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
   })
 }
 
-function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocation {
+function matchLocation(routes: readonly CompiledRoute[], url: URL, href = url.href): RouteLocation {
   const location = {
-    href: url.href,
+    href,
     pathname: url.pathname,
     search: url.search,
     hash: url.hash,
@@ -186,18 +195,58 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL): RouteLocatio
   }
 }
 
+function normalizeBasePath(path: string): string {
+  if (
+    !path.startsWith('/') ||
+    path.includes('//') ||
+    /[?#\\\s]/.test(path) ||
+    pathSegments(path).some((part) => {
+      try {
+        const decoded = decodeURIComponent(part)
+        return decoded === '.' || decoded === '..' || /[/\\]/.test(decoded)
+      } catch {
+        return true
+      }
+    })
+  ) {
+    throw new Error('Router basePath must be an absolute directory path')
+  }
+  const normalized = new URL(path, 'https://jetset.invalid').pathname
+  return normalized.endsWith('/') ? normalized : `${normalized}/`
+}
+
+function isSameOrigin(url: URL, base: URL): boolean {
+  return (
+    url.origin === base.origin && url.protocol === base.protocol && !url.username && !url.password
+  )
+}
+
 export class Router {
   private readonly routes: CompiledRoute[]
   private readonly browser: Browser
   private readonly location: Reactive<RouteLocation>
+  private readonly basePath: string
+  private readonly mode: NonNullable<RouterOptions['mode']>
   private lastHref: string
 
-  constructor(routes: readonly Route[], browser: Browser = window) {
+  constructor(routes: readonly Route[], options?: RouterOptions)
+  constructor(routes: readonly Route[], browser: Browser)
+  constructor(routes: readonly Route[], optionsOrBrowser: RouterOptions | Browser = {}) {
+    const options =
+      'location' in optionsOrBrowser
+        ? {
+            browser: optionsOrBrowser,
+          }
+        : optionsOrBrowser
+    this.basePath = normalizeBasePath(options.basePath ?? '/')
+    this.mode = options.mode ?? 'history'
+    if (this.mode !== 'history' && this.mode !== 'hash') throw new Error('Invalid router mode')
+    const browser = options.browser ?? window
     this.routes = compileRoutes(routes)
     this.browser = browser
     const url = new URL(browser.location.href)
     this.lastHref = url.href
-    this.location = reactive(matchLocation(this.routes, url))
+    this.location = reactive(this.match(url))
     browser.addEventListener('popstate', this.sync)
     browser.addEventListener('hashchange', this.sync)
     registerRouter(browser, this)
@@ -207,17 +256,30 @@ export class Router {
     return this.location
   }
 
-  /** Resolve a path, relative URL or named destination to a same-origin URL. */
+  /** Resolve an app-relative path, same-origin URL or named destination to a browser URL. */
   href(to: Destination): string {
     const base = new URL(this.browser.location.href)
-    const url = typeof to === 'string' ? new URL(to, base) : this.namedUrl(to, base)
-    if (
-      url.origin !== base.origin ||
-      url.protocol !== base.protocol ||
-      url.username ||
-      url.password
-    ) {
+    const current = this.routeUrl(base) ?? new URL('/', base)
+    const route = typeof to === 'string' ? new URL(to, current) : this.namedUrl(to, current)
+    if (!isSameOrigin(route, base)) {
       throw new Error('Router navigation requires a same-origin URL without credentials')
+    }
+
+    // Absolute URLs refer to the browser location, while path strings refer to the app.
+    if (typeof to === 'string' && /^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(to.trim())) {
+      if (!this.routeUrl(route)) throw new Error('Router navigation URL is outside basePath')
+      return route.href
+    }
+
+    const url = new URL(base)
+    if (this.mode === 'hash') {
+      url.pathname = this.basePath
+      // The document query is independent of the app route's query.
+      url.hash = `${route.pathname}${route.search}${route.hash}`
+    } else {
+      url.pathname = `${this.basePath.slice(0, -1)}${route.pathname}`
+      url.search = route.search
+      url.hash = route.hash
     }
     return url.href
   }
@@ -252,9 +314,30 @@ export class Router {
   private readonly sync = (): void => {
     const href = this.browser.location.href
     if (href === this.lastHref) return
-    const location = matchLocation(this.routes, new URL(href))
+    const location = this.match(new URL(href))
     this.lastHref = href
     this.location.value = location
+  }
+
+  private match(url: URL): RouteLocation {
+    const route = this.routeUrl(url)
+    return route ? matchLocation(this.routes, route, url.href) : matchLocation([], url)
+  }
+
+  private routeUrl(url: URL): URL | undefined {
+    const prefix = this.basePath.slice(0, -1)
+    if (url.pathname !== prefix && !url.pathname.startsWith(this.basePath)) return undefined
+    if (this.mode === 'history') {
+      const route = new URL(url)
+      route.pathname = url.pathname.slice(prefix.length) || '/'
+      return route
+    }
+    // A hashless document starts at the application root. The physical query
+    // remains outside the route, and a second hash marks an in-app fragment.
+    if (!url.hash) return new URL('/', url)
+    if (!url.hash.startsWith('#/')) return undefined
+    const route = new URL(url.hash.slice(1), url.origin)
+    return isSameOrigin(route, url) && !url.hash.startsWith('#//') ? route : undefined
   }
 
   private namedUrl(to: NamedDestination, base: URL): URL {

@@ -14,9 +14,9 @@ Bun builds a standard ESM bundle from `packages/index.ts`. TypeScript emits its 
 ## Module boundaries
 
 ```text
-ui    -> dom    -> core
-ui    -> router -> core
-store -> core
+widgets -> dom -> core
+router  -> dom -> core
+store   -> core
 ```
 
 Source modules import each other directly; the examples use the public `@jetset/jetset` entry point. Core is platform-independent and must stay free of DOM or browser dependencies.
@@ -27,7 +27,7 @@ Use `bun run check` before opening a pull request. It does not modify files. Use
 
 ## Limitations
 
-Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it does not provide guards or automatically render route outlets. Reactive array `.map()` subscriptions reconcile factory results by object identity and index with an internal WeakMap (and a Map for primitive values). DOM mounts and moves the corresponding ranges without wrapper elements. Ordinary dynamic arrays are rebuilt on updates. Core `when()` produces a lazy conditional expression consumed by the ordinary content renderer. SSR, hydration, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
+Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it supports history and hash routing, base paths and explicit route outlets but does not provide guards. Reactive array `.map()` subscriptions reconcile factory results by object identity and index with an internal WeakMap (and a Map for primitive values). DOM mounts and moves the corresponding ranges without wrapper elements. Ordinary dynamic arrays are rebuilt on updates. Core `when()` produces a lazy conditional expression consumed by the ordinary content renderer. SSR, hydration, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
 
 ## Documentation workflow
 
@@ -36,3 +36,7 @@ Edit the English Markdown guides under `docs/guide/` and link new pages from [th
 The proposed site generator is VitePress. It can build these guides as a static documentation site without adding a runtime dependency to Jetset. TypeDoc can generate an API reference from `packages/index.ts` and TypeScript documentation comments.
 
 Neither generator is configured yet. When adding them, keep their dependencies development-only, verify the documentation build in CI and publish only to an authorized hosting destination.
+
+## GitHub Pages
+
+`bun run build:pages` assembles the homepage, built bundle and demonstration in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the example data is bundled locally and loaded through fetch.
