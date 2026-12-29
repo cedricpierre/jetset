@@ -195,7 +195,7 @@ new Application([
         new Paragraph('JavaScript · TypeScript · Native DOM').class('eyebrow'),
         new Heading('Native DOM. Reactive by design.').class('headline'),
         new Paragraph(
-          'An object-oriented framework for building reactive web applications with persistent widgets, real browser elements and fine-grained state management.',
+          'An object-oriented frontend framework for developers and AI agents. Build reactive web applications with persistent widgets, real browser elements and standard JavaScript.',
         ).class('intro'),
         new Paragraph('No virtual DOM. No dependencies. No framework-specific compiler.').class(
           'hero-promise',
@@ -207,6 +207,31 @@ new Application([
         new Paragraph('Early prototype · Unpublished on npm').class('status'),
       ]).class('hero-copy'),
     ]).class('hero'),
+    new Section([
+      new Box([
+        new Box([
+          new Heading('Easy for humans. Easy for AI agents.', 2).class('section-title'),
+          new Paragraph(
+            'Jetset gives coding agents a small, explicit vocabulary. Generate ordinary JavaScript, edit the widgets that matter, and run the result directly in a browser.',
+          ).class('section-copy'),
+          link('Read the agent reference (llms.txt)', './llms.txt', 'secondary'),
+        ]).class('agent-intro'),
+        new Box([
+          feature(
+            'Generate',
+            'Use familiar classes, native CSS, events and a single reactive API. No templates, hooks, compiler configuration or external runtime dependencies to learn.',
+          ),
+          feature(
+            'Understand & edit',
+            'UI structure, state, bindings and lifecycle are expressed in regular code. Agents can inspect a widget and change a targeted behavior without translating another syntax.',
+          ),
+          feature(
+            'Run & verify',
+            'Load the ES module over HTTP, inspect real DOM nodes, trigger native events and test visible changes. No mandatory application build pipeline.',
+          ),
+        ]).class('agent-workflow'),
+      ]).class('agent-layout'),
+    ]).class('agent-section'),
     new Section([
       new Heading('Less abstraction. More control.', 2).class('section-title'),
       new Box(principles.map(([title, description]) => feature(title, description))).class(

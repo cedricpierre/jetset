@@ -351,3 +351,39 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.agent-section {
+  border-top: 1px solid var(--line);
+  padding-block: 36px 48px;
+}
+.agent-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 42px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #171d23;
+}
+.agent-intro .section-copy {
+  margin-bottom: 22px;
+}
+.agent-workflow {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+}
+.agent-workflow .feature {
+  border-left: 2px solid #6caa9c;
+  padding-left: 18px;
+}
+.agent-workflow .feature h2 {
+  color: var(--accent);
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .agent-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}

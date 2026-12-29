@@ -2,7 +2,7 @@
 
 **Native DOM. Reactive by design.**
 
-Jetset is an experimental, widget-based TypeScript framework for composing native DOM elements with fine-grained reactivity. It uses no JSX, HTML templates, virtual DOM, or framework-specific compiler.
+Jetset is an experimental, widget-based TypeScript framework for developers and AI coding agents to compose native DOM elements with fine-grained reactivity. It uses no JSX, HTML templates, virtual DOM, or framework-specific compiler.
 
 > **Status: early prototype, not production-ready.** The package is not published to npm.
 
@@ -18,6 +18,7 @@ Start with the [documentation](docs/index.md) for guided examples, API usage and
 - **One reactive API.** `reactive(value)` creates writable state and `reactive(getter)` creates a lazy, cached, read-only derived reference. Both expose `.value`.
 - **Native DOM.** Browser elements, styles and events are updated directly. No virtual DOM, component render loop or mandatory application build step.
 - **Zero external dependencies.** The library uses only JavaScript, the browser DOM and native TypeScript types. Build and development tooling is kept separate.
+- **Agent-friendly.** A compact API, standard JavaScript, explicit lifecycles and native DOM make applications straightforward to generate, inspect, edit and test. See the [plain-text agent reference](https://cedricpierre.github.io/jetset/llms.txt).
 - **CSS agnostic and interoperable.** Choose any styling approach and integrate native DOM libraries through real elements. Framework-specific components may require an adapter.
 - **Composition.** Use `Box`, `Text`, `Button` and your own widget classes.
 - **JavaScript syntax.** Use `map()`, ternaries and callbacks instead of template directives.
