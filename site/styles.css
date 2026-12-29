@@ -59,11 +59,10 @@ button:focus-visible {
   color: var(--muted);
 }
 .hero {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 64px;
-  align-items: center;
-  padding-block: 96px 72px;
+  padding-block: 70px 44px;
+}
+.hero-copy {
+  max-width: 850px;
 }
 .eyebrow {
   color: var(--accent);
@@ -151,41 +150,77 @@ button:focus-visible {
     monospace;
   overflow: auto;
 }
-.counter {
-  border-top: 1px solid var(--line);
-  background: #14191f;
-  padding: 22px;
-  text-align: center;
+.quickstart {
+  padding-bottom: 48px;
 }
-.count {
-  display: block;
-  font-size: 44px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin: 12px;
+.example-heading h2 {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+  margin: 0 0 6px;
 }
-.counter-controls {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-.counter-controls button {
-  border: 1px solid #53675f;
-  background: #20342e;
-  color: var(--accent);
-  border-radius: 8px;
-  padding: 8px 22px;
-  font-weight: 650;
-}
-.counter-controls button:hover {
-  background: #2e4a40;
-}
-.reset {
-  border: 0;
-  padding: 10px 16px 0;
-  background: transparent;
+.example-heading p,
+.example-note {
   color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.example-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 20px;
+}
+.file-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.file-tabs button,
+.copy-source {
+  background: transparent;
+  padding: 6px 8px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+}
+.file-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #23332f;
+}
+.copy-source {
+  border-color: var(--line);
+}
+.copy-source:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.code {
+  height: 420px;
+  white-space: pre;
+}
+.source-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
   font-size: 12px;
+  color: var(--muted);
+}
+.source-status a,
+.example-note a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.live-frame {
+  display: block;
+  width: 100%;
+  height: 470px;
+  border: 0;
+  background: #14191f;
 }
 .features {
   display: grid;
@@ -239,9 +274,13 @@ button:focus-visible {
     gap: 16px;
   }
   .hero {
+    padding-block: 48px 32px;
+  }
+  .example-grid {
     grid-template-columns: 1fr;
-    padding-block: 48px 40px;
-    gap: 30px;
+  }
+  .editor-bar {
+    padding-inline: 12px;
   }
   .features {
     grid-template-columns: 1fr;

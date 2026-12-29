@@ -44,4 +44,4 @@ Persistence restores a JSON snapshot at construction and synchronously writes ch
 
 Call `dispose()` to stop persistence subscriptions. The underlying state remains usable. Cross-tab synchronization is not implemented.
 
-See the [profile example](https://github.com/cedricpierre/jetset/tree/main/example).
+See the [ERP example](https://github.com/cedricpierre/jetset/tree/main/example).
