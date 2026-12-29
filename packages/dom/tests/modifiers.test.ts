@@ -583,3 +583,67 @@ test('skips redundant attribute and CSS writes while applying changed values', (
     box.unmount()
   }
 })
+
+test('does not allocate Map or Set for an unmodified empty widget', () => {
+  // Preallocate the fake DOM element: its own collections are not widget allocations.
+  const native = new TestElement('div')
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      createElement: () => native,
+    },
+  })
+  const NativeMap = globalThis.Map
+  const NativeSet = globalThis.Set
+  let maps = 0
+  let sets = 0
+  globalThis.Map = new Proxy(NativeMap, {
+    construct(target, args, newTarget) {
+      maps++
+      return Reflect.construct(target, args, newTarget)
+    },
+  })
+  globalThis.Set = new Proxy(NativeSet, {
+    construct(target, args, newTarget) {
+      sets++
+      return Reflect.construct(target, args, newTarget)
+    },
+  })
+  try {
+    const widget = new (class extends Widget {})()
+    widget.mountTo(parent)
+    widget.unmount()
+  } finally {
+    globalThis.Map = NativeMap
+    globalThis.Set = NativeSet
+  }
+  expect(maps).toBe(0)
+  expect(sets).toBe(0)
+})
+
+test('allocates modifier collections only when used and releases empty handlers', () => {
+  const widget = new (class extends Widget {})()
+  const state = widget as unknown as Record<string, unknown>
+  const handler = () => {}
+  for (const key of [
+    'classes',
+    'styles',
+    'attributes',
+    'handlers',
+    'bindings',
+    'cleanups',
+  ]) {
+    expect(state[key]).toBeUndefined()
+  }
+  widget.attr('title', 'example')
+  expect(Array.isArray(state.attributes)).toBe(true)
+  expect(state.classes).toBeUndefined()
+  expect(state.handlers).toBeUndefined()
+  widget.on('click', handler)
+  expect(state.handlers).toBeInstanceOf(Map)
+  widget.off('click', handler)
+  expect(state.handlers).toBeUndefined()
+  widget.mountTo(parent)
+  widget.unmount()
+  expect(state.cleanups).toBeUndefined()
+})
