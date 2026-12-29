@@ -405,7 +405,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    const handlers = (this.handlers ??= new Map())
+    const handlers = (this.handlers ??= new Map<string, Map<EventListener, EventListener>>())
     let listeners = handlers.get(name)
     if (!listeners) {
       listeners = new Map<EventListener, EventListener>()
@@ -413,7 +413,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
     if (!listeners.has(handler)) {
       const widget = this
-      listeners.set(handler, function (this: EventTarget, event) {
+      listeners.set(handler, function (this: EventTarget, event: Event) {
         widget.runInWatchScope(() => handler.call(this, event))
       })
     }
