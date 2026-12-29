@@ -1,10 +1,5 @@
 import type { Mapped, MappedEntry } from '../../core/src/index.js'
-import type { Content, Mounted } from './widget.js'
-
-type Row = Mounted & {
-  readonly first: Node
-  readonly last: Node
-}
+import type { Content, Mounted, MountedRange } from './widget.js'
 
 function range(start: Node, end: Node): Node[] {
   const nodes: Node[] = []
@@ -57,14 +52,13 @@ export function mountMapped(
   mapping: Mapped<Content>,
   parent: Node,
   before: Node | null,
-  mount: (content: Content, parent: Node, before: Node | null) => Mounted,
-  mountSingle: (content: Content, parent: Node, before: Node | null) => Row | undefined,
+  mount: (content: Content, parent: Node, before: Node | null, mode: 'row') => MountedRange,
 ): Mounted {
   const start = document.createComment('jetset:map')
   const end = document.createComment('jetset:end')
   parent.insertBefore(start, before)
   parent.insertBefore(end, before)
-  const rows = new Map<MappedEntry<Content>, Row>()
+  const rows = new Map<MappedEntry<Content>, MountedRange>()
   let previous: readonly MappedEntry<Content>[] | undefined = []
   let stop: (() => void) | undefined
   function dispose() {
@@ -97,31 +91,7 @@ export function mountMapped(
       }
       for (const entry of entries) {
         if (rows.has(entry)) continue
-        const single = mountSingle(entry.content, parent, end)
-        if (single) {
-          rows.set(entry, single)
-          continue
-        }
-        const first = document.createComment('jetset:item')
-        const last = document.createComment('jetset:end')
-        parent.insertBefore(first, end)
-        parent.insertBefore(last, end)
-        try {
-          const child = mount(entry.content, parent, last)
-          rows.set(entry, {
-            first,
-            last,
-            dispose() {
-              child.dispose()
-              first.remove()
-              last.remove()
-            },
-          })
-        } catch (error) {
-          first.remove()
-          last.remove()
-          throw error
-        }
+        rows.set(entry, mount(entry.content, parent, end, 'row'))
       }
       let next: Node = end
       for (let index = entries.length - 1; index >= 0; index--) {
