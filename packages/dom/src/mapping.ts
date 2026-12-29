@@ -58,6 +58,7 @@ export function mountMapped(
   parent: Node,
   before: Node | null,
   mount: (content: Content, parent: Node, before: Node | null) => Mounted,
+  mountSingle: (content: Content, parent: Node, before: Node | null) => Row | undefined,
 ): Mounted {
   const start = document.createComment('jetset:map')
   const end = document.createComment('jetset:end')
@@ -96,6 +97,11 @@ export function mountMapped(
       }
       for (const entry of entries) {
         if (rows.has(entry)) continue
+        const single = mountSingle(entry.content, parent, end)
+        if (single) {
+          rows.set(entry, single)
+          continue
+        }
         const first = document.createComment('jetset:item')
         const last = document.createComment('jetset:end')
         parent.insertBefore(first, end)
@@ -126,9 +132,12 @@ export function mountMapped(
         // Keep the longest already-ordered subsequence in place. Move other
         // ranges only if their trailing anchor is not already in position.
         if (!stable.has(index) && row.last.nextSibling !== next) {
-          for (const node of range(row.first, row.last).reverse()) {
-            if (node.nextSibling !== next) parent.insertBefore(node, next)
-            next = node
+          if (row.first === row.last) parent.insertBefore(row.first, next)
+          else {
+            for (const node of range(row.first, row.last).reverse()) {
+              if (node.nextSibling !== next) parent.insertBefore(node, next)
+              next = node
+            }
           }
         }
         next = row.first
