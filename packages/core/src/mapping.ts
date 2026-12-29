@@ -1,4 +1,10 @@
-import { batch, type Reactive, reactive, watch } from './reactivity.js'
+import { batch, isReactive, type Reactive, reactive, watch } from './reactivity.js'
+
+/** Explicit identifiers must be stable and unique within a projection. */
+export type Key = string | number | symbol
+export type KeySelector<T> = keyof T | ((item: T) => Key | Readonly<Reactive<Key>>)
+// Runtime implementations operate on erased item types; public .map() keeps keyof T.
+export type MappingKey<T> = PropertyKey | KeySelector<T>
 
 /** One occurrence of an item, with a stable result while it remains present. */
 export interface MappedEntry<R> {
@@ -17,73 +23,87 @@ export function isMapped(value: unknown): value is Mapped<unknown> {
   return typeof value === 'object' && value !== null && mappingBrand in value
 }
 
-type Entry<R> = MappedEntry<R> & {
-  readonly index: Reactive<number>
+type Projection<T, R> = MappedEntry<R> & {
+  /** Rebind a retained record, or return false when its native shape needs a new factory result. */
+  readonly replace?: (item: T) => boolean
 }
-type Bucket<R> = Map<number, Entry<R>>
+type Entry<T, R> = Projection<T, R> & {
+  readonly index: Reactive<number>
+  item: T
+}
+type Bucket<T, R> = Map<number, Entry<T, R>>
 
-// Objects are weakly keyed; primitives require a regular Map. Each bucket
-// distinguishes occurrences by their actual array index, including sparse arrays.
-class IdentityCache<T, R> {
-  private objects = new WeakMap<object, Bucket<R>>()
-  private primitives = new Map<T | symbol, Bucket<R>>()
-  private static readonly negativeZero = Symbol('negative zero')
+// Map uses SameValueZero; preserve the distinction between 0 and -0.
+const negativeZero = Symbol('negative zero')
 
-  get(item: T): Bucket<R> | undefined {
-    if ((typeof item === 'object' && item !== null) || typeof item === 'function')
-      return this.objects.get(item)
-    return this.primitives.get(Object.is(item, -0) ? IdentityCache.negativeZero : item)
+function resolveKey(value: unknown): Key {
+  const identifier = isReactive(value) ? value.value : value
+  if (
+    typeof identifier !== 'string' &&
+    typeof identifier !== 'number' &&
+    typeof identifier !== 'symbol'
+  ) {
+    throw new TypeError('Mapping key must resolve to a string, number or symbol')
   }
+  return identifier
+}
 
-  set(item: T, index: number, entry: Entry<R>): void {
-    let bucket = this.get(item)
-    if (!bucket) {
-      bucket = new Map()
-      if ((typeof item === 'object' && item !== null) || typeof item === 'function')
-        this.objects.set(item, bucket)
-      else this.primitives.set(Object.is(item, -0) ? IdentityCache.negativeZero : item, bucket)
-    }
-    bucket.set(index, entry)
-  }
+function getIdentifier<T>(item: T, key?: MappingKey<T>): unknown {
+  if (typeof key === 'function') return resolveKey(key(item))
+  if (key !== undefined) return resolveKey(item?.[key as keyof T])
+  return item
 }
 
 /** Internal implementation of reactive array .map(). */
 export function createMapping<T, R>(
   items: () => readonly T[],
-  create: (item: T, index: Readonly<Reactive<number>>) => R,
+  create: (item: T, index: Readonly<Reactive<number>>) => Projection<T, R>,
+  key?: MappingKey<T>,
 ): Mapped<R> {
   return {
     [mappingBrand]: true,
     subscribe(update) {
-      let previous = new IdentityCache<T, R>()
+      // Only entries still present in the collection are retained.
+      let previous = new Map<unknown, Bucket<T, R>>()
       const stop = watch(
         () => {
           const snapshot: {
             item: T
             index: number
+            identifier: unknown
           }[] = []
+          const identifiers = key === undefined ? undefined : new Set<unknown>()
           items().forEach((item, index) => {
+            const identifier = getIdentifier(item, key)
+            const normalized = Object.is(identifier, -0) ? negativeZero : identifier
+            if (identifiers) {
+              if (identifiers.has(normalized)) {
+                throw new Error(`Duplicate mapping key: ${String(identifier)}`)
+              }
+              identifiers.add(normalized)
+            }
             snapshot.push({
               item,
               index,
+              identifier: normalized,
             })
           })
           return snapshot
         },
         (snapshot) => {
-          const next = new IdentityCache<T, R>()
-          const used = new Set<Entry<R>>()
-          // Reserve all exact identity + index matches before matching moved duplicates.
-          const matches = snapshot.map(({ item, index }) => {
-            const entry = previous.get(item)?.get(index)
+          const next = new Map<unknown, Bucket<T, R>>()
+          const used = new Set<Entry<T, R>>()
+          // Reserve all exact identifier + index matches before matching moved duplicates.
+          const matches = snapshot.map(({ identifier, index }) => {
+            const entry = previous.get(identifier)?.get(index)
             if (entry) used.add(entry)
             return entry
           })
-          const remaining = new Map<Bucket<R>, Iterator<Entry<R>>>()
+          const remaining = new Map<Bucket<T, R>, Iterator<Entry<T, R>>>()
           batch(() => {
-            const entries = snapshot.map(({ item, index }, position) => {
+            const entries = snapshot.map(({ item, index, identifier }, position) => {
               let entry = matches[position]
-              const bucket = previous.get(item)
+              const bucket = previous.get(identifier)
               if (!entry && bucket) {
                 let iterator = remaining.get(bucket)
                 if (!iterator) {
@@ -102,14 +122,24 @@ export function createMapping<T, R>(
                   break
                 }
               }
+              if (entry && !Object.is(entry.item, item)) {
+                if (entry.replace?.(item)) entry.item = item
+                else entry = undefined
+              }
               if (!entry) {
                 const position = reactive(index)
                 entry = {
-                  content: create(item, position),
+                  ...create(item, position),
                   index: position,
+                  item,
                 }
               } else entry.index.value = index
-              next.set(item, index, entry)
+              let nextBucket = next.get(identifier)
+              if (!nextBucket) {
+                nextBucket = new Map()
+                next.set(identifier, nextBucket)
+              }
+              nextBucket.set(index, entry)
               return entry
             })
             update(entries)
@@ -122,7 +152,7 @@ export function createMapping<T, R>(
       )
       return () => {
         stop()
-        previous = new IdentityCache<T, R>()
+        previous.clear()
       }
     },
   }

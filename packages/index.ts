@@ -2,6 +2,8 @@ export {
   batch,
   isReactive,
   isWritableReactive,
+  type Key,
+  type KeySelector,
   type Mapped,
   type MappedEntry,
   type Reactive,

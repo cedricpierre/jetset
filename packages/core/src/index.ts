@@ -1,4 +1,4 @@
-export { isMapped, type Mapped, type MappedEntry } from './mapping.js'
+export { isMapped, type Key, type KeySelector, type Mapped, type MappedEntry } from './mapping.js'
 export {
   batch,
   createWritable,

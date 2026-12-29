@@ -25,21 +25,63 @@ const view = new Box([
 })
 ```
 
-The factory runs for new occurrences in the collection. Each subscription maintains its own cache, using a WeakMap for object identity and a Map for primitive values, with an index for each occurrence. Jetset reuses the result while the same item remains in the collection.
+The factory runs for new occurrences in the collection. Each subscription maintains its own Map of retained entries, using object identity or primitive values by default, with an index for each occurrence. Jetset reuses the result while the same item remains in the collection.
 
-| Change                                 | Result                           |
-| -------------------------------------- | -------------------------------- |
-| Modify an existing reactive name       | Update text only                 |
-| Append an object                       | Create its content               |
-| Reverse or sort existing objects       | Move their mounted content       |
-| Remove an object                       | Unmount its content              |
-| Replace an object with a new reference | Mount new content for that entry |
+| Change                                            | Result                           |
+| ------------------------------------------------- | -------------------------------- |
+| Modify an existing reactive name                  | Update text only                 |
+| Append an object                                  | Create its content               |
+| Reverse or sort existing objects                  | Move their mounted content       |
+| Remove an object                                  | Unmount its content              |
+| Replace an object with a new reference (no key)   | Mount new content for that entry |
+| Replace a plain record with the same explicit key | Rebind its existing content      |
 
 Repeated references and primitive values are supported. Each occurrence receives its own factory result. Duplicate occurrences of the same reference are matched at the same index first, then remaining occurrences are matched in their previous order. A moved item keeps its widget even if its index changes.
 
-An immutable replacement with the same application-level ID still has a different object identity. No explicit widget key is needed. A factory must return distinct widget instances for occurrences that are displayed simultaneously.
+Without a key, an immutable replacement with the same application-level ID still has a different object identity. A factory must return distinct widget instances for occurrences that are displayed simultaneously.
 
-The factory can return multiple children or nested reactive mappings. The optional second argument is a read-only reactive index:
+### Optional keys for immutable data
+
+Pass a property name or a selector as the second argument of `.map(factory, key?)` to identify records by their logical identifier instead of their reference:
+
+```ts
+const users = reactive([
+  {
+    id: 1,
+    name: 'Ada',
+  },
+  {
+    id: 2,
+    name: 'Bob',
+  },
+])
+
+const list = new Box(users.map((user) => new Text(user.name), 'id'))
+
+// Same strategy using a selector:
+// users.map((user) => new Text(user.name), user => user.id)
+
+users.value = [
+  {
+    id: 2,
+    name: 'Robert',
+  },
+  {
+    id: 1,
+    name: 'Ann',
+  },
+]
+```
+
+Both widgets retain their instances, DOM nodes and local state, including when their positions change. Captured plain-record field bindings follow the replacement record, and writable fields update the current source object. The selector receives the source data item, not the mapped row facade. Use a selector for composite keys, for example ``user => `${user.companyId}:${user.id}```. A selector can also return a reactive reference; Jetset resolves and tracks its value.
+
+- Explicit keys are strings, numbers or symbols, unique within a projection. Duplicate or invalid keys throw before reconciliation.
+- Key changes create a new entry. Removed entries are unmounted and released; reinserting a removed key creates new content.
+- Without a key, selection still uses the original item and occurrence index, and duplicate references and primitive values are allowed.
+- Plain-record bindings follow replacement records, not arbitrary values captured as static snapshots inside the factory. Native primitives, arrays, functions and class instances retain their native shape: if a different value has the same key but cannot be rebound, that entry is recreated.
+- Keyed mappings also work on derived reactive arrays. Each subscription has its own entries and bindings.
+
+The factory can return multiple children or nested reactive mappings. The optional second **factory callback** argument is a read-only reactive index (distinct from the optional key passed to `.map()`):
 
 ```ts
 users.map((u, index) => [

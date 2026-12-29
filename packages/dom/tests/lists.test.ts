@@ -639,3 +639,80 @@ test('renders live indices and retains DOM nodes for moved records', () => {
   box.unmount()
   expect(parent.textContent).toBe('')
 })
+
+test('retains all 1,000 keyed DOM nodes on an immutable reload and updates their bindings', () => {
+  const users = reactive(
+    Array.from(
+      {
+        length: 1_000,
+      },
+      (_, id) => ({
+        id,
+        name: `User ${id}`,
+      }),
+    ),
+  )
+  const cards: {
+    card: Box
+    local: ReturnType<typeof reactive<number>>
+  }[] = []
+  const list = new Box(
+    users.map((user, index) => {
+      const local = reactive(0)
+      const card = new Box([
+        new Text(user.name),
+        new Text(index),
+        new Text(local),
+      ])
+      cards.push({
+        card,
+        local,
+      })
+      return card
+    }, 'id'),
+  )
+  list.mountTo(parent)
+  try {
+    const original = cards.map(({ card }) => card.element)
+    const first = cards[0]
+    if (!first) throw new Error('Missing first card')
+    first.local.value = 42
+    users.value = Array.from(
+      {
+        length: 1_000,
+      },
+      (_, id) => ({
+        id,
+        name: `Updated ${id}`,
+      }),
+    ).reverse()
+    expect(cards).toHaveLength(1_000)
+    for (const [id, { card }] of cards.entries()) {
+      const element = original[id]
+      if (!element) throw new Error('Missing original DOM node')
+      expect(card.element).toBe(element)
+      expect(card.element?.textContent).toBe(`Updated ${id}${999 - id}${id === 0 ? 42 : 0}`)
+    }
+    expect(first.local.value).toBe(42)
+    expect(parent.textContent).toBe(
+      [
+        ...cards,
+      ]
+        .reverse()
+        .map(({ card }) => card.element?.textContent)
+        .join(''),
+    )
+    users.value.pop()
+    expect(first.card.element).toBeUndefined()
+    users.value.push({
+      id: 0,
+      name: 'New user',
+    })
+    expect(cards).toHaveLength(1_001)
+    const originalFirst = original[0]
+    if (!originalFirst) throw new Error('Missing original DOM node')
+    expect(cards[1_000]?.card.element).not.toBe(originalFirst)
+  } finally {
+    list.unmount()
+  }
+})

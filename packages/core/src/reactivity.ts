@@ -1,4 +1,4 @@
-import { createMapping, type Mapped } from './mapping.js'
+import { createMapping, type KeySelector, type Mapped, type MappingKey } from './mapping.js'
 
 /** Jetset's single reactive primitive. All values use `.value`. */
 export interface Reactive<T> {
@@ -21,7 +21,10 @@ type Row<T> = T extends readonly unknown[]
       : T
     : T
 type ArrayMapping<T extends readonly unknown[]> = {
-  map<R>(create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R): Mapped<R>
+  map<R>(
+    create: (item: Row<T[number]>, index: Readonly<Reactive<number>>) => R,
+    key?: KeySelector<T[number]>,
+  ): Mapped<R>
 }
 type ReactiveProperties<T> = T extends readonly unknown[] ? ArrayMapping<T> : RecordBindings<T>
 type DerivedReactive<T> = Readonly<Reactive<T>> &
@@ -329,6 +332,99 @@ function rowView(item: unknown): unknown {
   return view
 }
 
+// A keyed record has a per-entry source, so captured field bindings and event
+// handlers follow the latest record rather than the object passed to the factory.
+function keyedRowView(item: Record<PropertyKey, unknown>) {
+  const source = proxify({
+    value: item,
+  })
+  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  const view = new Proxy(Object.create(null) as Record<PropertyKey, unknown>, {
+    get(_target, key) {
+      const current = source.value
+      if (!Object.hasOwn(current, key)) return Reflect.get(current, key)
+      let ref = refs.get(key)
+      if (!ref) {
+        ref = createFieldBinding(source, key)
+        refs.set(key, ref)
+      }
+      return ref
+    },
+    set(_target, key, value) {
+      return Reflect.set(source.value, key, isReactive(value) ? value.value : value)
+    },
+    has(_target, key) {
+      return Reflect.has(source.value, key)
+    },
+    ownKeys() {
+      return Reflect.ownKeys(source.value)
+    },
+    getOwnPropertyDescriptor(_target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(source.value, key)
+      // The facade has no own fixed properties: the source can change.
+      return (
+        descriptor && {
+          ...descriptor,
+          configurable: true,
+        }
+      )
+    },
+    getPrototypeOf() {
+      return Reflect.getPrototypeOf(source.value)
+    },
+    deleteProperty(_target, key) {
+      return Reflect.deleteProperty(source.value, key)
+    },
+    defineProperty(_target, key, descriptor) {
+      // Do not create a non-configurable property on the replaceable facade.
+      return (
+        descriptor.configurable === true && Reflect.defineProperty(source.value, key, descriptor)
+      )
+    },
+    preventExtensions() {
+      return false
+    },
+    setPrototypeOf() {
+      return false
+    },
+  })
+  raw.set(view, raw.get(item) ?? item)
+  return {
+    view,
+    replace(next: unknown) {
+      if (!isPlainRecord(next) || isReactive(next)) return false
+      source.value = next
+      raw.set(view, raw.get(next) ?? next)
+      return true
+    },
+  }
+}
+
+function mapArray<R>(
+  items: () => readonly unknown[],
+  create: (item: unknown, index: Readonly<Reactive<number>>) => R,
+  key?: MappingKey<unknown>,
+): Mapped<R> {
+  return createMapping(
+    items,
+    (item, index) => {
+      if (key !== undefined && isPlainRecord(item) && !isReactive(item)) {
+        const row = keyedRowView(item)
+        return {
+          content: create(row.view, index),
+          replace: row.replace,
+        }
+      }
+      // Native values and class instances are passed through as before. If a
+      // new value has the same key but cannot be rebound, recreate its content.
+      return {
+        content: create(rowView(item), index),
+      }
+    },
+    key,
+  )
+}
+
 function arrayView(
   source: Reactive<readonly unknown[]>,
 ): Reactive<readonly unknown[]> & ReactiveProperties<readonly unknown[]> {
@@ -339,11 +435,11 @@ function arrayView(
     set value(value) {
       source.value = value
     },
-    map<R>(create: (item: unknown, index: Readonly<Reactive<number>>) => R): Mapped<R> {
-      return createMapping(
-        () => source.value,
-        (item, index) => create(rowView(item), index),
-      )
+    map<R>(
+      create: (item: unknown, index: Readonly<Reactive<number>>) => R,
+      key?: MappingKey<unknown>,
+    ): Mapped<R> {
+      return mapArray(() => source.value, create, key)
     },
   }
 }
@@ -381,14 +477,18 @@ function createDerived<T>(getter: () => T): DerivedReactive<T> {
       if (dirty) effect.run()
       return cached
     },
-    map<R>(create: (item: unknown, index: Readonly<Reactive<number>>) => R): Mapped<R> {
-      return createMapping(
+    map<R>(
+      create: (item: unknown, index: Readonly<Reactive<number>>) => R,
+      key?: MappingKey<unknown>,
+    ): Mapped<R> {
+      return mapArray(
         () => {
           const items = result.value
           if (!Array.isArray(items)) throw new TypeError('Reactive mapping requires an array')
           return items
         },
-        (item, index) => create(rowView(item), index),
+        create,
+        key,
       )
     },
   })

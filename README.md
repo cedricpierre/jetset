@@ -103,11 +103,11 @@ users.value.push({
 users.value.reverse()
 ```
 
-Renaming Bob updates only his text. Inserting a record creates only its content; reordering existing records moves their DOM nodes. Removing a record unmounts only its content. Replacing an object mounts new content even when its data ID is the same. TypeScript accepts plain values and bindings for mapped row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
+Renaming Bob updates only his text. Inserting a record creates only its content; reordering existing records moves their DOM nodes. Removing a record unmounts only its content. Without an explicit key, replacing an object mounts new content even when its data ID is the same. TypeScript accepts plain values and bindings for mapped row fields. Use `isReactive(field)` to narrow a field before accessing its `.value`.
 
 ### Reactive lists and conditional content
 
-Reactive `.map()` belongs to core. Each subscription maintains an internal weak cache by object identity and array index (with a separate cache for primitive values). Duplicate occurrences at their previous index are matched first, then remaining occurrences by identity in order. No explicit widget key is needed. When used as content, Jetset mounts each result without creating an HTML wrapper.
+Reactive `.map(factory, key?)` belongs to core. Each subscription maintains a Map of retained entries, identified by object reference or primitive value by default. Duplicate occurrences at their previous index are matched first, then remaining occurrences by identity in order. When used as content, Jetset mounts each result without creating an HTML wrapper.
 
 ```ts
 new Box([
@@ -121,6 +121,37 @@ new Box([
   flexDirection: 'column',
 })
 ```
+
+For immutable updates or API refreshes, pass an optional key as the second argument to `.map()`: a source property name or a selector function.
+
+```ts
+const products = reactive([
+  {
+    id: 1,
+    name: 'Atlas',
+  },
+  {
+    id: 2,
+    name: 'Beacon',
+  },
+])
+
+const view = new Box(products.map((product) => new Text(product.name), 'id'))
+// Equivalent: products.map((product) => new Text(product.name), product => product.id)
+
+products.value = [
+  {
+    id: 2,
+    name: 'Beacon Pro',
+  },
+  {
+    id: 1,
+    name: 'Atlas Pro',
+  },
+]
+```
+
+With a stable key, Jetset keeps the existing widgets and DOM nodes for plain records and rebinds their fields to the latest objects. Explicit keys must resolve to unique strings, numbers or symbols (a selector may also return a reactive key). A changed key creates new content; duplicate or invalid keys throw. Native values and class instances retain their native shape and are recreated if replaced with a different value. See [the control flow guide](docs/guide/control-flow.md#preserve-list-identity) for details.
 
 The optional second callback argument is a read-only reactive index. Bind it directly or read `index.value` in a reactive expression. It updates when its item moves, without recreating that item’s widget. Each result can contain several widgets, reactive expressions or nested mappings. A widget instance cannot be mounted twice.
 
@@ -442,7 +473,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
-- [x] Reactive array mappings that reuse content and DOM nodes by item identity and index
+- [x] Reactive array mappings that reuse content and DOM nodes by item identity or optional keys
 - [x] Custom widget root forwarding
 - [x] No third-party runtime dependencies and a single ESM distribution
 - [x] Shared `Store` with optional persistence and browser `Router` with named and nested routes
