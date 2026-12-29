@@ -922,8 +922,11 @@ test('LIS preserves the order of multiple dynamic nodes over repeated permutatio
 })
 
 test('uses only mapping boundaries for stable widget and primitive rows', () => {
-  const values = reactive(['A', 'B'])
-  const box = new Box(values.map((value) => value === 'A' ? new Text(value) : value))
+  const values = reactive([
+    'A',
+    'B',
+  ])
+  const box = new Box(values.map((value) => (value === 'A' ? new Text(value) : value)))
   box.mountTo(parent)
   try {
     expect(operations.comments).toBe(2)
