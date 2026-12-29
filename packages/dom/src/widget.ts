@@ -244,12 +244,7 @@ function mountContent(
   before: Node | null,
   mode: 'row',
 ): MountedRange
-function mountContent(
-  content: Content,
-  parent: Node,
-  before: Node | null,
-  mode?: boolean,
-): Mounted
+function mountContent(content: Content, parent: Node, before: Node | null, mode?: boolean): Mounted
 function mountContent(
   content: Content,
   parent: Node,
