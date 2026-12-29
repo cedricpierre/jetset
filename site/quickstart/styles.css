@@ -1,0 +1,112 @@
+:root {
+  color-scheme: dark;
+  color: #edf2f5;
+  background: #14191f;
+  font:
+    14px / 1.5 system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 18px;
+}
+.task-app {
+  max-width: 470px;
+  margin: auto;
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+}
+p {
+  color: #a5b0bc;
+  margin: 5px 0 20px;
+}
+.add-task,
+.filters,
+li,
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+input,
+button {
+  font: inherit;
+}
+button,
+.add-task :where(input) {
+  border: 1px solid #3b4650;
+  border-radius: 6px;
+  background: #1d242b;
+  color: inherit;
+  padding: 7px 10px;
+}
+.add-task :where(input) {
+  flex: 1;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+}
+button:where(:hover):where(:not(:disabled)),
+.filters :where(button):where([aria-pressed="true"]) {
+  border-color: #9ce8d3;
+  color: #9ce8d3;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.add-task :where(button) {
+  background: #9ce8d3;
+  color: #102620;
+  font-weight: 650;
+}
+.add-task :where(button):where(:hover):where(:not(:disabled)) {
+  color: #102620;
+  background: #c1f5e6;
+}
+.filters {
+  margin: 18px 0 12px;
+}
+.filters :where(button) {
+  padding: 4px 11px;
+}
+ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+li {
+  justify-content: space-between;
+  border-top: 1px solid #303741;
+  padding: 11px 0;
+}
+label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+label :where(input) {
+  flex: none;
+  accent-color: #9ce8d3;
+}
+.completed span {
+  text-decoration: line-through;
+  color: #a5b0bc;
+}
+li :where(button) {
+  flex: none;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #a5b0bc;
+}
+:focus-visible {
+  outline: 2px solid #9ce8d3;
+  outline-offset: 3px;
+}

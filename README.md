@@ -322,7 +322,7 @@ preferences.update((state) => {
 
 Read `preferences.state.value` in a reactive expression, mutate it directly, or replace it. `update()` batches related mutations. Without a storage adapter the store is entirely in memory. Persistence restores JSON at construction and writes when the serialized state changes. Supply `decode` to validate or migrate saved data and `onError` to report storage or serialization errors. A failed restore falls back to the initial state. Call `dispose()` to stop persistence while keeping the reactive state usable. Persistence is synchronous and does not synchronize across tabs.
 
-The [profile example](example/) shows how separate widgets share a store and restore it from `localStorage` on reload.
+The [ERP example](example/) shows how separate routed widgets share a store and restore mock business records from `localStorage` on reload.
 
 ## Routing
 
@@ -391,7 +391,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Products** to browse and filter a local sample catalogue loaded asynchronously. Select a product to view its details. The example uses hash routing (for example `/example/#/products/1`), so bookmarks and reloads work on static hosting.
+Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. The mock ERP demonstrates a dashboard, inventory adjustments, customers and multi-line sales orders. Create an order to reserve available stock; confirm, ship or cancel it to see the shared state and dashboard update. All prices are integer cents, and data is fictitious and saved locally. Reset the sample data under Settings. The example uses hash routing (for example `/example/#/products/P1`), so bookmarks and reloads work on static hosting.
 
 ## GitHub Pages
 
@@ -402,7 +402,7 @@ bun run build:pages
 python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The site uses the same Jetset bundle as the example. All application assets and routes use project-relative URLs.
+Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
 
 The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
 

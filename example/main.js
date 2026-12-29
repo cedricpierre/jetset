@@ -1,30 +1,46 @@
-import { Application, Header, Heading, Paragraph, RouterView, watch } from '../dist/index.js'
-
-import Menu from './menu.js'
+import {
+  Application,
+  Box,
+  Header,
+  Heading,
+  Main,
+  Paragraph,
+  RouterLink,
+  RouterView,
+  Text,
+  watch,
+} from '../dist/index.js'
 import router from './router.js'
-import { styles } from './styles.js'
+import { Sidebar } from './views.js'
 
 watch(
   router.current,
   (current) => {
-    document.title = `Jetset - ${current.meta.title ?? 'Page not found'}`
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute('content', String(current.meta.description ?? 'Jetset demonstration'))
+    document.title = `${current.meta.title ?? 'Page not found'} · Jetset ERP`
   },
   {
     immediate: true,
   },
 )
 
-new Application([
-  new Menu(),
-  new Header([
-    new Heading(() => router.current.value.meta.title ?? 'Page not found').class(styles.text.title),
-    new Paragraph(() => router.current.value.meta.description).class([
-      'mt-2',
-      styles.text.paragraph,
-    ]),
-  ]).class('mb-8'),
-  new RouterView(),
-]).mount('#app')
+new Application(
+  new Box([
+    new Sidebar(),
+    new Main([
+      new Header([
+        new Box([
+          new Heading(() => router.current.value.meta.title ?? 'Page not found'),
+          new Paragraph(
+            () => router.current.value.meta.description ?? 'The requested page does not exist.',
+          ),
+        ]),
+        new Text('DEMO').class('demo-badge'),
+      ]).class('page-header'),
+      new RouterView(),
+      new Box([
+        new Paragraph('This route is unavailable.'),
+        new RouterLink('Return to overview').to('dashboard').class('primary'),
+      ]).when(() => router.current.value.matched.length === 0),
+    ]).class('workspace-main'),
+  ]).class('workspace'),
+).mount('#app')

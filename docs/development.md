@@ -39,4 +39,4 @@ Neither generator is configured yet. When adding them, keep their dependencies d
 
 ## GitHub Pages
 
-`bun run build:pages` assembles the homepage, built bundle and demonstration in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the example data is bundled locally and loaded through fetch.
+`bun run build:pages` assembles the homepage, built bundle and demonstration in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation, with tests in `example/tests/model.test.js`.

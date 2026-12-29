@@ -19,6 +19,7 @@ cpSync(fromRoot('site'), output, {
 })
 cpSync(fromRoot('example'), fromRoot('pages-dist/example'), {
   recursive: true,
+  filter: (source) => source !== fromRoot('example/tests'),
 })
 mkdirSync(fromRoot('pages-dist/dist'))
 copyFileSync(bundle, fromRoot('pages-dist/dist/index.js'))
