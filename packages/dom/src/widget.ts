@@ -93,11 +93,12 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
     }[keyof HTMLElementTagNameMap]
 
 type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
-const widgetWatchers = new Map<WidgetLifecycle, Set<() => void>>()
+type WatchScope = { watchers?: Set<() => void> }
+const widgetWatchers = new Map<WidgetLifecycle, WatchScope>()
 let activeWatchScope:
   | {
       widget: WidgetLifecycle
-      watchers: Set<() => void>
+      scope: WatchScope
     }
   | undefined
 
@@ -113,22 +114,22 @@ export const watch: typeof watchEffect = <T>(
     : watchEffect(source as () => void)
   if (!scope) return stop
 
-  const { widget, watchers } = scope
+  const { widget, scope: lifecycle } = scope
   const dispose = () => {
-    watchers.delete(dispose)
+    lifecycle.watchers?.delete(dispose)
     stop()
   }
   // An immediate callback can unmount the widget before watchEffect returns.
-  if (widgetWatchers.get(widget) === watchers) watchers.add(dispose)
+  if (widgetWatchers.get(widget) === lifecycle) (lifecycle.watchers ??= new Set()).add(dispose)
   else dispose()
   return dispose
 }
 
 function stopWidgetWatchers(widget: WidgetLifecycle): void {
-  const watchers = widgetWatchers.get(widget)
-  if (!watchers) return
+  const scope = widgetWatchers.get(widget)
+  if (!scope) return
   widgetWatchers.delete(widget)
-  for (const stop of watchers) stop()
+  if (scope.watchers) for (const stop of scope.watchers) stop()
 }
 
 const classOwners = new WeakMap<
@@ -330,18 +331,18 @@ function mountContent(
 export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private content: Content
   private tagName: string | undefined
-  private classes: ClassValue[] = []
-  private styles: StyleInput[] = []
-  private attributes: Array<
+  private classes?: ClassValue[]
+  private styles?: StyleInput[]
+  private attributes?: Array<
     [
       string,
       Value<string | number | boolean | null | undefined>,
     ]
-  > = []
-  private handlers = new Map<string, Map<EventListener, EventListener>>()
-  private bindings: Array<() => (() => void) | undefined> = []
+  >
+  private handlers?: Map<string, Map<EventListener, EventListener>>
+  private bindings?: Array<() => (() => void) | undefined>
   private condition: Value<boolean> | undefined
-  private cleanups: Array<() => void> = []
+  private cleanups?: Array<() => void>
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
   private node: E | undefined
@@ -349,7 +350,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private stopCondition: (() => void) | undefined
 
   constructor(
-    ...[content = [], tagName]: HTMLElement extends E
+    ...[content, tagName]: HTMLElement extends E
       ? [
           content?: Content,
           tagName?: WidgetTag<E>,
@@ -381,15 +382,15 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this
   }
   class(value: ClassValue): this {
-    this.classes.push(value)
+    ;(this.classes ??= []).push(value)
     return this
   }
   style(value: StyleInput): this {
-    this.styles.push(value)
+    ;(this.styles ??= []).push(value)
     return this
   }
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    this.attributes.push([
+    ;(this.attributes ??= []).push([
       name,
       value,
     ])
@@ -404,10 +405,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    let listeners = this.handlers.get(name)
+    const handlers = (this.handlers ??= new Map())
+    let listeners = handlers.get(name)
     if (!listeners) {
       listeners = new Map<EventListener, EventListener>()
-      this.handlers.set(name, listeners)
+      handlers.set(name, listeners)
     }
     if (!listeners.has(handler)) {
       const widget = this
@@ -424,11 +426,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this
   off(name: string, handler: EventListener): this
   off(name: string, handler: EventListener): this {
-    const listeners = this.handlers.get(name)
+    const listeners = this.handlers?.get(name)
     const listener = listeners?.get(handler)
     if (!listeners || !listener) return this
     listeners.delete(handler)
-    if (!listeners.size) this.handlers.delete(name)
+    if (!listeners.size) {
+      this.handlers?.delete(name)
+      if (!this.handlers?.size) this.handlers = undefined
+    }
     this.node?.removeEventListener(name, listener)
     return this
   }
@@ -449,7 +454,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       shouldRead?: (element: E) => boolean
     },
   ): this {
-    this.bindings.push(() => {
+    ;(this.bindings ??= []).push(() => {
       const element = this.node
       if (!element) throw new Error('Cannot bind a property before mounting a widget')
       return watchValue(value, (next) => write(element, next))
@@ -465,12 +470,12 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
 
   private addCleanup(cleanup: (() => void) | undefined): void {
-    if (cleanup) this.cleanups.push(cleanup)
+    if (cleanup) (this.cleanups ??= []).push(cleanup)
   }
 
   private applyModifiers(el: E): void {
-    if (this.classes.length) this.addCleanup(watchClasses(el, this.classes.slice()))
-    if (this.styles.length) {
+    if (this.classes?.length) this.addCleanup(watchClasses(el, this.classes.slice()))
+    if (this.styles?.length) {
       const declarations = new Map<string, StyleDeclaration>()
       collectStyles(this.styles, declarations)
       for (const [property, value] of declarations) {
@@ -488,7 +493,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         )
       }
     }
-    for (const [name, value] of this.attributes) {
+    if (this.attributes) for (const [name, value] of this.attributes) {
       this.addCleanup(
         watchValue(value, (next) => {
           const serialized =
@@ -499,18 +504,18 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         }),
       )
     }
-    for (const bind of this.bindings) this.addCleanup(bind())
-    for (const [name, listeners] of this.handlers) {
+    if (this.bindings) for (const bind of this.bindings) this.addCleanup(bind())
+    if (this.handlers) for (const [name, listeners] of this.handlers) {
       for (const listener of listeners.values()) el.addEventListener(name, listener)
     }
   }
   private mountElement(parent: Node, before: Node | null): E {
-    const watchers = new Set<() => void>()
-    widgetWatchers.set(this, watchers)
+    const scope: WatchScope = {}
+    widgetWatchers.set(this, scope)
     try {
       return this.mountRenderedContent(parent, before)
     } catch (error) {
-      if (widgetWatchers.get(this) === watchers) stopWidgetWatchers(this)
+      if (widgetWatchers.get(this) === scope) stopWidgetWatchers(this)
       throw error
     }
   }
@@ -543,11 +548,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
   private runInWatchScope<T>(callback: () => T): T {
     const previous = activeWatchScope
-    const watchers = widgetWatchers.get(this)
-    activeWatchScope = watchers
+    const scope = widgetWatchers.get(this)
+    activeWatchScope = scope
       ? {
           widget: this,
-          watchers,
+          scope,
         }
       : undefined
     try {
@@ -561,7 +566,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     stopWidgetWatchers(this)
     this.onUnmount()
     this.clean()
-    for (const [name, listeners] of this.handlers) {
+    if (this.handlers) for (const [name, listeners] of this.handlers) {
       for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
     }
     this.child?.dispose()
@@ -595,7 +600,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
 
   clean() {
-    for (const cleanup of this.cleanups.splice(0)) {
+    const cleanups = this.cleanups
+    this.cleanups = undefined
+    if (!cleanups) return
+    for (const cleanup of cleanups) {
       cleanup()
     }
   }
