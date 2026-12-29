@@ -113,7 +113,7 @@ users.value.reverse()
 
 Mapped plain-record fields are typed as their value or a reactive binding. Use `isReactive()` to narrow a field before accessing its `.value`, or read the underlying plain field through `users.value`. The wrapper itself has no native array indices, length or methods such as `filter()` or `push()`. Mutate `users.value` instead of a retained raw array.
 
-Use [reactive .map()](control-flow.md) to preserve the content associated with an object when its position in a list changes.
+Use [reactive .map()](control-flow.md) to preserve the content associated with an object when its position in a list changes. Pass an optional property name or selector, such as `users.map(user => new Text(user.name), "id")`, to retain plain-record content across immutable replacements by key.
 
 ## Observe and batch changes
 

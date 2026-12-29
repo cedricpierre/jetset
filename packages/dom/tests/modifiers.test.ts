@@ -18,6 +18,7 @@ class TestElement extends EventTarget {
     gap: '',
     lineHeight: '',
     margin: '',
+    getPropertyValue: (name: string) => this.customProperties.get(name) ?? '',
     setProperty: (name: string, value: string) => this.customProperties.set(name, value),
     removeProperty: (name: string) => this.customProperties.delete(name),
   }
@@ -28,6 +29,10 @@ class TestElement extends EventTarget {
 
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, value)
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null
   }
 
   removeAttribute(name: string): void {
@@ -518,5 +523,63 @@ test('does not install a write-back listener for a read-only derived property bi
     expect(element.title).toBe('GRACE')
   } finally {
     widget.unmount()
+  }
+})
+
+test('skips redundant attribute and CSS writes while applying changed values', () => {
+  const state = reactive({
+    label: 'a',
+    gap: '8px',
+    accent: 'purple',
+    visible: true,
+  })
+  const box = new Box().attr('title', state.label).attr('hidden', state.visible).style({
+    gap: state.gap,
+    '--accent': state.accent,
+  })
+  box.mountTo(parent)
+  let writes = 0
+  let gap = element.style.gap
+  Object.defineProperty(element.style, 'gap', {
+    configurable: true,
+    get: () => gap,
+    set: (value: string) => {
+      writes++
+      gap = value
+    },
+  })
+  const setProperty = element.style.setProperty
+  element.style.setProperty = (name, value) => {
+    writes++
+    return setProperty(name, value)
+  }
+  const setAttribute = element.setAttribute.bind(element)
+  const removeAttribute = element.removeAttribute.bind(element)
+  element.setAttribute = (name, value) => {
+    writes++
+    setAttribute(name, value)
+  }
+  element.removeAttribute = (name) => {
+    writes++
+    removeAttribute(name)
+  }
+  try {
+    state.value = {
+      ...state.value,
+    }
+    expect(writes).toBe(0)
+    state.value = {
+      label: 'b',
+      gap: '16px',
+      accent: 'purple',
+      visible: false,
+    }
+    expect(writes).toBe(3)
+    expect(element.getAttribute('title')).toBe('b')
+    expect(element.getAttribute('hidden')).toBe(null)
+    expect(element.style.gap).toBe('16px')
+    expect(element.style.getPropertyValue('--accent')).toBe('purple')
+  } finally {
+    box.unmount()
   }
 })

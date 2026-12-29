@@ -9,7 +9,7 @@ export class Checkbox extends Field<HTMLInputElement> {
     this.bind(
       checked,
       (element, next) => {
-        element.checked = next
+        if (element.checked !== next) element.checked = next
       },
       {
         event: 'change',
