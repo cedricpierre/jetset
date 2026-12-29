@@ -93,7 +93,9 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
     }[keyof HTMLElementTagNameMap]
 
 type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
-type WatchScope = { watchers?: Set<() => void> }
+type WatchScope = {
+  watchers?: Set<() => void>
+}
 const widgetWatchers = new WeakMap<WidgetLifecycle, WatchScope>()
 let activeWatchScope:
   | {
@@ -120,8 +122,10 @@ export const watch: typeof watchEffect = <T>(
     stop()
   }
   // An immediate callback can unmount the widget before watchEffect returns.
-  if (widgetWatchers.get(widget) === lifecycle) (lifecycle.watchers ??= new Set()).add(dispose)
-  else dispose()
+  if (widgetWatchers.get(widget) === lifecycle) {
+    lifecycle.watchers ??= new Set()
+    lifecycle.watchers.add(dispose)
+  } else dispose()
   return dispose
 }
 
@@ -382,15 +386,18 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this
   }
   class(value: ClassValue): this {
-    ;(this.classes ??= []).push(value)
+    this.classes ??= []
+    this.classes.push(value)
     return this
   }
   style(value: StyleInput): this {
-    ;(this.styles ??= []).push(value)
+    this.styles ??= []
+    this.styles.push(value)
     return this
   }
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    ;(this.attributes ??= []).push([
+    this.attributes ??= []
+    this.attributes.push([
       name,
       value,
     ])
@@ -405,7 +412,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    const handlers = (this.handlers ??= new Map<string, Map<EventListener, EventListener>>())
+    this.handlers ??= new Map()
+    const handlers = this.handlers
     let listeners = handlers.get(name)
     if (!listeners) {
       listeners = new Map<EventListener, EventListener>()
@@ -454,7 +462,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       shouldRead?: (element: E) => boolean
     },
   ): this {
-    ;(this.bindings ??= []).push(() => {
+    this.bindings ??= []
+    this.bindings.push(() => {
       const element = this.node
       if (!element) throw new Error('Cannot bind a property before mounting a widget')
       return watchValue(value, (next) => write(element, next))
@@ -470,7 +479,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
 
   private addCleanup(cleanup: (() => void) | undefined): void {
-    if (cleanup) (this.cleanups ??= []).push(cleanup)
+    if (cleanup) {
+      this.cleanups ??= []
+      this.cleanups.push(cleanup)
+    }
   }
 
   private applyModifiers(el: E): void {
@@ -493,21 +505,23 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         )
       }
     }
-    if (this.attributes) for (const [name, value] of this.attributes) {
-      this.addCleanup(
-        watchValue(value, (next) => {
-          const serialized =
-            next === false || next == null ? null : next === true ? '' : String(next)
-          if (el.getAttribute(name) === serialized) return
-          if (serialized === null) el.removeAttribute(name)
-          else el.setAttribute(name, serialized)
-        }),
-      )
-    }
+    if (this.attributes)
+      for (const [name, value] of this.attributes) {
+        this.addCleanup(
+          watchValue(value, (next) => {
+            const serialized =
+              next === false || next == null ? null : next === true ? '' : String(next)
+            if (el.getAttribute(name) === serialized) return
+            if (serialized === null) el.removeAttribute(name)
+            else el.setAttribute(name, serialized)
+          }),
+        )
+      }
     if (this.bindings) for (const bind of this.bindings) this.addCleanup(bind())
-    if (this.handlers) for (const [name, listeners] of this.handlers) {
-      for (const listener of listeners.values()) el.addEventListener(name, listener)
-    }
+    if (this.handlers)
+      for (const [name, listeners] of this.handlers) {
+        for (const listener of listeners.values()) el.addEventListener(name, listener)
+      }
   }
   private mountElement(parent: Node, before: Node | null): E {
     const scope: WatchScope = {}
@@ -566,9 +580,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     stopWidgetWatchers(this)
     this.onUnmount()
     this.clean()
-    if (this.handlers) for (const [name, listeners] of this.handlers) {
-      for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
-    }
+    if (this.handlers)
+      for (const [name, listeners] of this.handlers) {
+        for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
+      }
     this.child?.dispose()
     this.child = undefined
     if (this.rootWidget) {
