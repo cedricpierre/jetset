@@ -339,10 +339,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       Value<string | number | boolean | null | undefined>,
     ]
   >
-  private handlers?: Map<string, Map<EventListener, EventListener>>
+  private handlers: Map<string, Map<EventListener, EventListener>> | undefined
   private bindings?: Array<() => (() => void) | undefined>
   private condition: Value<boolean> | undefined
-  private cleanups?: Array<() => void>
+  private cleanups: Array<() => void> | undefined
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
   private node: E | undefined
