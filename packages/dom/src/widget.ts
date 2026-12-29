@@ -86,6 +86,10 @@ type StyleDeclaration = Value<string | number | null | undefined>
 export type Mounted = {
   dispose(): void
 }
+export type MountedRange = Mounted & {
+  readonly first: Node
+  readonly last: Node
+}
 type WidgetTag<E extends HTMLElement> = HTMLElement extends E
   ? string
   : {
@@ -243,13 +247,50 @@ function mountContent(
   content: Content,
   parent: Node,
   before: Node | null,
-  soleContent = false,
-): Mounted {
-  if (content instanceof Widget) {
-    content.mountTo(parent, before)
-    return {
-      dispose: () => content.unmount(),
+  mode: 'row',
+): MountedRange
+function mountContent(content: Content, parent: Node, before: Node | null, mode?: boolean): Mounted
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  mode: boolean | 'row' = false,
+): Mounted | MountedRange {
+  const soleContent = mode === true
+  if (
+    mode === 'row' &&
+    !(content instanceof Widget && content.hasStableRoot) &&
+    typeof content !== 'string' &&
+    typeof content !== 'number'
+  ) {
+    const first = document.createComment('jetset:item')
+    const last = document.createComment('jetset:end')
+    parent.insertBefore(first, before)
+    parent.insertBefore(last, before)
+    try {
+      const child = mountContent(content, parent, last)
+      return {
+        first,
+        last,
+        dispose() {
+          child.dispose()
+          first.remove()
+          last.remove()
+        },
+      } satisfies MountedRange
+    } catch (error) {
+      first.remove()
+      last.remove()
+      throw error
     }
+  }
+  if (content instanceof Widget) {
+    const node = content.mountTo(parent, before)
+    return {
+      first: node,
+      last: node,
+      dispose: () => content.unmount(),
+    } satisfies MountedRange
   }
   if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
@@ -327,8 +368,10 @@ function mountContent(
   const text = document.createTextNode(String(content))
   parent.insertBefore(text, before)
   return {
+    first: text,
+    last: text,
     dispose: () => text.remove(),
-  }
+  } satisfies MountedRange
 }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
@@ -592,6 +635,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     } else this.node.remove()
     this.node = undefined
   }
+  /** @internal Whether mounting produces one persistent native root. */
+  get hasStableRoot(): boolean {
+    return this.condition === undefined && this.render === Widget.prototype.render
+  }
+
   /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
   mountTo(parent: Node, before: Node | null = null): Node {
     if (this.node || this.anchor) throw new Error('Widget is already mounted')

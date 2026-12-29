@@ -766,7 +766,7 @@ test('keyed immutable reload writes only changed text and skips all DOM range sc
   )
   list.mountTo(parent)
   try {
-    expect(operations.comments).toBe(size * 2 + 2)
+    expect(operations.comments).toBe(2)
     const nodes = labels.map((label) => label.element?.childNodes[0])
     expect(nodes.every(Boolean)).toBe(true)
     operations = {
@@ -818,8 +818,8 @@ test('LIS moves exactly one range for a last-to-first rotation and preserves ord
       last,
       ...original.slice(0, -1),
     ]
-    // Row start anchor + widget + end anchor, rather than 999 ranges.
-    expect(operations.moves).toBe(3)
+    // A single native node moves, rather than a range of three nodes.
+    expect(operations.moves).toBe(1)
     expect(parent.textContent).toBe(users.value.map((user) => user.id).join(''))
     users.value = [
       {
@@ -919,4 +919,24 @@ test('LIS preserves the order of multiple dynamic nodes over repeated permutatio
   } finally {
     list.unmount()
   }
+})
+
+test('uses only mapping boundaries for stable widget and primitive rows', () => {
+  const values = reactive([
+    'A',
+    'B',
+  ])
+  const box = new Box(values.map((value) => (value === 'A' ? new Text(value) : value)))
+  box.mountTo(parent)
+  try {
+    expect(operations.comments).toBe(2)
+    expect(box.element?.childNodes.length).toBe(4)
+    values.value.reverse()
+    expect(parent.textContent).toBe('BA')
+    values.value = []
+    expect(box.element?.childNodes.length).toBe(2)
+  } finally {
+    box.unmount()
+  }
+  expect(parent.childNodes.length).toBe(0)
 })

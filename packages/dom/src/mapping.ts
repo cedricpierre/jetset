@@ -1,10 +1,5 @@
 import type { Mapped, MappedEntry } from '../../core/src/index.js'
-import type { Content, Mounted } from './widget.js'
-
-type Row = Mounted & {
-  readonly first: Node
-  readonly last: Node
-}
+import type { Content, Mounted, MountedRange } from './widget.js'
 
 function range(start: Node, end: Node): Node[] {
   const nodes: Node[] = []
@@ -57,13 +52,13 @@ export function mountMapped(
   mapping: Mapped<Content>,
   parent: Node,
   before: Node | null,
-  mount: (content: Content, parent: Node, before: Node | null) => Mounted,
+  mount: (content: Content, parent: Node, before: Node | null, mode: 'row') => MountedRange,
 ): Mounted {
   const start = document.createComment('jetset:map')
   const end = document.createComment('jetset:end')
   parent.insertBefore(start, before)
   parent.insertBefore(end, before)
-  const rows = new Map<MappedEntry<Content>, Row>()
+  const rows = new Map<MappedEntry<Content>, MountedRange>()
   let previous: readonly MappedEntry<Content>[] | undefined = []
   let stop: (() => void) | undefined
   function dispose() {
@@ -96,26 +91,7 @@ export function mountMapped(
       }
       for (const entry of entries) {
         if (rows.has(entry)) continue
-        const first = document.createComment('jetset:item')
-        const last = document.createComment('jetset:end')
-        parent.insertBefore(first, end)
-        parent.insertBefore(last, end)
-        try {
-          const child = mount(entry.content, parent, last)
-          rows.set(entry, {
-            first,
-            last,
-            dispose() {
-              child.dispose()
-              first.remove()
-              last.remove()
-            },
-          })
-        } catch (error) {
-          first.remove()
-          last.remove()
-          throw error
-        }
+        rows.set(entry, mount(entry.content, parent, end, 'row'))
       }
       let next: Node = end
       for (let index = entries.length - 1; index >= 0; index--) {
@@ -126,9 +102,12 @@ export function mountMapped(
         // Keep the longest already-ordered subsequence in place. Move other
         // ranges only if their trailing anchor is not already in position.
         if (!stable.has(index) && row.last.nextSibling !== next) {
-          for (const node of range(row.first, row.last).reverse()) {
-            if (node.nextSibling !== next) parent.insertBefore(node, next)
-            next = node
+          if (row.first === row.last) parent.insertBefore(row.first, next)
+          else {
+            for (const node of range(row.first, row.last).reverse()) {
+              if (node.nextSibling !== next) parent.insertBefore(node, next)
+              next = node
+            }
           }
         }
         next = row.first
