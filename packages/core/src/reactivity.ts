@@ -35,6 +35,8 @@ const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
 const dependencies = new WeakMap<object, Map<PropertyKey, Dependency>>()
 const ITERATE = Symbol('iterate')
+const ARRAY_ITEMS = Symbol('array items')
+const nativeForEach = Array.prototype.forEach
 const MUTATIONS = new Set([
   'push',
   'pop',
@@ -266,17 +268,27 @@ function proxify<T>(value: T): T {
           }
         }
       }
+      if (
+        keys.size &&
+        oldLength !== undefined &&
+        (key === 'length' || arrayIndex(key) !== undefined || target.length !== oldLength)
+      ) {
+        keys.add(ARRAY_ITEMS)
+      }
       if (keys.size) trigger(target, keys)
       return result
     },
     deleteProperty(target, key) {
       const existed = Object.hasOwn(target, key)
       const result = Reflect.deleteProperty(target, key)
-      if (result && existed)
-        trigger(target, [
+      if (result && existed) {
+        const keys = [
           key,
           ITERATE,
-        ])
+        ]
+        if (Array.isArray(target) && arrayIndex(key) !== undefined) keys.push(ARRAY_ITEMS)
+        trigger(target, keys)
+      }
       return result
     },
     ownKeys(target) {
@@ -292,6 +304,36 @@ function proxify<T>(value: T): T {
   raw.set(proxy, value)
   return proxy
 }
+/** Internal list enumeration tracks one array-structure dependency instead of
+ * subscribing to each index twice (has/get). Key selectors still track their own reads. */
+export function forEachMappedItem<T>(
+  items: readonly T[],
+  visit: (item: T, index: number) => void,
+): void {
+  const target = raw.get(items)
+  const forEach = items.forEach
+  if (!Array.isArray(target) || forEach !== nativeForEach) {
+    Reflect.apply(forEach, items, [
+      visit,
+    ])
+    return
+  }
+  track(target, ARRAY_ITEMS)
+  // Match native forEach: capture length once, skip holes, preserve accessors
+  // and proxy invariants for fixed non-writable data properties.
+  const length = Reflect.get(target, 'length', items) as number
+  for (let index = 0; index < length; index++) {
+    const key = String(index)
+    if (!Reflect.has(target, key)) continue
+    const descriptor = Object.getOwnPropertyDescriptor(target, key)
+    const item =
+      descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable
+        ? descriptor.value
+        : proxify(Reflect.get(target, key, items))
+    visit(item as T, index)
+  }
+}
+
 const rows = new WeakMap<object, object>()
 
 function rowView(item: unknown): unknown {

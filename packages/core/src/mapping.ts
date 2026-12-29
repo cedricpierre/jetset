@@ -1,4 +1,11 @@
-import { batch, isReactive, type Reactive, reactive, watch } from './reactivity.js'
+import {
+  batch,
+  forEachMappedItem,
+  isReactive,
+  type Reactive,
+  reactive,
+  watch,
+} from './reactivity.js'
 
 /** Explicit identifiers must be stable and unique within a projection. */
 export type Key = string | number | symbol
@@ -30,8 +37,11 @@ type Projection<T, R> = MappedEntry<R> & {
 type Entry<T, R> = Projection<T, R> & {
   readonly index: Reactive<number>
   item: T
+  position: number
 }
 type Bucket<T, R> = Map<number, Entry<T, R>>
+type Cached<T, R> = Entry<T, R> | Bucket<T, R>
+type Factory<T, R> = (item: T, index: Readonly<Reactive<number>>) => Projection<T, R>
 
 // Map uses SameValueZero; preserve the distinction between 0 and -0.
 const negativeZero = Symbol('negative zero')
@@ -54,17 +64,78 @@ function getIdentifier<T>(item: T, key?: MappingKey<T>): unknown {
   return item
 }
 
+function normalizeIdentifier(identifier: unknown): unknown {
+  return Object.is(identifier, -0) ? negativeZero : identifier
+}
+
+function reconcileEntry<T, R>(
+  create: Factory<T, R>,
+  item: T,
+  index: number,
+  entry?: Entry<T, R>,
+): Entry<T, R> {
+  if (entry && !Object.is(entry.item, item)) {
+    if (entry.replace?.(item)) entry.item = item
+    else entry = undefined
+  }
+  if (entry) {
+    if (entry.position !== index) {
+      entry.position = index
+      entry.index.value = index
+    }
+    return entry
+  }
+  const position = reactive(index)
+  return {
+    ...create(item, position),
+    index: position,
+    item,
+    position: index,
+  }
+}
+
+function exactMatch<T, R>(cached: Cached<T, R> | undefined, index: number) {
+  if (cached instanceof Map) return cached.get(index)
+  return cached?.position === index ? cached : undefined
+}
+
+/** Promote an identifier to an occurrence bucket only when it actually repeats. */
+function cacheEntry<T, R>(
+  cache: Map<unknown, Cached<T, R>>,
+  identifier: unknown,
+  entry: Entry<T, R>,
+  index: number,
+): void {
+  const cached = cache.get(identifier)
+  if (cached instanceof Map) cached.set(index, entry)
+  else if (cached) {
+    cache.set(
+      identifier,
+      new Map([
+        [
+          cached.position,
+          cached,
+        ],
+        [
+          index,
+          entry,
+        ],
+      ]),
+    )
+  } else cache.set(identifier, entry)
+}
+
 /** Internal implementation of reactive array .map(). */
 export function createMapping<T, R>(
   items: () => readonly T[],
-  create: (item: T, index: Readonly<Reactive<number>>) => Projection<T, R>,
+  create: Factory<T, R>,
   key?: MappingKey<T>,
 ): Mapped<R> {
   return {
     [mappingBrand]: true,
     subscribe(update) {
       // Only entries still present in the collection are retained.
-      let previous = new Map<unknown, Bucket<T, R>>()
+      let previous = new Map<unknown, Cached<T, R>>()
       const stop = watch(
         () => {
           const snapshot: {
@@ -72,74 +143,72 @@ export function createMapping<T, R>(
             index: number
             identifier: unknown
           }[] = []
-          const identifiers = key === undefined ? undefined : new Set<unknown>()
-          items().forEach((item, index) => {
+          const identifiers = new Set<unknown>()
+          let duplicates = false
+          forEachMappedItem(items(), (item, index) => {
             const identifier = getIdentifier(item, key)
-            const normalized = Object.is(identifier, -0) ? negativeZero : identifier
-            if (identifiers) {
-              if (identifiers.has(normalized)) {
-                throw new Error(`Duplicate mapping key: ${String(identifier)}`)
-              }
-              identifiers.add(normalized)
+            const normalized = normalizeIdentifier(identifier)
+            if (identifiers.has(normalized)) {
+              if (key !== undefined) throw new Error(`Duplicate mapping key: ${String(identifier)}`)
+              duplicates = true
             }
+            identifiers.add(normalized)
             snapshot.push({
               item,
               index,
               identifier: normalized,
             })
           })
-          return snapshot
+          return {
+            snapshot,
+            duplicates,
+          }
         },
-        (snapshot) => {
-          const next = new Map<unknown, Bucket<T, R>>()
-          const used = new Set<Entry<T, R>>()
-          // Reserve all exact identifier + index matches before matching moved duplicates.
-          const matches = snapshot.map(({ identifier, index }) => {
-            const entry = previous.get(identifier)?.get(index)
-            if (entry) used.add(entry)
-            return entry
-          })
-          const remaining = new Map<Bucket<T, R>, Iterator<Entry<T, R>>>()
+        ({ snapshot, duplicates }) => {
+          const next = new Map<unknown, Cached<T, R>>()
+          // With unique identifiers, direct lookup is sufficient. When an
+          // identifier repeats, reserve exact indices before moving occurrences.
+          const used = duplicates ? new Set<Entry<T, R>>() : undefined
+          const matches =
+            used &&
+            snapshot.map(({ identifier, index }) => {
+              const entry = exactMatch(previous.get(identifier), index)
+              if (entry) used.add(entry)
+              return entry
+            })
+          const remaining = duplicates ? new Map<Bucket<T, R>, Iterator<Entry<T, R>>>() : undefined
           batch(() => {
             const entries = snapshot.map(({ item, index, identifier }, position) => {
-              let entry = matches[position]
-              const bucket = previous.get(identifier)
-              if (!entry && bucket) {
-                let iterator = remaining.get(bucket)
-                if (!iterator) {
-                  iterator = bucket.values()
-                  remaining.set(bucket, iterator)
+              let entry = matches?.[position]
+              const cached = previous.get(identifier)
+              if (!entry && cached instanceof Map) {
+                if (!used || !remaining) {
+                  // The identifier occurs once in the new list; prefer its
+                  // old index, then the first remaining occurrence.
+                  entry = cached.get(index) ?? cached.values().next().value
+                } else {
+                  let iterator = remaining.get(cached)
+                  if (!iterator) {
+                    iterator = cached.values()
+                    remaining.set(cached, iterator)
+                  }
+                  for (
+                    let candidate = iterator.next();
+                    !candidate.done;
+                    candidate = iterator.next()
+                  ) {
+                    if (used.has(candidate.value)) continue
+                    entry = candidate.value
+                    break
+                  }
                 }
-                // Match moved occurrences in their previous order, skipping reserved entries.
-                for (
-                  let candidate = iterator.next();
-                  !candidate.done;
-                  candidate = iterator.next()
-                ) {
-                  if (used.has(candidate.value)) continue
-                  entry = candidate.value
-                  used.add(entry)
-                  break
-                }
+              } else if (!entry && cached && !(cached instanceof Map) && !used?.has(cached)) {
+                entry = cached
               }
-              if (entry && !Object.is(entry.item, item)) {
-                if (entry.replace?.(item)) entry.item = item
-                else entry = undefined
-              }
-              if (!entry) {
-                const position = reactive(index)
-                entry = {
-                  ...create(item, position),
-                  index: position,
-                  item,
-                }
-              } else entry.index.value = index
-              let nextBucket = next.get(identifier)
-              if (!nextBucket) {
-                nextBucket = new Map()
-                next.set(identifier, nextBucket)
-              }
-              nextBucket.set(index, entry)
+              if (entry) used?.add(entry)
+              entry = reconcileEntry(create, item, index, entry)
+              if (duplicates) cacheEntry(next, identifier, entry, index)
+              else next.set(identifier, entry)
               return entry
             })
             update(entries)
