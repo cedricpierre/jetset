@@ -86,6 +86,10 @@ type StyleDeclaration = Value<string | number | null | undefined>
 export type Mounted = {
   dispose(): void
 }
+export type MountedRange = Mounted & {
+  readonly first: Node
+  readonly last: Node
+}
 type WidgetTag<E extends HTMLElement> = HTMLElement extends E
   ? string
   : {
@@ -238,15 +242,57 @@ function mountContent(
   content: Content,
   parent: Node,
   before: Node | null,
-  soleContent = false,
+  mode: 'row',
+): MountedRange
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  mode?: boolean,
+): Mounted
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  mode: boolean | 'row' = false,
 ): Mounted {
-  if (content instanceof Widget) {
-    content.mountTo(parent, before)
-    return {
-      dispose: () => content.unmount(),
+  const soleContent = mode === true
+  if (
+    mode === 'row' &&
+    !(content instanceof Widget && content.hasStableRoot) &&
+    typeof content !== 'string' &&
+    typeof content !== 'number'
+  ) {
+    const first = document.createComment('jetset:item')
+    const last = document.createComment('jetset:end')
+    parent.insertBefore(first, before)
+    parent.insertBefore(last, before)
+    try {
+      const child = mountContent(content, parent, last)
+      return {
+        first,
+        last,
+        dispose() {
+          child.dispose()
+          first.remove()
+          last.remove()
+        },
+      } satisfies MountedRange
+    } catch (error) {
+      first.remove()
+      last.remove()
+      throw error
     }
   }
-  if (isMapped(content)) return mountMapped(content, parent, before, mountContent, mountSingleContent)
+  if (content instanceof Widget) {
+    const node = content.mountTo(parent, before)
+    return {
+      first: node,
+      last: node,
+      dispose: () => content.unmount(),
+    } satisfies MountedRange
+  }
+  if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     // When the expression is the sole content of a widget (e.g. Text), a
     // persistent text node is enough. Fragments retain comment boundaries.
@@ -322,22 +368,10 @@ function mountContent(
   const text = document.createTextNode(String(content))
   parent.insertBefore(text, before)
   return {
+    first: text,
+    last: text,
     dispose: () => text.remove(),
-  }
-}
-
-/** Mount only content whose root cannot change during its lifetime. */
-function mountSingleContent(content: Content, parent: Node, before: Node | null):
-  (Mounted & { readonly first: Node; readonly last: Node }) | undefined {
-  if (content instanceof Widget) {
-    const node = content.mountStableTo(parent, before)
-    if (!node) return undefined
-    return { first: node, last: node, dispose: () => content.unmount() }
-  }
-  if (typeof content !== 'string' && typeof content !== 'number') return undefined
-  const node = document.createTextNode(String(content))
-  parent.insertBefore(node, before)
-  return { first: node, last: node, dispose: () => node.remove() }
+  } satisfies MountedRange
 }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
@@ -586,10 +620,9 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     } else this.node.remove()
     this.node = undefined
   }
-  /** @internal Mount only an unconditional widget with a native, stable root. */
-  mountStableTo(parent: Node, before: Node | null): Node | undefined {
-    if (this.condition !== undefined || this.render !== Widget.prototype.render) return undefined
-    return this.mountTo(parent, before)
+  /** @internal Whether mounting produces one persistent native root. */
+  get hasStableRoot(): boolean {
+    return this.condition === undefined && this.render === Widget.prototype.render
   }
 
   /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
