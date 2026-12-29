@@ -246,7 +246,7 @@ function mountContent(
       dispose: () => content.unmount(),
     }
   }
-  if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
+  if (isMapped(content)) return mountMapped(content, parent, before, mountContent, mountSingleContent)
   if (isReactive(content) || typeof content === 'function') {
     // When the expression is the sole content of a widget (e.g. Text), a
     // persistent text node is enough. Fragments retain comment boundaries.
@@ -324,6 +324,20 @@ function mountContent(
   return {
     dispose: () => text.remove(),
   }
+}
+
+/** Mount only content whose root cannot change during its lifetime. */
+function mountSingleContent(content: Content, parent: Node, before: Node | null):
+  (Mounted & { readonly first: Node; readonly last: Node }) | undefined {
+  if (content instanceof Widget) {
+    const node = content.mountStableTo(parent, before)
+    if (!node) return undefined
+    return { first: node, last: node, dispose: () => content.unmount() }
+  }
+  if (typeof content !== 'string' && typeof content !== 'number') return undefined
+  const node = document.createTextNode(String(content))
+  parent.insertBefore(node, before)
+  return { first: node, last: node, dispose: () => node.remove() }
 }
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
@@ -572,6 +586,12 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     } else this.node.remove()
     this.node = undefined
   }
+  /** @internal Mount only an unconditional widget with a native, stable root. */
+  mountStableTo(parent: Node, before: Node | null): Node | undefined {
+    if (this.condition !== undefined || this.render !== Widget.prototype.render) return undefined
+    return this.mountTo(parent, before)
+  }
+
   /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
   mountTo(parent: Node, before: Node | null = null): Node {
     if (this.node || this.anchor) throw new Error('Widget is already mounted')
