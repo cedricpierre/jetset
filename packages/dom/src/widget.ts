@@ -255,7 +255,7 @@ function mountContent(
   parent: Node,
   before: Node | null,
   mode: boolean | 'row' = false,
-): Mounted {
+): Mounted | MountedRange {
   const soleContent = mode === true
   if (
     mode === 'row' &&
