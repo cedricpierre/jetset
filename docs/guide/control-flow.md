@@ -5,7 +5,7 @@ Use JavaScript arrays for ordinary composition and reactive array `.map()` and t
 ## Preserve list identity
 
 ```ts
-import { Column, reactive, Text, Title } from '@jetset/jetset'
+import { Column, reactive, Text, Heading } from '@jetset/jetset'
 
 const users = reactive([
   {
@@ -17,7 +17,7 @@ const users = reactive([
 ])
 
 const view = new Column([
-  new Title('Users'),
+  new Heading('Users'),
   users.map((u) => new Text(u.name)),
 ])
 ```

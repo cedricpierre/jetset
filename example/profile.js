@@ -2,11 +2,17 @@ import {
   Box,
   Button,
   Checkbox,
+  Fieldset,
   Form,
+  Grid,
+  Heading,
   Input,
   Label,
-  Row,
+  Legend,
+  Option,
+  Paragraph,
   reactive,
+  Section,
   Select,
   Textarea,
   Widget,
@@ -49,7 +55,7 @@ class Profile extends Widget {
     const { email, newsletter, profile } = store.state
 
     const form = new Form([
-      new Box(() => `Your profile: ${this.#fullname.value}`).tag('h2').class(styles.text.heading),
+      new Heading(() => `Your profile: ${this.#fullname.value}`, 2).class(styles.text.heading),
       field('name', 'Full name', new Input('name', profile.name).autocomplete('name').required()),
       field(
         'email',
@@ -57,9 +63,9 @@ class Profile extends Widget {
         new Input('email', email, 'email').autocomplete('email').required(),
       ),
       field('bio', 'Bio', new Textarea(profile.bio).name('bio').rows(3)),
-      new Box([
-        new Box('Address').tag('legend').class('px-1 text-sm font-medium'),
-        new Box([
+      new Fieldset([
+        new Legend('Address').class('px-1 text-sm font-medium'),
+        new Grid([
           field(
             'city',
             'City',
@@ -72,28 +78,17 @@ class Profile extends Widget {
               .autocomplete('postal-code')
               .required(),
           ),
-        ]).class('grid gap-3 sm:grid-cols-2'),
-      ])
-        .tag('fieldset')
-        .class(styles.form.fieldset),
+        ]).class('gap-3 sm:grid-cols-2'),
+      ]).class(styles.form.fieldset),
       field(
         'interests',
         'Interests (select multiple)',
         new Select(
           'interests',
           [
-            {
-              value: 'design',
-              label: 'Design',
-            },
-            {
-              value: 'web',
-              label: 'Web development',
-            },
-            {
-              value: 'photo',
-              label: 'Photography',
-            },
+            new Option('Design', 'design'),
+            new Option('Web development', 'web'),
+            new Option('Photography', 'photo'),
           ],
           profile.interests,
           {
@@ -112,8 +107,7 @@ class Profile extends Widget {
           .class(styles.button.secondary)
           .on('click', () => this.#loadProfile()),
       ]).class('flex flex-wrap gap-3'),
-      new Box(this.#status)
-        .tag('p')
+      new Paragraph(this.#status)
         .attr('role', 'status')
         .class(styles.text.accent)
         .class('min-h-5 text-sm'),
@@ -125,20 +119,17 @@ class Profile extends Widget {
         this.#status.value = 'Form validated locally.'
       })
 
-    const preview = new Box([
-      new Box('Live store state').tag('h2').class(styles.text.heading).class('mb-3'),
+    const preview = new Section([
+      new Heading('Live store state', 2).class(styles.text.heading).class('mb-3'),
       new Box(new Box(() => JSON.stringify(store.state.value, null, 2)).tag('code'))
         .tag('pre')
         .class(styles.surface.code),
-    ])
-      .tag('section')
-      .class(styles.surface.card)
-      .class('w-1/2')
+    ]).class(styles.surface.card)
 
-    return new Row([
+    return new Grid([
       form,
       preview,
-    ]).class('grid items-start gap-6 lg:grid-cols-2')
+    ]).class('items-start gap-6 lg:grid-cols-2')
   }
 }
 

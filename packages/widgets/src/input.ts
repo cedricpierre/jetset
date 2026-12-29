@@ -1,4 +1,3 @@
-import { isWritableReactive } from '../../core/src/index.js'
 import type { Value } from '../../dom/src/index.js'
 import { Field } from './field.js'
 
@@ -34,19 +33,27 @@ export class Input extends Field<HTMLInputElement> {
     this.name(name)
 
     if (value === undefined) return
-    this.bind(value, (element, next) => {
-      if (element.type !== 'file' && element.value !== next) element.value = next
-    })
-    if (isWritableReactive(value)) {
-      this.on('input', () => {
-        const element = this.element
-        if (element && element.type !== 'file') value.value = element.value
-      })
-    }
+    this.bind(
+      value,
+      (element, next) => {
+        if (element.type !== 'file' && element.value !== next) element.value = next
+      },
+      {
+        event: 'input',
+        read: (element) => element.value,
+        shouldRead: (element) => element.type !== 'file',
+      },
+    )
   }
 
   type(value: Value<InputType>): this {
     return this.attr('type', value)
+  }
+  placeholder(value: Value<string>): this {
+    return this.attr('placeholder', value)
+  }
+  autocomplete(value: Value<string>): this {
+    return this.attr('autocomplete', value)
   }
   list(id: Value<string>): this {
     return this.attr('list', id)

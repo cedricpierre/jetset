@@ -1,7 +1,7 @@
-import { type Value, Widget } from '../../dom/src/index.js'
+import { type Content, type Value, Widget } from '../../dom/src/index.js'
 
 export class Label extends Widget<HTMLLabelElement> {
-  constructor(text: Value<string | number> = '') {
+  constructor(text: Content = '') {
     super(text, 'label')
   }
 

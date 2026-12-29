@@ -17,6 +17,12 @@ export class Textarea extends Field<HTMLTextAreaElement> {
     )
   }
 
+  placeholder(value: Value<string>): this {
+    return this.attr('placeholder', value)
+  }
+  autocomplete(value: Value<string>): this {
+    return this.attr('autocomplete', value)
+  }
   rows(value: Value<number>): this {
     return this.attr('rows', value)
   }

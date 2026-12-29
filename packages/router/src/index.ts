@@ -2,6 +2,7 @@ import { type Reactive, reactive } from '../../core/src/index.js'
 import type { Widget } from '../../dom/src/index.js'
 import { registerRouter, unregisterRouter } from './browser-router.js'
 
+export { RouterLink } from './router-link.js'
 export { RouterView } from './router-view.js'
 
 /** Arbitrary application-defined metadata associated with a route. */

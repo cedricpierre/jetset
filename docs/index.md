@@ -2,7 +2,7 @@
 
 Build interfaces with TypeScript classes, native browser elements and fine-grained reactivity.
 
-Jetset is an experimental client-side framework. It has no JSX, template compiler or virtual DOM. The repository is private and the package is not published to npm yet.
+Jetset is an experimental client-side framework. It has no JSX, template compiler or virtual DOM. The package is not published to npm yet.
 
 ## Start here
 

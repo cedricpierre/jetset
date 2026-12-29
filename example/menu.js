@@ -1,11 +1,20 @@
-import { Box, Button, Link, reactive, Widget, watch } from '../dist/index.js'
+import {
+  Box,
+  Button,
+  Navigation,
+  Paragraph,
+  RouterLink,
+  reactive,
+  Widget,
+  watch,
+} from '../dist/index.js'
 import { styles } from './styles.js'
 
 class Menu extends Widget {
   #mode = reactive('light')
 
   #navLink(label, name) {
-    return new Link(label).to(name).class(styles.link.nav)
+    return new RouterLink(label).to(name).class(styles.link.nav)
   }
 
   onMount() {
@@ -16,15 +25,11 @@ class Menu extends Widget {
 
   render() {
     return new Box([
-      new Box('Jetset · JavaScript Example')
-        .tag('p')
-        .class(styles.text.accent)
-        .class('font-semibold'),
-      new Box([
+      new Paragraph('Jetset · JavaScript Example').class(styles.text.accent).class('font-semibold'),
+      new Navigation([
         this.#navLink('Profile', 'profile'),
         this.#navLink('Products', 'products'),
       ])
-        .tag('nav')
         .attr('aria-label', 'Main navigation')
         .class('flex flex-wrap gap-2'),
       new Button('Dark mode')

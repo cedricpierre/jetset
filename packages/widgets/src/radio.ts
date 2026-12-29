@@ -17,6 +17,7 @@ export class Radio extends Field<HTMLInputElement> {
       {
         event: 'change',
         read: (element) => element.value,
+        shouldRead: (element) => element.checked,
       },
     )
   }

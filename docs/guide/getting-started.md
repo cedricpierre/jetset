@@ -1,6 +1,6 @@
 # Getting started
 
-Jetset applications use native DOM elements and do not require a framework-specific compilation step. Use the existing repository build while the package is private.
+Jetset applications use native DOM elements and do not require a framework-specific compilation step. Use the existing repository build while the package is unpublished.
 
 ## Run the examples
 
@@ -12,7 +12,7 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [counter example](http://127.0.0.1:8000/examples/counter/) in a browser. The generated browser bundle is located at `dist/index.js`.
+Open the [example application](http://127.0.0.1:8000/example/) in a browser. The generated browser bundle is located at `dist/index.js`.
 
 ## Your first widget
 
