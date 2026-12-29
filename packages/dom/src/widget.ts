@@ -94,7 +94,7 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
 
 type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
 type WatchScope = { watchers?: Set<() => void> }
-const widgetWatchers = new Map<WidgetLifecycle, WatchScope>()
+const widgetWatchers = new WeakMap<WidgetLifecycle, WatchScope>()
 let activeWatchScope:
   | {
       widget: WidgetLifecycle
