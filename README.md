@@ -8,6 +8,8 @@ Jetset is an experimental, widget-based TypeScript framework for composing nativ
 
 ## Documentation
 
+The [project website](https://cedricpierre.github.io/jetset/) will be available once GitHub Pages is enabled and deployed.
+
 Start with the [documentation](docs/index.md) for guided examples, API usage and the development guide.
 
 ## Philosophy
@@ -363,7 +365,7 @@ const view = new Box([
 })
 ```
 
-The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Optional route `meta` values are exposed as `router.current.value.meta`, shallow-merged from parent to child. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. For direct links and reloads, configure the host to serve the app HTML at client-side routes.
+The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Optional route `meta` values are exposed as `router.current.value.meta`, shallow-merged from parent to child. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. History mode is the default; set `basePath` for a subdirectory and `mode: 'hash'` for static hosts that cannot rewrite nested paths. See the [deployment and URL modes guide](docs/guide/router.md#deployment-and-url-modes).
 
 Create the router before mounting widgets. `RouterLink` belongs to the router module and uses the active router for `.to(name, { params, search, hash, replace })`. Named links have a real href, preserving modified clicks, copy-link and open-in-new-tab. Use native buttons with `router.back()` or `router.forward()` for history actions. External links can be ordinary anchors: `new Box('Website').tag('a').attr('href', 'https://example.com')`.
 
@@ -389,7 +391,20 @@ bun run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Products** to browse and filter the [public JSONing API](https://jsoning.com/api/). Select a product to view its details. Jetset handles navigation between `/example`, `/example/products`, and `/example/products/:id` in the browser. Direct visits or reloads at nested routes require the host to serve `example/index.html` for those paths.
+Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. Edit the profile form to see its store update live, or click **Products** to browse and filter a local sample catalogue loaded asynchronously. Select a product to view its details. The example uses hash routing (for example `/example/#/products/1`), so bookmarks and reloads work on static hosting.
+
+## GitHub Pages
+
+Build and preview the complete static website:
+
+```sh
+bun run build:pages
+python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+```
+
+Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The site uses the same Jetset bundle as the example. All application assets and routes use project-relative URLs.
+
+The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
 
 ## Development commands
 
@@ -420,7 +435,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] `reactive()` with the same `.value` API for primitives, arrays and objects
 - [x] Deep proxy tracking, lazy derived references, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
-- [x] Native widgets for layout, text, lists, forms, tables, navigation, and media
+- [x] Native widgets for text, semantic structure, lists, forms, tables, navigation, and media
 - [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding

@@ -23,7 +23,8 @@
     "format:check": "biome format .",
     "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build",
     "test:coverage": "bun test --coverage",
-    "test:reactivity": "bun test packages/core/tests"
+    "test:reactivity": "bun test packages/core/tests",
+    "build:pages": "bun run build && bun scripts/build-pages.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

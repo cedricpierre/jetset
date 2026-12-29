@@ -4,10 +4,18 @@ import Menu from './menu.js'
 import router from './router.js'
 import { styles } from './styles.js'
 
-watch(router.current, (current) => {
-  document.title = `Jetset - ${current.meta.title}`
-  document.description = `${current.meta.description}`
-})
+watch(
+  router.current,
+  (current) => {
+    document.title = `Jetset - ${current.meta.title ?? 'Page not found'}`
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', String(current.meta.description ?? 'Jetset demonstration'))
+  },
+  {
+    immediate: true,
+  },
+)
 
 new Application([
   new Menu(),

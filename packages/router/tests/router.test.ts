@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { watch } from '../../core/src/index.js'
-import { type Route, Router } from '../src/index.js'
+import { type Route, Router, type RouterOptions } from '../src/index.js'
 
 function createBrowser(path = '/') {
   const events = new EventTarget()
@@ -47,9 +47,14 @@ function createBrowser(path = '/') {
 
 const routers: Router[] = []
 
-function setup(routes: readonly Route[], path = '/') {
+function setup(routes: readonly Route[], path = '/', options?: Omit<RouterOptions, 'browser'>) {
   const browser = createBrowser(path)
-  const router = new Router(routes, browser)
+  const router = options
+    ? new Router(routes, {
+        ...options,
+        browser,
+      })
+    : new Router(routes, browser)
   routers.push(router)
   return {
     browser,
@@ -472,6 +477,191 @@ test('notifies route watchers once per URL change and stops listening after disp
       'https://example.test/projects#details',
     ])
     expect(router.current.value.hash).toBe('#details')
+  } finally {
+    stop()
+  }
+})
+
+const exampleRoutes: readonly Route[] = [
+  {
+    path: '/',
+    name: 'home',
+  },
+  {
+    path: '/products',
+    name: 'products',
+  },
+  {
+    path: '/products/:id',
+    name: 'product',
+  },
+]
+
+test('history mode resolves application-relative routes beneath a normalized basePath', () => {
+  const { router } = setup(exampleRoutes, '/jetset/example/products/42?tab=info#price', {
+    basePath: '/jetset/example',
+  })
+  expect(router.current.value.pathname).toBe('/products/42')
+  expect(router.current.value.href).toBe(
+    'https://example.test/jetset/example/products/42?tab=info#price',
+  )
+  expect(router.current.value.params.id).toBe('42')
+  expect(router.current.value.search).toBe('?tab=info')
+  expect(router.current.value.hash).toBe('#price')
+  expect(router.href('/products')).toBe('https://example.test/jetset/example/products')
+  expect(router.href('43')).toBe('https://example.test/jetset/example/products/43')
+  expect(router.href('?tab=stock')).toBe(
+    'https://example.test/jetset/example/products/42?tab=stock',
+  )
+  expect(router.href('https://example.test/jetset/example/products')).toBe(
+    'https://example.test/jetset/example/products',
+  )
+  router.navigate({
+    name: 'home',
+  })
+  expect(router.current.value.name).toBe('home')
+  expect(router.current.value.href).toBe('https://example.test/jetset/example/')
+  router.back()
+  expect(router.current.value.params.id).toBe('42')
+  router.forward()
+  expect(router.current.value.name).toBe('home')
+})
+
+test('basePath matching respects segment boundaries and accepts either root trailing slash', () => {
+  const { browser, router } = setup(exampleRoutes, '/jetset/example', {
+    basePath: '/jetset/example/',
+  })
+  expect(router.current.value.name).toBe('home')
+  browser.location.href = 'https://example.test/jetset/examples/products'
+  browser.dispatchEvent(new Event('popstate'))
+  expect(router.current.value.matched).toEqual([])
+  expect(() => router.navigate('https://example.test/jetset/examples/products')).toThrow(
+    'outside basePath',
+  )
+  router.navigate('/products')
+  expect(router.current.value.href).toBe('https://example.test/jetset/example/products')
+  expect(router.current.value.name).toBe('products')
+})
+
+test('validates basePath instead of treating a URL or traversal as the application root', () => {
+  for (const basePath of [
+    'relative',
+    '//other.test/',
+    '/a/../b',
+    '/a/%2e%2e/b',
+    '/a/%2f/b',
+    '/a?query',
+    '/a#hash',
+    '/a//b',
+  ]) {
+    expect(() =>
+      setup(exampleRoutes, '/', {
+        basePath,
+      }),
+    ).toThrow('basePath')
+  }
+})
+
+test('hash mode matches bookmarked deep links and separates route query, fragment and document query', () => {
+  const { router } = setup(
+    exampleRoutes,
+    '/jetset/example/?source=docs#/products/A%2FB?tab=info#price',
+    {
+      basePath: '/jetset/example/',
+      mode: 'hash',
+    },
+  )
+  expect(router.current.value.pathname).toBe('/products/A%2FB')
+  expect(router.current.value.name).toBe('product')
+  expect(router.current.value.params.id).toBe('A/B')
+  expect(router.current.value.search).toBe('?tab=info')
+  expect(router.current.value.hash).toBe('#price')
+  expect(router.current.value.href).toBe(
+    'https://example.test/jetset/example/?source=docs#/products/A%2FB?tab=info#price',
+  )
+  expect(
+    router.href({
+      name: 'product',
+      params: {
+        id: 'B/C',
+      },
+      search: 'tab=stock',
+      hash: 'specs',
+    }),
+  ).toBe('https://example.test/jetset/example/?source=docs#/products/B%2FC?tab=stock#specs')
+  expect(router.href('43')).toBe('https://example.test/jetset/example/?source=docs#/products/43')
+  expect(router.href('?tab=stock')).toBe(
+    'https://example.test/jetset/example/?source=docs#/products/A%2FB?tab=stock',
+  )
+  expect(router.href('#summary')).toBe(
+    'https://example.test/jetset/example/?source=docs#/products/A%2FB?tab=info#summary',
+  )
+  expect(router.href('https://example.test/jetset/example/#/products')).toBe(
+    'https://example.test/jetset/example/#/products',
+  )
+})
+
+test('hash mode supports a hashless home, navigation, replace, back and forward without reloading the document', () => {
+  const { browser, router } = setup(exampleRoutes, '/jetset/example/', {
+    basePath: '/jetset/example/',
+    mode: 'hash',
+  })
+  expect(router.current.value.name).toBe('home')
+  router.navigate('/products')
+  router.navigate('/products')
+  router.navigate(
+    {
+      name: 'product',
+      params: {
+        id: 42,
+      },
+    },
+    {
+      replace: true,
+    },
+  )
+  expect(browser.location.href).toBe('https://example.test/jetset/example/#/products/42')
+  router.back()
+  expect(router.current.value.name).toBe('home')
+  router.forward()
+  expect(router.current.value.params.id).toBe('42')
+})
+
+test('hash and popstate events update route watchers once and invalid or external fragments remain unmatched', () => {
+  const { browser, router } = setup(exampleRoutes, '/jetset/example/', {
+    basePath: '/jetset/example/',
+    mode: 'hash',
+  })
+  const seen: (string | undefined)[] = []
+  const stop = watch(
+    () => router.current.value.name,
+    (name) => seen.push(name),
+  )
+  try {
+    browser.location.href = 'https://example.test/jetset/example/#/products'
+    browser.dispatchEvent(new Event('hashchange'))
+    browser.dispatchEvent(new Event('popstate'))
+    expect(seen).toEqual([
+      'products',
+    ])
+    for (const href of [
+      'https://example.test/jetset/example/#//other.test/products',
+      'https://example.test/jetset/example/#invalid',
+      'https://example.test/jetset/example/#/products/%E0%A4%A',
+      'https://example.test/outside/#/products',
+    ]) {
+      browser.location.href = href
+      browser.dispatchEvent(new Event('hashchange'))
+      expect(router.current.value.matched).toEqual([])
+    }
+    expect(() => router.navigate('https://other.test/#/products')).toThrow('same-origin URL')
+    expect(() => router.navigate('https://example.test/outside/#/products')).toThrow(
+      'outside basePath',
+    )
+    router.dispose()
+    browser.location.href = 'https://example.test/jetset/example/#/'
+    browser.dispatchEvent(new Event('hashchange'))
+    expect(router.current.value.name).toBeUndefined()
   } finally {
     stop()
   }
