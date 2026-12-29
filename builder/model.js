@@ -7,6 +7,10 @@ export const types = [
   'Button',
   'Input',
   'Counter',
+  'RouterLink',
+  'RouterView',
+  'RouteParam',
+  'WidgetInstance',
 ]
 export const styleFields = [
   'display',
@@ -59,7 +63,7 @@ const baseStyles = {
   },
   Button: {
     padding: '12px 18px',
-    backgroundColor: '#283e33',
+    backgroundColor: 'rebeccapurple',
     color: '#ffffff',
     border: '0',
     borderRadius: '8px',
@@ -77,8 +81,8 @@ const baseStyles = {
   },
   Counter: {
     padding: '12px 18px',
-    backgroundColor: '#d8efad',
-    color: '#233323',
+    backgroundColor: 'rebeccapurple',
+    color: '#ffffff',
     border: '0',
     borderRadius: '8px',
     fontFamily: 'inherit',
@@ -93,6 +97,10 @@ const defaultText = {
   Button: 'Explore',
   Input: 'Email address',
   Counter: 'Count',
+  RouterLink: 'Navigate',
+  RouterView: '',
+  RouteParam: 'id',
+  WidgetInstance: '',
 }
 export function createNode(doc, type, text = defaultText[type], style = {}, children = []) {
   if (!types.includes(type)) throw new Error('Unknown widget')
@@ -213,7 +221,7 @@ export function starterDocument() {
             },
             [
               n('Counter', 'Join the waitlist', {
-                backgroundColor: '#273f30',
+                backgroundColor: 'rebeccapurple',
                 color: '#ffffff',
               }),
               n('Text', 'No noise. Just focus.', {
@@ -314,7 +322,15 @@ export function duplicateNode(doc, id) {
   const found = locate(doc.root, id)
   if (!found?.parent) return undefined
   function clone(node) {
-    return createNode(doc, node.type, node.text, node.style, node.children.map(clone))
+    const copy = createNode(doc, node.type, node.text, node.style, node.children.map(clone))
+    if (node.type === 'RouterLink') {
+      copy.routeId = node.routeId
+      copy.params = {
+        ...node.params,
+      }
+    }
+    if (node.type === 'WidgetInstance') copy.componentId = node.componentId
+    return copy
   }
   const copy = clone(found.node)
   found.parent.children.splice(found.index + 1, 0, copy)

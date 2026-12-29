@@ -16,7 +16,7 @@
 - [Runnable example HTML](https://cedricpierre.github.io/jetset/quickstart/index.html): Browser example.
 - [Runnable example JS](https://cedricpierre.github.io/jetset/quickstart/app.js): Exact task manager source.
 - [Runnable example CSS](https://cedricpierre.github.io/jetset/quickstart/styles.css): Application-owned styles.
-- [Builder](https://cedricpierre.github.io/jetset/builder/): Visual widget editor with native JavaScript export.
+- [Builder](https://cedricpierre.github.io/jetset/builder/): Visual app editor with route management, reusable widget classes, native router preview and JavaScript project export.
 - [ES module bundle](https://cedricpierre.github.io/jetset/dist/index.js): Prebuilt browser runtime.
 
 ## Minimal conventions
