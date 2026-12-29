@@ -39,4 +39,6 @@ Neither generator is configured yet. When adding them, keep their dependencies d
 
 ## GitHub Pages
 
-`bun run build:pages` assembles the homepage, built bundle and demonstration in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation, with tests in `example/tests/model.test.js`.
+`bun run build:pages` assembles the homepage, built bundle and both demonstrations in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation, with tests in `example/tests/model.test.js`.
+
+Jetset Builder lives in `builder/`. Its model and code generator are independent of the UI; the editor uses native Jetset widgets, reactive lists and a persistent Store. It exports a standalone HTML file and ES module, not a proprietary template.

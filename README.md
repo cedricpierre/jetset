@@ -1,6 +1,6 @@
 # Jetset
 
-**Build interfaces, not markup.**
+**Native DOM. Reactive by design.**
 
 Jetset is an experimental, widget-based TypeScript framework for composing native DOM elements with fine-grained reactivity. It uses no JSX, HTML templates, virtual DOM, or framework-specific compiler.
 
@@ -8,7 +8,7 @@ Jetset is an experimental, widget-based TypeScript framework for composing nativ
 
 ## Documentation
 
-The [project website](https://cedricpierre.github.io/jetset/) will be available once GitHub Pages is enabled and deployed.
+Explore the [project website](https://cedricpierre.github.io/jetset/) and [Jetset Builder](https://cedricpierre.github.io/jetset/builder/).
 
 Start with the [documentation](docs/index.md) for guided examples, API usage and the development guide.
 
@@ -16,7 +16,9 @@ Start with the [documentation](docs/index.md) for guided examples, API usage and
 
 - **Everything is a Widget.** Use persistent TypeScript classes with explicit lifecycles.
 - **One reactive API.** `reactive(value)` creates writable state and `reactive(getter)` creates a lazy, cached, read-only derived reference. Both expose `.value`.
-- **Native DOM.** Browser elements, styles and events are updated directly.
+- **Native DOM.** Browser elements, styles and events are updated directly. No virtual DOM, component render loop or mandatory application build step.
+- **Zero external dependencies.** The library uses only JavaScript, the browser DOM and native TypeScript types. Build and development tooling is kept separate.
+- **CSS agnostic and interoperable.** Choose any styling approach and integrate native DOM libraries through real elements. Framework-specific components may require an adapter.
 - **Composition.** Use `Box`, `Text`, `Button` and your own widget classes.
 - **JavaScript syntax.** Use `map()`, ternaries and callbacks instead of template directives.
 - **Explicit cleanup.** Conditional widgets are unmounted, event handlers are removed, and reactive subscriptions are disposed.
@@ -172,7 +174,7 @@ Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
-`.style()` accepts a style object or nested arrays of style objects. When a widget declares the same property more than once, the last declaration wins. Use camelCase CSS property names or custom properties (`--name`). TypeScript checks property names and their value types. Use explicit units for lengths (for example, `'2px'`), with `0` and unitless values such as `opacity: 0.6` allowed as numbers. Individual values can be reactive, and `null` or `undefined` removes the inline property.
+`.style()` accepts a style object or nested arrays of style objects. When a widget declares the same property more than once, the last declaration wins. Use camelCase CSS property names or custom properties (`--name`). TypeScript derives property names from the native DOM library, without third-party types. CSS keyword and syntax validation is left to the browser. Use explicit units for lengths (for example, `'2px'`), with `0` and unitless values such as `opacity: 0.6` allowed as numbers. Individual values can be reactive, and `null` or `undefined` removes the inline property.
 
 ```ts
 import { Box, reactive } from '@jetset/jetset'
@@ -402,7 +404,7 @@ bun run build:pages
 python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
+Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. The featured [Jetset Builder](builder/) visually edits a widget tree, styles and reactive controls, with JavaScript and HTML export, local persistence and undo/redo. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
 
 The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
 

@@ -140,12 +140,50 @@ function feature(title, description) {
   ]).class('feature')
 }
 
+const principles = [
+  [
+    'Native DOM',
+    'Real browser elements, events and attributes. No virtual DOM or reconciliation pass.',
+  ],
+  [
+    'Persistent widgets',
+    'Real JavaScript classes and explicit lifecycles. State changes update bindings, not the entire component. No React-style hooks.',
+  ],
+  [
+    'Fine-grained reactivity',
+    'One API for writable state and lazy, cached derived values. Deep watchers, batching and identity-aware lists.',
+  ],
+  [
+    'Pure JavaScript',
+    'No JSX, TSX, template syntax or framework-specific compiler. JavaScript and TypeScript are the interface.',
+  ],
+  [
+    'Zero external dependencies',
+    'The published package needs no third-party runtime or type dependencies. Development tools stay development-only.',
+  ],
+  [
+    'Build optional',
+    'Use the ready-to-run ES module over HTTP. Your JavaScript application needs no bundler; TypeScript still needs transpilation.',
+  ],
+  [
+    'CSS agnostic',
+    'Native, unstyled primitives. Use your own CSS, utility library or design system.',
+  ],
+  [
+    'Interoperable by design',
+    'Access real DOM elements and integrate browser-native JavaScript libraries. Framework-specific components may need adapters.',
+  ],
+  [
+    'Explicit by design',
+    'Predictable widget composition, native events and managed reactive subscriptions. No hidden render loop or proprietary markup.',
+  ],
+]
 new Application([
   new Header([
     link('jetset.', './', 'brand'),
     new Navigation([
       link('Documentation', documentation),
-      link('ERP demo', './example/'),
+      link('Builder', './builder/'),
       link('GitHub', repository),
     ])
       .attr('aria-label', 'Main navigation')
@@ -154,33 +192,61 @@ new Application([
   new Main([
     new Section([
       new Box([
-        new Paragraph('TypeScript · Native DOM').class('eyebrow'),
-        new Heading('Build interfaces, not markup.').class('headline'),
+        new Paragraph('JavaScript · TypeScript · Native DOM').class('eyebrow'),
+        new Heading('Native DOM. Reactive by design.').class('headline'),
         new Paragraph(
-          'A widget-based framework with fine-grained reactivity, native browser elements and explicit lifecycles. No JSX. No virtual DOM.',
+          'An object-oriented framework for building reactive web applications with persistent widgets, real browser elements and fine-grained state management.',
         ).class('intro'),
+        new Paragraph('No virtual DOM. No dependencies. No framework-specific compiler.').class(
+          'hero-promise',
+        ),
         new Box([
-          link('Explore the ERP demo', './example/', 'primary'),
+          link('Try Jetset Builder', './builder/', 'primary'),
           link('Read the guide', documentation, 'secondary'),
         ]).class('actions'),
         new Paragraph('Early prototype · Unpublished on npm').class('status'),
       ]).class('hero-copy'),
     ]).class('hero'),
+    new Section([
+      new Heading('Less abstraction. More control.', 2).class('section-title'),
+      new Box(principles.map(([title, description]) => feature(title, description))).class(
+        'principles-grid',
+      ),
+    ]).class('principles'),
+    new Section([
+      new Heading('Build an interface. See the code.', 2).class('section-title'),
+      new Paragraph(
+        'Jetset Builder is a visual editor built with Jetset itself. Compose a widget tree, edit native CSS, test reactive controls and export a complete HTML and JavaScript application.',
+      ).class('section-copy'),
+      new Box([
+        link('Open the full Builder', './builder/', 'primary'),
+        link('Explore the ERP example', './example/', 'secondary'),
+      ]).class('actions'),
+      new Box()
+        .tag('iframe')
+        .attr('src', './builder/')
+        .attr('loading', 'lazy')
+        .attr('title', 'Interactive Jetset Builder')
+        .class('builder-frame'),
+    ]).class('builder-showcase'),
     new Quickstart(),
     new Section([
-      feature(
-        'Fine-grained reactivity',
-        'Bind state directly to widgets. Computed values update lazily, and changes reach only subscribed DOM nodes.',
-      ),
-      feature(
-        'Composable native widgets',
-        'Create persistent TypeScript classes with explicit lifecycles. Keep visual design and layout in CSS.',
-      ),
-      feature(
-        'Routing and shared state',
-        'Build real applications with named routes, reactive stores, two-way bindings and native browser history.',
-      ),
-    ]).class('features'),
+      new Heading('What Jetset is not', 2).class('section-title'),
+      new Box([
+        feature(
+          'Not a UI design system',
+          'Jetset provides DOM primitives, not styled cards or layout rules. The application owns the appearance.',
+        ),
+        feature(
+          'Not a component render loop',
+          'Widgets mount once per lifecycle. Reactive properties update the affected bindings directly. Structural changes mount or unmount the corresponding widgets.',
+        ),
+        feature(
+          'Not a full-stack meta-framework',
+          'Jetset provides client-side widgets, reactivity, a router and an optional persistent store. SSR and hydration are not implemented yet.',
+        ),
+      ]).class('principles-grid'),
+    ]).class('principles'),
   ]).class('content'),
   new Footer([
     new Text('Jetset'),

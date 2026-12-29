@@ -84,7 +84,7 @@ const save = new Button('Save')
 
 Use `.class()` for classes, `.style()` for CSS properties, `.attr()` for native attributes and `.on()` for native browser events. Reactive references and functions can bind supported modifier values.
 
-Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript checks the accepted value types for each property. Custom properties keep their `--name` spelling.
+Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript derives property names from the native DOM library. Values are CSS strings (or zero and numbers for common unitless properties); the browser validates individual CSS keywords and syntax. Custom properties keep their `--name` spelling.
 
 ## Custom widgets
 

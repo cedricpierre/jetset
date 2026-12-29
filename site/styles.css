@@ -81,7 +81,7 @@ button:focus-visible {
   color: var(--muted);
   font-size: 18px;
   line-height: 1.65;
-  max-width: 470px;
+  max-width: 690px;
 }
 .actions {
   display: flex;
@@ -285,5 +285,69 @@ button:focus-visible {
   .features {
     grid-template-columns: 1fr;
     gap: 26px;
+  }
+}
+
+.hero-promise {
+  font-size: 15px;
+  color: var(--accent);
+  font-weight: 650;
+  line-height: 1.6;
+}
+.section-title {
+  font-size: clamp(26px, 3.2vw, 42px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  margin: 0 0 18px;
+}
+.section-copy {
+  color: var(--muted);
+  max-width: 700px;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.principles {
+  border-top: 1px solid var(--line);
+  padding-block: 36px 48px;
+}
+.principles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.principles-grid .feature {
+  border: 1px solid var(--line);
+  background: #171d23;
+  padding: 22px;
+  border-radius: 12px;
+}
+.principles-grid .feature h2 {
+  color: #e8ebee;
+  font-size: 17px;
+}
+.builder-showcase {
+  padding-block: 40px 58px;
+  border-top: 1px solid var(--line);
+}
+.builder-frame {
+  display: block;
+  width: 100%;
+  height: 700px;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #151a1e;
+}
+@media (max-width: 960px) {
+  .principles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .builder-frame {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .principles-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
