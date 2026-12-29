@@ -625,7 +625,14 @@ test('allocates modifier collections only when used and releases empty handlers'
   const widget = new (class extends Widget {})()
   const state = widget as unknown as Record<string, unknown>
   const handler = () => {}
-  for (const key of ['classes', 'styles', 'attributes', 'handlers', 'bindings', 'cleanups']) {
+  for (const key of [
+    'classes',
+    'styles',
+    'attributes',
+    'handlers',
+    'bindings',
+    'cleanups',
+  ]) {
     expect(state[key]).toBeUndefined()
   }
   widget.attr('title', 'example')
