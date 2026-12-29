@@ -19,16 +19,19 @@ Open the [example application](http://127.0.0.1:8000/example/) in a browser. The
 The public entry point is `@jetset/jetset`. The repository examples import the built browser bundle using relative paths.
 
 ```ts
-import { Application, Button, Column, reactive, Text, Widget } from '@jetset/jetset'
+import { Application, Box, Button, reactive, Text, Widget } from '@jetset/jetset'
 
 class Counter extends Widget {
   count = reactive(0)
 
   override render() {
-    return new Column([
+    return new Box([
       new Text(this.count),
       new Button('Increment').on('click', () => this.count.value++),
-    ])
+    ]).style({
+      display: 'flex',
+      flexDirection: 'column',
+    })
   }
 }
 

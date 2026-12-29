@@ -4,7 +4,6 @@ import {
   Checkbox,
   Fieldset,
   Form,
-  Grid,
   Heading,
   Input,
   Label,
@@ -65,7 +64,7 @@ class Profile extends Widget {
       field('bio', 'Bio', new Textarea(profile.bio).name('bio').rows(3)),
       new Fieldset([
         new Legend('Address').class('px-1 text-sm font-medium'),
-        new Grid([
+        new Box([
           field(
             'city',
             'City',
@@ -78,7 +77,7 @@ class Profile extends Widget {
               .autocomplete('postal-code')
               .required(),
           ),
-        ]).class('gap-3 sm:grid-cols-2'),
+        ]).class('grid gap-3 sm:grid-cols-2'),
       ]).class(styles.form.fieldset),
       field(
         'interests',
@@ -126,10 +125,10 @@ class Profile extends Widget {
         .class(styles.surface.code),
     ]).class(styles.surface.card)
 
-    return new Grid([
+    return new Box([
       form,
       preview,
-    ]).class('items-start gap-6 lg:grid-cols-2')
+    ]).class('grid items-start gap-6 lg:grid-cols-2')
   }
 }
 

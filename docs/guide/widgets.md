@@ -3,16 +3,22 @@
 A widget describes an interface element with an explicit mount and unmount lifecycle. Create widget instances with TypeScript constructors.
 
 ```ts
-import { Box, Button, Column, Row, Text, Heading } from '@jetset/jetset'
+import { Box, Button, Heading, Text } from '@jetset/jetset'
 
 const card = new Box([
-  new Column([
+  new Box([
     new Heading('Account'),
-    new Row([
+    new Box([
       new Text('Profile'),
       new Button('Open'),
-    ]),
-  ]),
+    ]).style({
+      display: 'flex',
+      gap: '8px',
+    }),
+  ]).style({
+    display: 'flex',
+    flexDirection: 'column',
+  }),
 ])
 ```
 
@@ -28,26 +34,29 @@ An array composes children in order. For a changing collection whose children sh
 new Box('External website').tag('a').attr('href', 'https://example.com')
 ```
 
-`Row` and `Column` use CSS flex layout; `Grid` uses CSS grid. `Stack` establishes a relative positioning context for explicit overlay positioning, without wrapping or repositioning its children. The application sets gap, tracks, alignment, dimensions, and visual design through CSS or modifiers.
+Jetset does not define layout widgets: the browser already supports flexbox, grid and positioned elements. Compose unstyled widgets and choose layout with native CSS via `.style()` or `.class()`. Applications own layout, spacing and visual design.
 
 ```ts
-import { Box, Grid, Stack, Text } from '@jetset/jetset'
+import { Box, Text } from '@jetset/jetset'
 
-new Grid([
+new Box([
   new Box('A'),
   new Box('B'),
 ]).style({
+  display: 'grid',
   gridTemplateColumns: 'repeat(2, 1fr)',
 })
 
-new Stack([
+new Box([
   new Box('Base content'),
   new Text('Overlay').style({
     position: 'absolute',
     top: '0',
     right: '0',
   }),
-])
+]).style({
+  position: 'relative',
+})
 ```
 
 Native semantic primitives include `Heading` (levels 1–6), `Paragraph`, `Main`, `Section`, `Article`, `Header`, `Footer`, `Aside`, `Navigation`, `List` and the table widgets. Use `Box.tag()` when a dedicated widget adds no value. `Dialog` wraps native show/showModal/close methods and must be mounted before they are called. `Details` optionally binds the open state and `Summary` provides its native disclosure label.

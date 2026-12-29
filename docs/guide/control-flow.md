@@ -5,7 +5,7 @@ Use JavaScript arrays for ordinary composition and reactive array `.map()` and t
 ## Preserve list identity
 
 ```ts
-import { Column, reactive, Text, Heading } from '@jetset/jetset'
+import { Box, reactive, Text, Heading } from '@jetset/jetset'
 
 const users = reactive([
   {
@@ -16,10 +16,13 @@ const users = reactive([
   },
 ])
 
-const view = new Column([
+const view = new Box([
   new Heading('Users'),
   users.map((u) => new Text(u.name)),
-])
+]).style({
+  display: 'flex',
+  flexDirection: 'column',
+})
 ```
 
 The factory runs for new occurrences in the collection. Each subscription maintains its own cache, using a WeakMap for object identity and a Map for primitive values, with an index for each occurrence. Jetset reuses the result while the same item remains in the collection.
@@ -63,7 +66,7 @@ For a live filtered view, use a reactive content expression, for example `() => 
 To filter a list without recreating the widgets for records that remain matched, derive a read-only reactive array with `reactive(getter)`. This uses native JavaScript `filter()` on the source's `.value` and Jetset's reactive `.map()` on the result.
 
 ```ts
-import { Column, Input, reactive, Text } from '@jetset/jetset'
+import { Box, Input, reactive, Text } from '@jetset/jetset'
 
 interface User {
   name: string
@@ -87,10 +90,13 @@ const filtered = reactive(() => {
   return users.value.filter((user) => user.name.toLowerCase().includes(query))
 })
 
-const view = new Column([
+const view = new Box([
   new Input('search', search, 'search').attr('aria-label', 'Search users'),
   filtered.map((user) => new Text(user.name)),
-])
+]).style({
+  display: 'flex',
+  flexDirection: 'column',
+})
 ```
 
 The input binds to `search` in both directions. The derived array is calculated on demand and automatically tracks the search, the source array's structure and the names read by the filter. Adding, removing or renaming users therefore updates the results even if the search text has not changed. All consumers share the cached result.

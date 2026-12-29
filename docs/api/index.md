@@ -4,15 +4,15 @@ All public exports are available through the `@jetset/jetset` entry point.
 
 This overview links to the usage guides. A full reference generated from TypeScript exports and documentation comments can be added later.
 
-| Module  | Main exports                                                          | Guide                                                     |
-| ------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
-| Core    | `reactive`, `isReactive`, `watch`, `batch`                            | [Reactivity](../guide/reactivity.md)                      |
-| Core    | `reactive(array).map`, `when`                                         | [Lists and conditional content](../guide/control-flow.md) |
-| DOM     | `Widget`, `Application`, content and value types                      | [Widgets](../guide/widgets.md)                            |
-| Widgets | `Box`, `Column`, `Row`, `Text`, `Heading`, `List` and native controls | [Widgets](../guide/widgets.md)                            |
-| Widgets | `Form`, `Input`, `Checkbox`, `Radio`, `Button`                        | [Forms](../guide/forms.md)                                |
-| Store   | `Store` and storage types                                             | [Shared state](../guide/store.md)                         |
-| Router  | `Router`, `RouterLink`, `RouterView`, route and destination types     | [Routing](../guide/router.md)                             |
+| Module  | Main exports                                                      | Guide                                                     |
+| ------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| Core    | `reactive`, `isReactive`, `watch`, `batch`                        | [Reactivity](../guide/reactivity.md)                      |
+| Core    | `reactive(array).map`, `when`                                     | [Lists and conditional content](../guide/control-flow.md) |
+| DOM     | `Widget`, `Application`, content and value types                  | [Widgets](../guide/widgets.md)                            |
+| Widgets | `Box`, `Text`, `Heading`, `List` and native controls              | [Widgets](../guide/widgets.md)                            |
+| Widgets | `Form`, `Input`, `Checkbox`, `Radio`, `Button`                    | [Forms](../guide/forms.md)                                |
+| Store   | `Store` and storage types                                         | [Shared state](../guide/store.md)                         |
+| Router  | `Router`, `RouterLink`, `RouterView`, route and destination types | [Routing](../guide/router.md)                             |
 
 ## Source entry points
 

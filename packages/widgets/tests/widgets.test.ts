@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+import * as jetset from '../../index.js'
 import {
   Article,
   Aside,
@@ -7,14 +8,12 @@ import {
   Button,
   Canvas,
   Checkbox,
-  Column,
   Datalist,
   Details,
   Dialog,
   Fieldset,
   Footer,
   Form,
-  Grid,
   Header,
   Heading,
   Image,
@@ -35,12 +34,10 @@ import {
   Radio,
   Router,
   RouterLink,
-  Row,
   reactive,
   Section,
   Select,
   Source,
-  Stack,
   Summary,
   Table,
   TableBody,
@@ -282,30 +279,40 @@ test('Box is a style-free native primitive with no extra wrapper or fixed div ty
   anchor.unmount()
 })
 
-test('layout widgets add only layout properties to their own native element', () => {
+test('Box supports explicit native CSS layout without a specialized layout widget', () => {
   const layouts = [
     [
-      new Row(),
+      new Box().style({
+        display: 'flex',
+        flexDirection: 'row',
+      }),
       {
         display: 'flex',
         flexDirection: 'row',
       },
     ],
     [
-      new Column(),
+      new Box().style({
+        display: 'flex',
+        flexDirection: 'column',
+      }),
       {
         display: 'flex',
         flexDirection: 'column',
       },
     ],
     [
-      new Grid(),
+      new Box().style({
+        display: 'grid',
+      }),
       {
         display: 'grid',
       },
     ],
     [
-      new Stack(),
+      new Box().style({
+        position: 'relative',
+      }),
       {
         position: 'relative',
       },
@@ -317,6 +324,17 @@ test('layout widgets add only layout properties to their own native element', ()
     expect(node.style).toEqual(style)
     expect(node.attributes.size).toBe(0)
     widget.unmount()
+  }
+})
+
+test('layout is not exposed as specialized public widgets', () => {
+  for (const name of [
+    'Row',
+    'Column',
+    'Grid',
+    'Stack',
+  ]) {
+    expect(Object.hasOwn(jetset, name)).toBe(false)
   }
 })
 
