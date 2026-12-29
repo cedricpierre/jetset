@@ -1,4 +1,17 @@
-import { Box, Button, Input, Label, Link, reactive, RouterView, Widget } from '../dist/index.js'
+import {
+  Box,
+  Button,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Paragraph,
+  RouterLink,
+  RouterView,
+  reactive,
+  Widget,
+} from '../dist/index.js'
 import { fetchProducts } from './products-api.js'
 import { styles } from './styles.js'
 
@@ -56,7 +69,7 @@ export default class Products extends Widget {
           .placeholder('Search by name, category or SKU')
           .class(styles.form.control),
       ]).class('max-w-md'),
-      new Box(() => {
+      new Paragraph(() => {
         if (this.#status.value === 'loading') return 'Loading products…'
         if (this.#status.value === 'error') return 'Could not load products.'
         const count = this.#filtered.value.length
@@ -64,7 +77,6 @@ export default class Products extends Widget {
           ? 'No products found.'
           : `${count} of ${this.#products.value.length} products`
       })
-        .tag('p')
         .attr('role', 'status')
         .class(styles.text.muted)
         .class('text-sm'),
@@ -72,32 +84,27 @@ export default class Products extends Widget {
         .class(styles.button.secondary)
         .when(() => this.#status.value === 'error')
         .on('click', () => void this.#loadProducts()),
-      new Box(
+      new List(
         this.#filtered.map((product) =>
-          new Box([
-            new Box(
-              new Link(product.name)
+          new ListItem([
+            new Heading(
+              new RouterLink(product.name)
                 .to('product-detail', {
                   params: {
                     id: product.id.value,
                   },
                 })
                 .class(styles.link.text),
-            )
-              .tag('h2')
-              .class(styles.text.heading),
-            new Box(product.category).tag('p').class(styles.text.muted).class('text-sm'),
-            new Box(() => `Price: ${product.price.value.toFixed(2)}`)
-              .tag('p')
-              .class('mt-3 font-semibold'),
-            new Box(() => `In stock: ${product.stock.value}`).tag('p').class('text-sm'),
-          ])
-            .tag('li')
-            .class(styles.surface.card),
+              2,
+            ).class(styles.text.heading),
+            new Paragraph(product.category).class(styles.text.muted).class('text-sm'),
+            new Paragraph(() => `Price: ${product.price.value.toFixed(2)}`).class(
+              'mt-3 font-semibold',
+            ),
+            new Paragraph(() => `In stock: ${product.stock.value}`).class('text-sm'),
+          ]).class(styles.surface.card),
         ),
-      )
-        .tag('ul')
-        .class('grid gap-4 sm:grid-cols-2 lg:grid-cols-3'),
+      ).class('grid gap-4 sm:grid-cols-2 lg:grid-cols-3'),
     ]).class('space-y-4')
   }
 }

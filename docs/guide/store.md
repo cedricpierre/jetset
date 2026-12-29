@@ -3,20 +3,23 @@
 Use a `Store` when multiple widgets need to observe or change the same application state.
 
 ```ts
-import { Button, Column, Store, Text } from '@jetset/jetset'
+import { Box, Button, Store, Text } from '@jetset/jetset'
 
 const store = new Store({
   count: 0,
 })
 
-const view = new Column([
+const view = new Box([
   new Text(() => store.state.value.count),
   new Button('Increment').on('click', () => {
     store.update((state) => {
       state.count++
     })
   }),
-])
+]).style({
+  display: 'flex',
+  flexDirection: 'column',
+})
 ```
 
 `state` is a reactive reference. An update function groups related mutations into one batch.
@@ -41,4 +44,4 @@ Persistence restores a JSON snapshot at construction and synchronously writes ch
 
 Call `dispose()` to stop persistence subscriptions. The underlying state remains usable. Cross-tab synchronization is not implemented.
 
-See the [shopping cart example](https://github.com/cedricpierre/jetset/tree/main/examples/store).
+See the [profile example](https://github.com/cedricpierre/jetset/tree/main/example).

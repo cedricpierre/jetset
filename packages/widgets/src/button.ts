@@ -6,7 +6,7 @@ export class Button extends Widget<HTMLButtonElement> {
     this.type('button')
   }
 
-  type(value: Value<HTMLButtonElement['type']>): this {
+  type(value: Value<'button' | 'submit' | 'reset'>): this {
     return this.attr('type', value)
   }
   disabled(value: Value<boolean> = true): this {

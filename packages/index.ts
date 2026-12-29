@@ -12,4 +12,4 @@ export {
 export * from './dom/src/index'
 export * from './router/src/index'
 export * from './store/src/index'
-export * from './ui/src/index'
+export * from './widgets/src/index.js'

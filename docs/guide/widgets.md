@@ -3,16 +3,22 @@
 A widget describes an interface element with an explicit mount and unmount lifecycle. Create widget instances with TypeScript constructors.
 
 ```ts
-import { Box, Button, Column, Row, Text, Title } from '@jetset/jetset'
+import { Box, Button, Heading, Text } from '@jetset/jetset'
 
 const card = new Box([
-  new Column([
-    new Title('Account'),
-    new Row([
+  new Box([
+    new Heading('Account'),
+    new Box([
       new Text('Profile'),
       new Button('Open'),
-    ]),
-  ]),
+    ]).style({
+      display: 'flex',
+      gap: '8px',
+    }),
+  ]).style({
+    display: 'flex',
+    flexDirection: 'column',
+  }),
 ])
 ```
 
@@ -22,7 +28,40 @@ A widget accepts other widgets, strings, numbers, reactive content, expressions 
 
 An array composes children in order. For a changing collection whose children should retain their identity, use [reactive .map()](control-flow.md).
 
-`Box` renders a div. `Row` and `Column` use flex layout.
+`Box` is the generic native primitive. It renders a div by default, adds no styling, and allows any HTML tag before mounting. Its element type is `HTMLElement`; use specific widgets for specialized native properties and bindings.
+
+```ts
+new Box('External website').tag('a').attr('href', 'https://example.com')
+```
+
+Jetset does not define layout widgets: the browser already supports flexbox, grid and positioned elements. Compose unstyled widgets and choose layout with native CSS via `.style()` or `.class()`. Applications own layout, spacing and visual design.
+
+```ts
+import { Box, Text } from '@jetset/jetset'
+
+new Box([
+  new Box('A'),
+  new Box('B'),
+]).style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, 1fr)',
+})
+
+new Box([
+  new Box('Base content'),
+  new Text('Overlay').style({
+    position: 'absolute',
+    top: '0',
+    right: '0',
+  }),
+]).style({
+  position: 'relative',
+})
+```
+
+Native semantic primitives include `Heading` (levels 1–6), `Paragraph`, `Main`, `Section`, `Article`, `Header`, `Footer`, `Aside`, `Navigation`, `List` and the table widgets. Use `Box.tag()` when a dedicated widget adds no value. `Dialog` wraps native show/showModal/close methods and must be mounted before they are called. `Details` optionally binds the open state and `Summary` provides its native disclosure label.
+
+Jetset does not provide branded buttons, cards, themes or other graphical components. Compose your own classes and apply your design system independently.
 
 ## Modifiers
 

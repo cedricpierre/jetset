@@ -1,4 +1,13 @@
-import { Box, Button, Link, reactive, Widget, watch } from '../dist/index.js'
+import {
+  Box,
+  Button,
+  Heading,
+  Paragraph,
+  RouterLink,
+  reactive,
+  Widget,
+  watch,
+} from '../dist/index.js'
 import { fetchProduct } from './products-api.js'
 import router from './router.js'
 import { styles } from './styles.js'
@@ -21,8 +30,8 @@ class ProductDetail extends Widget {
       Rating: `${rating.rate} / 5 (${rating.count} reviews)`,
     }
     return new Box([
-      new Box(name).tag('h2').class(styles.text.heading),
-      new Box(description).tag('p').class('mt-2').class(styles.text.muted),
+      new Heading(name, 2).class(styles.text.heading),
+      new Paragraph(description).class('mt-2').class(styles.text.muted),
       new Box(
         Object.entries(details).map(
           ([label, value]) =>
@@ -83,14 +92,13 @@ export default class ProductDetailPage extends Widget {
 
   render() {
     return new Box([
-      new Link('Back to products').to('products').class(styles.link.text),
-      new Box(() => {
+      new RouterLink('Back to products').to('products').class(styles.link.text),
+      new Paragraph(() => {
         if (this.#status.value === 'loading') return 'Loading product details…'
         if (this.#status.value === 'error') return 'Could not load product details.'
         if (this.#status.value === 'not-found') return 'Product not found.'
         return null
       })
-        .tag('p')
         .attr('role', 'status')
         .class(styles.text.muted),
       new Button('Try again')

@@ -3,7 +3,7 @@
 Jetset's router is a client-side abstraction over the browser History API. It matches literal and parameterized paths and exposes the current route as reactive state.
 
 ```ts
-import { Application, Column, Link, Router, RouterView, Text } from '@jetset/jetset'
+import { Application, Box, RouterLink, Router, RouterView, Text } from '@jetset/jetset'
 
 const router = new Router([
   {
@@ -13,10 +13,13 @@ const router = new Router([
   },
   {
     path: '/projects',
-    component: new Column([
+    component: new Box([
       new Text('Projects'),
       new RouterView(),
-    ]),
+    ]).style({
+      display: 'flex',
+      flexDirection: 'column',
+    }),
     children: [
       {
         path: ':id',
@@ -28,8 +31,8 @@ const router = new Router([
 ])
 
 new Application([
-  new Link('Home').to('home'),
-  new Link('Project 42').to('project', {
+  new RouterLink('Home').to('home'),
+  new RouterLink('Project 42').to('project', {
     params: {
       id: 42,
     },
@@ -37,6 +40,8 @@ new Application([
   new RouterView(),
 ]).mount('#app')
 ```
+
+`RouterLink` renders a native anchor and handles only routing. Its `.to()` method preserves modified clicks, targets and downloads. External URLs can use `new Box('External').tag('a').attr('href', 'https://example.com')`; history controls should use native buttons with `router.back()` or `router.forward()`.
 
 Root paths are absolute and nested paths are relative. Named destinations resolve route parameters. The router supports `navigate()`, `href()`, `back()` and `forward()`.
 
@@ -76,4 +81,4 @@ The exported `RouteMeta` interface accepts application-defined fields. In TypeSc
 
 For direct visits and reloads at nested client-side routes, configure your host to return the application's HTML. Route guards are not implemented.
 
-See the [routing example](https://github.com/cedricpierre/jetset/tree/main/examples/router).
+See the [routing example](https://github.com/cedricpierre/jetset/tree/main/example).

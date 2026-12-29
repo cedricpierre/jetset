@@ -377,6 +377,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     update?: {
       event: string
       read: (element: E) => NoInfer<T>
+      shouldRead?: (element: E) => boolean
     },
   ): this {
     this.bindings.push(() => {
@@ -388,7 +389,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (update && isWritableReactive(value)) {
       this.on(update.event, () => {
         const element = this.node
-        if (element) value.value = update.read(element)
+        if (element && (update.shouldRead?.(element) ?? true)) value.value = update.read(element)
       })
     }
     return this

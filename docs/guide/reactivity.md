@@ -48,7 +48,10 @@ const filtered = reactive(() =>
   users.value.filter((user) => user.name.toLowerCase().includes(search.value.toLowerCase())),
 )
 
-const view = new Column(filtered.map((user) => new Text(user.name)))
+const view = new Box(filtered.map((user) => new Text(user.name))).style({
+  display: 'flex',
+  flexDirection: 'column',
+})
 search.value = 'bob'
 ```
 
@@ -87,7 +90,7 @@ References stay linked when an enclosing object is replaced. Use `profile.value`
 Reactive array roots expose `.value` for native JavaScript array operations and `.map()` for reactive content.
 
 ```ts
-import { Column, reactive, Text } from '@jetset/jetset'
+import { Box, reactive, Text } from '@jetset/jetset'
 
 const users = reactive([
   {
@@ -98,7 +101,10 @@ const users = reactive([
   },
 ])
 
-const view = new Column(users.map((u) => new Text(u.name)))
+const view = new Box(users.map((u) => new Text(u.name))).style({
+  display: 'flex',
+  flexDirection: 'column',
+})
 
 const bob = users.value[1]
 if (bob) bob.name = 'Robert'

@@ -34,7 +34,39 @@ Only writable reactive references receive changes from the browser. Static value
 | `Select(name, options, value)`                     | Selected string                | `change`     |
 | `Select(name, options, value, { multiple: true })` | Array of selected strings      | `change`     |
 
-Give radios in a group the same `name` and pass the same selection reference to each. Pass select options as `{ value, label, disabled? }` objects. For input suggestions, pair `new Datalist(id, suggestions)` with `new Input(name).list(id)` using the same ID.
+Give radios in a group the same `name` and pass the same selection reference to each. Compose select options as `Option(label, value)` and `OptionGroup(label, content)` widgets. Option labels, values and disabled attributes accept reactive values. The content can be a static array, a reactive mapping or other typed widget content. For input suggestions, use `new Datalist(id, options)` with `new Input(name).list(id)` using the same ID.
+
+```ts
+import { Datalist, Input, Option, OptionGroup, Select, reactive } from '@jetset/jetset'
+
+const selected = reactive('BE')
+const countries = reactive([
+  {
+    name: 'Belgium',
+    code: 'BE',
+  },
+  {
+    name: 'France',
+    code: 'FR',
+  },
+])
+const country = new Select(
+  'country',
+  new OptionGroup(
+    'Europe',
+    countries.map((c) => new Option(c.name, c.code)),
+  ),
+  selected,
+)
+
+const suggestions = new Datalist('cities', [
+  new Option('Liège'),
+  new Option('Maastricht'),
+])
+const city = new Input('city').list('cities')
+```
+
+The bound selection is applied after initial options mount. Dynamic additions, removals, reordering and option-value updates are reconciled at the browser's mutation-observer checkpoint; if a selected value is temporarily absent, Jetset does not overwrite the source. When it reappears the selection is restored. Unbound selects leave selection to the browser. Explicit `.readOnly()` remains available on input and textarea; passing a derived reference only disables write-back, not user interaction. `Fieldset` and `Legend` group related controls semantically.
 
 A number input still binds a string. Parse it when performing numeric calculations. Leave a file input's value unset and access its selected files through the native element or FormData.
 
