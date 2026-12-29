@@ -241,7 +241,7 @@ new Application([
     new Section([
       new Heading('Build an interface. See the code.', 2).class('section-title'),
       new Paragraph(
-        'Jetset Builder is a visual editor built with Jetset itself. Compose a widget tree, edit native CSS, test reactive controls and export a complete HTML and JavaScript application.',
+        'Jetset Builder is a visual editor built with Jetset itself. Manage routes, shared layouts and reusable widgets, edit native CSS, test the real router and export a complete application.',
       ).class('section-copy'),
       new Box([
         link('Open the full Builder', './builder/', 'primary'),

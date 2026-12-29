@@ -405,7 +405,7 @@ bun run build:pages
 python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. The featured [Jetset Builder](builder/) visually edits a widget tree, styles and reactive controls, with JavaScript and HTML export, local persistence and undo/redo. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
+Open [the homepage](http://127.0.0.1:8000/) and [the example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. The featured [Jetset Builder](builder/) manages pages, named and nested routes, layouts, reusable widget classes, native CSS and reactive controls. It previews the actual router in a separate iframe, exports a complete ESM project as a ZIP (multi-file or single JavaScript file), and supports local persistence and undo/redo. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
 
 The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
 

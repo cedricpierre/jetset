@@ -6,7 +6,8 @@
   font-synthesis: none;
   --line: #303741;
   --muted: #a5b0bc;
-  --accent: #9ce8d3;
+  --primary: rebeccapurple;
+  --accent: #ddc5ff;
 }
 * {
   box-sizing: border-box;
@@ -101,13 +102,13 @@ button:focus-visible {
   font-weight: 650;
 }
 .primary {
-  background: var(--accent);
-  color: #102620;
-  border-color: var(--accent);
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
 }
 .primary:hover {
-  color: #102620;
-  background: #c1f5e6;
+  color: #ffffff;
+  background: #7844b2;
 }
 .status {
   color: var(--muted);
@@ -187,7 +188,7 @@ button:focus-visible {
 }
 .file-tabs button[aria-pressed="true"] {
   color: var(--accent);
-  background: #23332f;
+  background: #3b2b50;
 }
 .copy-source {
   border-color: var(--line);
@@ -374,7 +375,7 @@ button:focus-visible {
   gap: 18px;
 }
 .agent-workflow .feature {
-  border-left: 2px solid #6caa9c;
+  border-left: 2px solid #9e78c2;
   padding-left: 18px;
 }
 .agent-workflow .feature h2 {
