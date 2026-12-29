@@ -605,6 +605,10 @@ export function isReactive(value: unknown): value is Readonly<Reactive<unknown>>
   return typeof value === 'object' && value !== null && reactiveRefs.has(value)
 }
 
+/** @internal Whether a nested object or array is a Jetset reactive proxy. */
+export function isReactiveProxy(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && raw.has(value)
+}
 /** Distinguish writable references from read-only derived references. */
 export function isWritableReactive(value: unknown): value is Reactive<unknown> {
   return isReactive(value) && !readonlyRefs.has(value)

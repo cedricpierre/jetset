@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, Input, reactive, Widget, watch } from '../../index.js'
+import { Box, Input, reactive, Widget, watch, when } from '../../index.js'
 
 class TestElement extends EventTarget {
   title = ''
@@ -270,11 +270,12 @@ test('binds a forwarded root in both directions and cleans up on conditional unm
     }
   }
 
-  const widget = new BoundWidget().when(visible)
-  widget.mountTo(parent)
+  const widget = new BoundWidget()
+  const host = new Box(when(visible, widget))
+  host.mountTo(parent)
   expect(widget.element).toBeUndefined()
   visible.value = true
-  const first = element
+  const first = widget.element as unknown as TestElement
   const rootElement = root.element
   if (!rootElement) throw new Error('Expected mounted root')
   expect(widget.element).toBe(rootElement)
@@ -303,7 +304,7 @@ test('binds a forwarded root in both directions and cleans up on conditional unm
   element.dispatchEvent(new Event('input'))
   expect(title.value).toBe('New DOM')
 
-  widget.unmount()
+  host.unmount()
   visible.value = false
   visible.value = true
   expect(widget.element).toBeUndefined()
@@ -687,4 +688,92 @@ test('retagging preserves prepared static modifiers and defers resource attribut
   box.mountTo(parent)
   expect(element.attributes.get('src')).toBe('/image.png')
   box.unmount()
+})
+
+test('static modifiers allocate no observer Map or Set, including composite classes', () => {
+  const native = new TestElement('div')
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      createElement: () => native,
+    },
+  })
+  const NativeMap = globalThis.Map
+  const NativeSet = globalThis.Set
+  let maps = 0
+  let sets = 0
+  globalThis.Map = new Proxy(NativeMap, {
+    construct(target, args, newTarget) {
+      maps++
+      return Reflect.construct(target, args, newTarget)
+    },
+  })
+  globalThis.Set = new Proxy(NativeSet, {
+    construct(target, args, newTarget) {
+      sets++
+      return Reflect.construct(target, args, newTarget)
+    },
+  })
+  try {
+    class Wrapper extends Widget {
+      override render() {
+        return new Box().class('shared')
+      }
+    }
+    const widget = new Wrapper()
+      .class('one')
+      .class('two')
+      .class([
+        'three',
+        {
+          four: true,
+          hidden: false,
+        },
+      ])
+      .class('shared')
+      .style({
+        gap: '4px',
+      })
+      .attr('title', 'test')
+    widget.mountTo(parent)
+    expect(native.classes.has('four')).toBe(true)
+    expect(native.classes.has('hidden')).toBe(false)
+    expect(native.style.gap).toBe('4px')
+    expect(native.getAttribute('title')).toBe('test')
+    widget.unmount()
+  } finally {
+    globalThis.Map = NativeMap
+    globalThis.Set = NativeSet
+  }
+  expect(maps).toBe(0)
+  expect(sets).toBe(0)
+})
+
+test('static composite class survives a reactive root dropping the same class', () => {
+  const active = reactive(true)
+  class Wrapper extends Widget {
+    override render() {
+      return new Box().class(() => active.value && 'shared dynamic')
+    }
+  }
+  const widget = new Wrapper().class('shared')
+  widget.mountTo(parent)
+  active.value = false
+  expect(element.classes.has('shared')).toBe(true)
+  expect(element.classes.has('dynamic')).toBe(false)
+  active.value = true
+  expect(element.classes.has('dynamic')).toBe(true)
+  widget.unmount()
+})
+
+test('observes nested reactive class proxies passed directly', () => {
+  const classes = reactive({
+    active: true,
+  })
+  const widget = new Box().class(classes.value)
+  widget.mountTo(parent)
+  expect(element.classes.has('active')).toBe(true)
+  classes.value.active = false
+  expect(element.classes.has('active')).toBe(false)
+  widget.unmount()
 })

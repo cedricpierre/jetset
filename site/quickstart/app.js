@@ -13,6 +13,7 @@ import {
   reactive,
   Text,
   Widget,
+  when,
 } from '../dist/index.js'
 
 class TaskApp extends Widget {
@@ -97,7 +98,10 @@ class TaskApp extends Widget {
             ]),
         ),
       ),
-      new Paragraph('No tasks match this filter.').when(() => this.visible.value.length === 0),
+      when(
+        () => this.visible.value.length === 0,
+        () => new Paragraph('No tasks match this filter.'),
+      ),
     ]).class('task-app')
   }
 }

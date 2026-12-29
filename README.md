@@ -198,11 +198,11 @@ new Box([
 })
 ```
 
-Without a fallback, the false branch has no content. The existing widget `.when()` modifier remains available for controlling a single widget. Conditional content adds no HTML wrapper.
+Without a fallback, the false branch has no content. Use a factory to avoid constructing the widget until the condition is true. Conditional content adds no HTML wrapper.
 
-The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+The read-only `.element` getter returns `E | undefined`: native widgets may prepare a detached DOM element during construction; the getter exposes it only while mounted. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
-Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
+Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
@@ -470,7 +470,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Deep proxy tracking, lazy derived references, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] Native widgets for text, semantic structure, lists, forms, tables, navigation, and media
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
+- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive array mappings that reuse content and DOM nodes by item identity or optional keys
@@ -483,4 +483,4 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 
 ## Design boundaries
 
-A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. DOM events are passed through as native events.
+A normal `Widget` wraps its content in one element (a `div` by default). Use standalone `when(condition, () => new MyWidget())` as content to conditionally mount a widget. A forwarded root must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. DOM events are passed through as native events.

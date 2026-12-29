@@ -244,14 +244,14 @@ test('renders fresh widgets for immutable replacements with the same data id', (
 test('moves conditional anchors and preserves widgets alongside mixed content', () => {
   const show = reactive(false)
   const label = reactive('-')
-  const a = new Text('A').when(show)
+  const a = when(show, () => new Text('A'))
   const b = new Text('B')
   const rows = reactive([
-    a,
-    b,
+    'A',
+    'B',
   ])
   const box = new Box([
-    rows.map((row) => row),
+    rows.map((row) => (row === 'A' ? a : b)),
     label,
     '!',
   ])
@@ -460,7 +460,7 @@ test('stops onMount watchers for the unmounted widget and recreates them on remo
     }
   }
 
-  const first = new Label('first').when(visible)
+  const first = new Box(when(visible, () => new Label('first')))
   const second = new Label('second')
   first.mountTo(parent)
   second.mountTo(parent)
@@ -939,4 +939,44 @@ test('uses only mapping boundaries for stable widget and primitive rows', () => 
     box.unmount()
   }
   expect(parent.childNodes.length).toBe(0)
+})
+
+test('when constructs only selected widget branches and disposes their lifecycle', () => {
+  const visible = reactive(false)
+  let constructed = 0
+  let mounted = 0
+  let unmounted = 0
+  class Lazy extends Text {
+    constructor() {
+      super('A')
+      constructed++
+    }
+    override onMount() {
+      mounted++
+    }
+    override onUnmount() {
+      unmounted++
+    }
+  }
+  const box = new Box([
+    'before',
+    when(visible, () => new Lazy()),
+    'after',
+  ])
+  expect(constructed).toBe(0)
+  box.mountTo(parent)
+  expect(constructed).toBe(0)
+  expect(operations.comments).toBe(1)
+  expect(parent.textContent).toBe('beforeafter')
+  visible.value = true
+  expect(parent.textContent).toBe('beforeAafter')
+  expect(constructed).toBe(1)
+  expect(mounted).toBe(1)
+  visible.value = false
+  expect(unmounted).toBe(1)
+  visible.value = true
+  expect(constructed).toBe(2)
+  box.unmount()
+  expect(unmounted).toBe(2)
+  expect(parent.textContent).toBe('')
 })

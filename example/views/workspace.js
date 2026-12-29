@@ -1,4 +1,13 @@
-import { Box, Button, Navigation, Paragraph, reactive, Text, Widget } from '../../dist/index.js'
+import {
+  Box,
+  Button,
+  Navigation,
+  Paragraph,
+  reactive,
+  Text,
+  Widget,
+  when,
+} from '../../dist/index.js'
 import router from '../router.js'
 import { resetDemo } from '../store.js'
 import { message, panel, routeLink } from '../ui.js'
@@ -17,21 +26,21 @@ export class Settings extends Widget {
         new Button('Reset sample data').class('secondary').on('click', () => {
           this.confirm.value = true
         }),
-        new Box([
-          new Paragraph('Reset all products, customers and orders to the original sample data?'),
+        when(this.confirm, () =>
           new Box([
-            new Button('Reset demo').class('danger').on('click', () => {
-              resetDemo()
-              this.confirm.value = false
-              this.saved.value = 'Demo data reset.'
-            }),
-            new Button('Keep changes').on('click', () => {
-              this.confirm.value = false
-            }),
-          ]).class('form-actions'),
-        ])
-          .class('form')
-          .when(this.confirm),
+            new Paragraph('Reset all products, customers and orders to the original sample data?'),
+            new Box([
+              new Button('Reset demo').class('danger').on('click', () => {
+                resetDemo()
+                this.confirm.value = false
+                this.saved.value = 'Demo data reset.'
+              }),
+              new Button('Keep changes').on('click', () => {
+                this.confirm.value = false
+              }),
+            ]).class('form-actions'),
+          ]).class('form'),
+        ),
         message(this.saved),
       ]).class('form'),
     )

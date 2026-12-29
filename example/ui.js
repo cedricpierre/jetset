@@ -14,6 +14,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  when,
 } from '../dist/index.js'
 import { money, orderTotal } from './model.js'
 import { state } from './store.js'
@@ -57,7 +58,7 @@ export function table(headers, rows, empty) {
     ]),
     ...(empty
       ? [
-          new Paragraph('No matching records.').class('empty').when(empty),
+          when(empty, () => new Paragraph('No matching records.').class('empty')),
         ]
       : []),
   ]).class('table-wrap')
@@ -95,10 +96,10 @@ export function selectField(label, binding, options) {
 }
 
 export function message(error) {
-  return new Paragraph(error)
-    .attr('role', 'status')
-    .class('form-message')
-    .when(() => Boolean(error.value))
+  return when(
+    () => Boolean(error.value),
+    () => new Paragraph(error).attr('role', 'status').class('form-message'),
+  )
 }
 
 export function attempt(error, action) {

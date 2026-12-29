@@ -26,6 +26,7 @@ try {
     const scenarios = [
       'static',
       'decorated',
+      'five-fixed-classes',
       'nested',
       'reactive-keyed',
       'conditional',
@@ -42,7 +43,7 @@ try {
       return (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
     }
     const run = (lib, scenario) => {
-      const { Box, Text, Widget, reactive } = lib
+      const { Box, Text, Widget, reactive, when } = lib
       class Composite extends Widget {
         constructor(label) {
           super()
@@ -54,13 +55,14 @@ try {
       }
       const host = document.createElement('main')
       document.body.appendChild(host)
+      const rows = scenario === 'five-fixed-classes' ? 10000 : count
       const start = performance.now()
       let root
       if (scenario === 'reactive-keyed') {
         const records = reactive(
           Array.from(
             {
-              length: count,
+              length: rows,
             },
             (_, id) => ({
               id,
@@ -76,11 +78,20 @@ try {
         root = new Box(
           Array.from(
             {
-              length: count,
+              length: rows,
             },
             (_, i) => {
               if (scenario === 'composite') return new Composite(String(i)).class('wrapper')
+              if (visible && typeof Widget.prototype.when !== 'function')
+                return when(visible, () => new Text(String(i)))
               const label = new Text(String(i))
+              if (scenario === 'five-fixed-classes')
+                return label
+                  .class('col-md-1')
+                  .class('row')
+                  .class('item')
+                  .class('text')
+                  .class('fixed')
               if (scenario === 'decorated')
                 return label.class('item title').attr('title', String(i)).data('id', i)
               if (scenario === 'nested')
@@ -103,12 +114,14 @@ try {
       const spans = host.querySelectorAll('span').length
       if (
         spans !==
-          (scenario === 'conditional-hidden' ? 0 : count * (scenario === 'nested' ? 2 : 1)) ||
+          (scenario === 'conditional-hidden' ? 0 : rows * (scenario === 'nested' ? 2 : 1)) ||
         (scenario !== 'conditional-hidden' && !height)
       ) {
         throw new Error(`Invalid output for ${scenario}: ${spans} spans`)
       }
+      const teardownStart = performance.now()
       root.unmount()
+      const teardown = performance.now() - teardownStart
       if (host.childNodes.length) throw new Error('Unmount left DOM nodes behind')
       host.remove()
       return [
@@ -116,6 +129,7 @@ try {
         mounted - constructed,
         mounted - start,
         laidOut - start,
+        teardown,
       ]
     }
     const results = []
@@ -142,18 +156,20 @@ try {
       }
       results.push({
         scenario,
-        count,
+        count: scenario === 'five-fixed-classes' ? 10000 : count,
         baseline: [
           0,
           1,
           2,
           3,
+          4,
         ].map((metric) => median(samples[0].map((row) => row[metric]))),
         candidate: [
           0,
           1,
           2,
           3,
+          4,
         ].map((metric) => median(samples[1].map((row) => row[metric]))),
       })
     }
@@ -167,6 +183,7 @@ try {
         'mount',
         'total',
         'totalWithLayout',
+        'unmount',
       ],
       results,
     }

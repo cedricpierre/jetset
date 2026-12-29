@@ -9,6 +9,7 @@ import {
   watch as watchEffect,
   watchValue,
 } from '../../core/src/index.js'
+import { isReactiveProxy } from '../../core/src/reactivity.js'
 import { mountMapped } from './mapping.js'
 
 export type { Value } from '../../core/src/index.js'
@@ -151,17 +152,27 @@ const classOwners = new WeakMap<
   >
 >()
 
-function collectClasses(value: ClassValue, names: Set<string>): void {
+function isDynamicClass(value: ClassValue): boolean {
+  if (typeof value === 'function' || isReactive(value) || isReactiveProxy(value)) return true
+  if (Array.isArray(value)) return value.some(isDynamicClass)
+  if (value && typeof value === 'object')
+    return Object.values(value).some(
+      (condition) => typeof condition === 'function' || isReactive(condition),
+    )
+  return false
+}
+
+function visitClasses(value: ClassValue, add: (name: string) => void): void {
   if (typeof value === 'string') {
     for (const name of value.split(/[\t\n\f\r ]+/)) {
-      if (name) names.add(name)
+      if (name) add(name)
     }
   } else if (isReactive(value)) {
-    collectClasses(value.value as ClassInput, names)
+    visitClasses(value.value as ClassInput, add)
   } else if (typeof value === 'function') {
-    collectClasses(value(), names)
+    visitClasses(value(), add)
   } else if (Array.isArray(value)) {
-    for (const entry of value) collectClasses(entry, names)
+    for (const entry of value) visitClasses(entry, add)
   } else if (value && typeof value === 'object') {
     for (const [name, condition] of Object.entries(
       value as Readonly<Record<string, ClassCondition>>,
@@ -171,13 +182,23 @@ function collectClasses(value: ClassValue, names: Set<string>): void {
         : typeof condition === 'function'
           ? condition()
           : condition
-      if (enabled) collectClasses(name, names)
+      if (enabled) visitClasses(name, add)
     }
   }
 }
 
-function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
-  // A composing widget and its forwarded root can both own the same class.
+function addStaticClasses(el: Element, value: ClassValue): void {
+  const owners = classOwners.get(el)
+  visitClasses(value, (name) => {
+    // A permanent class can be added after a forwarded root's reactive binding.
+    const owner = owners?.get(name)
+    if (owner) owner.added = false
+    el.classList.add(name)
+  })
+}
+
+function classWriter(el: Element): (next: Set<string>) => void {
+  // Only reactive classes require ownership counts on a shared root.
   const classes =
     classOwners.get(el) ??
     new Map<
@@ -188,22 +209,21 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
       }
     >()
   classOwners.set(el, classes)
-  let previous = new Set<string>()
-  return watchEffect(() => {
-    const next = new Set<string>()
-    for (const value of values) collectClasses(value, next)
-    for (const name of previous) {
-      if (next.has(name)) continue
-      const owner = classes.get(name)
-      if (!owner) continue
-      owner.count--
-      if (owner.count === 0) {
-        if (owner.added) el.classList.remove(name)
-        classes.delete(name)
+  let previous: Set<string> | undefined
+  return (next) => {
+    if (previous)
+      for (const name of previous) {
+        if (next.has(name)) continue
+        const owner = classes.get(name)
+        if (!owner) continue
+        owner.count--
+        if (owner.count === 0) {
+          if (owner.added) el.classList.remove(name)
+          classes.delete(name)
+        }
       }
-    }
     for (const name of next) {
-      if (previous.has(name)) continue
+      if (previous?.has(name)) continue
       const owner = classes.get(name)
       if (owner) owner.count++
       else {
@@ -216,12 +236,6 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
       }
     }
     previous = next
-  })
-}
-
-function addStaticClasses(el: Element, value: string): void {
-  for (const name of value.split(/[\t\n\f\r ]+/)) {
-    if (name) el.classList.add(name)
   }
 }
 
@@ -328,10 +342,8 @@ function mountContent(
   if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     // When the expression is the sole content of a widget (e.g. Text), a
-    // persistent text node is enough. Fragments retain comment boundaries.
-    const start = soleContent ? undefined : document.createComment('jetset:start')
+    // persistent text node is enough. Fragments retain a trailing insertion anchor.
     let end = soleContent ? undefined : document.createComment('jetset:end')
-    if (start) parent.insertBefore(start, before)
     if (end) parent.insertBefore(end, before)
     let child: Mounted | undefined
     let current: Content
@@ -341,7 +353,6 @@ function mountContent(
       stop?.()
       child?.dispose()
       textNode?.remove()
-      start?.remove()
       end?.remove()
     }
     try {
@@ -420,8 +431,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     ]
   >
   private handlers: Map<string, Map<EventListener, EventListener>> | undefined
-  private bindings?: Array<() => (() => void) | undefined>
-  private condition: Value<boolean> | undefined
+  private bindings?: Array<() => void>
   private cleanups: Array<() => void> | undefined
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
@@ -429,8 +439,6 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   // Native widgets prepare a detached root; public element still means mounted.
   private prepared: E | undefined
   private staticText: Text | undefined
-  private anchor: Comment | undefined
-  private stopCondition: (() => void) | undefined
 
   constructor(
     ...[content, tagName]: HTMLElement extends E
@@ -461,16 +469,16 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this.attr('id', value ?? crypto.randomUUID())
   }
   tag(name: WidgetTag<E>): this {
-    if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
+    if (this.node) throw new Error('Cannot change a widget tag after mounting')
     const tag = name.toLowerCase()
     if (this.tagName !== tag) {
       this.tagName = tag
       this.prepareNative()
       if (this.prepared) {
         this.applyStaticAttributes(this.prepared)
-        if (this.classes?.every((value) => typeof value === 'string')) {
-          for (const value of this.classes) addStaticClasses(this.prepared, value as string)
-        }
+        if (this.classes)
+          for (const value of this.classes)
+            if (typeof value === 'string') addStaticClasses(this.prepared, value)
       }
     }
     return this
@@ -478,12 +486,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   class(value: ClassValue): this {
     this.classes ??= []
     this.classes.push(value)
-    // Static strings need no observer. Complex class inputs retain ownership tracking.
-    if (
-      this.prepared &&
-      typeof value === 'string' &&
-      this.classes.every((entry) => typeof entry === 'string')
-    ) {
+    if (this.prepared && typeof value === 'string') {
       addStaticClasses(this.prepared, value)
     }
     return this
@@ -546,10 +549,6 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.node?.removeEventListener(name, listener)
     return this
   }
-  when(condition: Value<boolean>): this {
-    this.condition = condition
-    return this
-  }
   onMount(): void {}
   onUnmount(): void {}
 
@@ -567,7 +566,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.bindings.push(() => {
       const element = this.node
       if (!element) throw new Error('Cannot bind a property before mounting a widget')
-      return watchValue(value, (next) => write(element, next))
+      this.applyBinding(value, (next) => write(element, next))
     })
 
     if (update && isWritableReactive(value)) {
@@ -610,31 +609,56 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
   }
 
+  // The same binding path serves modifiers and protected bind(), with no cleanup
+  // or observer allocation for literal values.
+  private applyBinding<T>(value: Value<T>, write: (next: T) => void): void {
+    this.addCleanup(watchValue(value, write))
+  }
+
   private applyModifiers(el: E, prepared = false): void {
-    if (this.classes?.length) {
-      if (
-        this.render === Widget.prototype.render &&
-        this.classes.every((value) => typeof value === 'string')
-      ) {
-        if (!prepared) for (const value of this.classes) addStaticClasses(el, value as string)
-      } else this.addCleanup(watchClasses(el, this.classes.slice()))
+    if (this.classes) {
+      let dynamic: ClassValue[] | undefined
+      for (const value of this.classes) {
+        if (isDynamicClass(value)) {
+          dynamic ??= []
+          dynamic.push(value)
+        } else if (!prepared || typeof value !== 'string') addStaticClasses(el, value)
+      }
+      if (dynamic) {
+        const values = dynamic
+        this.applyBinding(() => {
+          const names = new Set<string>()
+          for (const value of values) visitClasses(value, (name) => names.add(name))
+          return names
+        }, classWriter(el))
+      }
     }
     if (this.styles?.length) {
-      const declarations = new Map<string, StyleDeclaration>()
-      collectStyles(this.styles, declarations)
+      let declarations: Iterable<
+        [
+          string,
+          StyleDeclaration,
+        ]
+      >
+      const first = this.styles[0]
+      if (this.styles.length === 1 && first && !Array.isArray(first)) {
+        declarations = Object.entries(first)
+      } else {
+        const merged = new Map<string, StyleDeclaration>()
+        collectStyles(this.styles, merged)
+        declarations = merged
+      }
       for (const [property, value] of declarations) {
-        this.addCleanup(
-          watchValue(value, (next) => {
-            const serialized = next == null ? '' : String(next)
-            if (property.startsWith('--')) {
-              if (el.style.getPropertyValue(property) === serialized) return
-              if (next == null) el.style.removeProperty(property)
-              else el.style.setProperty(property, serialized)
-            } else if (Reflect.get(el.style, property) !== serialized) {
-              Reflect.set(el.style, property, serialized)
-            }
-          }),
-        )
+        this.applyBinding(value, (next) => {
+          const serialized = next == null ? '' : String(next)
+          if (property.startsWith('--')) {
+            if (el.style.getPropertyValue(property) === serialized) return
+            if (next == null) el.style.removeProperty(property)
+            else el.style.setProperty(property, serialized)
+          } else if (Reflect.get(el.style, property) !== serialized) {
+            Reflect.set(el.style, property, serialized)
+          }
+        })
       }
     }
     if (this.attributes) {
@@ -642,11 +666,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       const replay =
         !prepared || this.attributes.some(([name, value]) => !canPrepareAttribute(name, value))
       if (replay)
-        for (const [name, value] of this.attributes) {
-          this.addCleanup(watchValue(value, (next) => writeAttribute(el, name, next)))
-        }
+        for (const [name, value] of this.attributes)
+          this.applyBinding(value, (next) => writeAttribute(el, name, next))
     }
-    if (this.bindings) for (const bind of this.bindings) this.addCleanup(bind())
+    if (this.bindings) for (const bind of this.bindings) bind()
     if (this.handlers)
       for (const [name, listeners] of this.handlers) {
         for (const listener of listeners.values()) el.addEventListener(name, listener)
@@ -705,7 +728,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         this.staticText = document.createTextNode(String(content))
         el.insertBefore(this.staticText, null)
       }
-    } else if (content != null && typeof content !== 'boolean') {
+    } else if (
+      content != null &&
+      typeof content !== 'boolean' &&
+      !(Array.isArray(content) && content.length === 0)
+    ) {
       this.child = mountContent(content, el, null, true)
     }
     if (this.onMount !== Widget.prototype.onMount) this.runInWatchScope(() => this.onMount())
@@ -747,29 +774,17 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
   /** @internal Whether mounting produces one persistent native root. */
   get hasStableRoot(): boolean {
-    return this.condition === undefined && this.render === Widget.prototype.render
+    return this.render === Widget.prototype.render
   }
 
-  /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
+  /** Mount a widget's native or forwarded root. */
   mountTo(parent: Node, before: Node | null = null): Node {
-    if (this.node || this.anchor) throw new Error('Widget is already mounted')
-    if (this.condition === undefined) return this.mountElement(parent, before)
-    const anchor = document.createComment('jetset:when')
-    this.anchor = anchor
-    parent.insertBefore(anchor, before)
-    this.stopCondition = watchValue(this.condition, (visible) => {
-      if (visible && !this.node) this.mountElement(parent, anchor)
-      if (!visible && this.node) this.unmountElement()
-    })
-    return anchor
+    if (this.node) throw new Error('Widget is already mounted')
+    return this.mountElement(parent, before)
   }
   unmount(): void {
-    this.stopCondition?.()
-    this.stopCondition = undefined
     this.unmountElement()
     this.clean()
-    this.anchor?.remove()
-    this.anchor = undefined
   }
 
   clean() {
