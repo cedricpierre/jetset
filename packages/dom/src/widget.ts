@@ -219,6 +219,39 @@ function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
   })
 }
 
+function addStaticClasses(el: Element, value: string): void {
+  for (const name of value.split(/[\t\n\f\r ]+/)) {
+    if (name) el.classList.add(name)
+  }
+}
+
+// Avoid triggering resource loads or form/custom-element side effects before mount.
+function canPrepareAttribute(
+  name: string,
+  value: Value<string | number | boolean | null | undefined>,
+): value is string | number | boolean | null | undefined {
+  return (
+    (name === 'id' ||
+      name === 'title' ||
+      name === 'role' ||
+      name.startsWith('data-') ||
+      name.startsWith('aria-')) &&
+    !isReactive(value) &&
+    typeof value !== 'function'
+  )
+}
+
+function writeAttribute(
+  el: Element,
+  name: string,
+  value: string | number | boolean | null | undefined,
+): void {
+  const serialized = value === false || value == null ? null : value === true ? '' : String(value)
+  if (el.getAttribute(name) === serialized) return
+  if (serialized === null) el.removeAttribute(name)
+  else el.setAttribute(name, serialized)
+}
+
 function collectStyles(input: StyleInput, declarations: Map<string, StyleDeclaration>): void {
   if (Array.isArray(input)) {
     for (const entry of input) collectStyles(entry, declarations)
@@ -393,6 +426,9 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
   private node: E | undefined
+  // Native widgets prepare a detached root; public element still means mounted.
+  private prepared: E | undefined
+  private staticText: Text | undefined
   private anchor: Comment | undefined
   private stopCondition: (() => void) | undefined
 
@@ -412,6 +448,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     this.content = content
 
     if (tagName !== undefined) this.tag(tagName)
+    else this.prepareNative()
   }
   /** Override to compose widgets; the returned root has no additional wrapper. */
   render(): Content {
@@ -425,12 +462,30 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   }
   tag(name: WidgetTag<E>): this {
     if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
-    this.tagName = name.toLowerCase()
+    const tag = name.toLowerCase()
+    if (this.tagName !== tag) {
+      this.tagName = tag
+      this.prepareNative()
+      if (this.prepared) {
+        this.applyStaticAttributes(this.prepared)
+        if (this.classes?.every((value) => typeof value === 'string')) {
+          for (const value of this.classes) addStaticClasses(this.prepared, value as string)
+        }
+      }
+    }
     return this
   }
   class(value: ClassValue): this {
     this.classes ??= []
     this.classes.push(value)
+    // Static strings need no observer. Complex class inputs retain ownership tracking.
+    if (
+      this.prepared &&
+      typeof value === 'string' &&
+      this.classes.every((entry) => typeof entry === 'string')
+    ) {
+      addStaticClasses(this.prepared, value)
+    }
     return this
   }
   style(value: StyleInput): this {
@@ -444,6 +499,9 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       name,
       value,
     ])
+    if (this.prepared && canPrepareAttribute(name, value)) {
+      writeAttribute(this.prepared, name, value)
+    }
     return this
   }
   data(name: string, value: Value<string | number | boolean | null | undefined>): this {
@@ -528,8 +586,39 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
   }
 
-  private applyModifiers(el: E): void {
-    if (this.classes?.length) this.addCleanup(watchClasses(el, this.classes.slice()))
+  private prepareNative(): void {
+    this.prepared = undefined
+    this.staticText = undefined
+    if (
+      this.render !== Widget.prototype.render ||
+      typeof document === 'undefined' ||
+      this.tagName?.includes('-')
+    )
+      return
+    const el = document.createElement(this.tagName ?? 'div') as E
+    if (typeof this.content === 'string' || typeof this.content === 'number') {
+      this.staticText = document.createTextNode(String(this.content))
+      el.insertBefore(this.staticText, null)
+    }
+    this.prepared = el
+  }
+
+  private applyStaticAttributes(el: E): void {
+    if (!this.attributes) return
+    for (const [name, value] of this.attributes) {
+      if (canPrepareAttribute(name, value)) writeAttribute(el, name, value)
+    }
+  }
+
+  private applyModifiers(el: E, prepared = false): void {
+    if (this.classes?.length) {
+      if (
+        this.render === Widget.prototype.render &&
+        this.classes.every((value) => typeof value === 'string')
+      ) {
+        if (!prepared) for (const value of this.classes) addStaticClasses(el, value as string)
+      } else this.addCleanup(watchClasses(el, this.classes.slice()))
+    }
     if (this.styles?.length) {
       const declarations = new Map<string, StyleDeclaration>()
       collectStyles(this.styles, declarations)
@@ -548,18 +637,15 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         )
       }
     }
-    if (this.attributes)
-      for (const [name, value] of this.attributes) {
-        this.addCleanup(
-          watchValue(value, (next) => {
-            const serialized =
-              next === false || next == null ? null : next === true ? '' : String(next)
-            if (el.getAttribute(name) === serialized) return
-            if (serialized === null) el.removeAttribute(name)
-            else el.setAttribute(name, serialized)
-          }),
-        )
-      }
+    if (this.attributes) {
+      // Preserve modifier order when a reactive and a static attribute overlap.
+      const replay =
+        !prepared || this.attributes.some(([name, value]) => !canPrepareAttribute(name, value))
+      if (replay)
+        for (const [name, value] of this.attributes) {
+          this.addCleanup(watchValue(value, (next) => writeAttribute(el, name, next)))
+        }
+    }
     if (this.bindings) for (const bind of this.bindings) this.addCleanup(bind())
     if (this.handlers)
       for (const [name, listeners] of this.handlers) {
@@ -567,6 +653,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
   }
   private mountElement(parent: Node, before: Node | null): E {
+    // Default render/onMount cannot register lifecycle watchers; event handlers can.
+    if (
+      this.render === Widget.prototype.render &&
+      this.onMount === Widget.prototype.onMount &&
+      !this.handlers
+    ) {
+      return this.mountRenderedContent(parent, before)
+    }
     const scope: WatchScope = {}
     widgetWatchers.set(this, scope)
     try {
@@ -577,8 +671,13 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
   }
   private mountRenderedContent(parent: Node, before: Node | null): E {
-    const content = this.runInWatchScope(() => this.render())
-    if (this.render !== Widget.prototype.render && content instanceof Widget) {
+    const native = this.render === Widget.prototype.render
+    const content = native ? this.content : this.runInWatchScope(() => this.render())
+    if (!native) {
+      this.prepared = undefined
+      this.staticText = undefined
+    }
+    if (!native && content instanceof Widget) {
       content.mountTo(parent, before)
       const el = content.element
       if (!el || (this.tagName !== undefined && el.localName !== this.tagName)) {
@@ -595,12 +694,21 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       this.runInWatchScope(() => this.onMount())
       return this.node
     }
-    const el = document.createElement(this.tagName ?? 'div') as E
+    const prepared = native ? this.prepared : undefined
+    this.prepared = undefined
+    const el = prepared ?? (document.createElement(this.tagName ?? 'div') as E)
     this.node = el
     parent.insertBefore(el, before)
-    this.applyModifiers(el)
-    this.child = mountContent(content, el, null, true)
-    this.runInWatchScope(() => this.onMount())
+    this.applyModifiers(el, !!prepared)
+    if (typeof content === 'string' || typeof content === 'number') {
+      if (!prepared) {
+        this.staticText = document.createTextNode(String(content))
+        el.insertBefore(this.staticText, null)
+      }
+    } else if (content != null && typeof content !== 'boolean') {
+      this.child = mountContent(content, el, null, true)
+    }
+    if (this.onMount !== Widget.prototype.onMount) this.runInWatchScope(() => this.onMount())
     return el
   }
   private runInWatchScope<T>(callback: () => T): T {
@@ -629,6 +737,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
     this.child?.dispose()
     this.child = undefined
+    this.staticText?.remove()
+    this.staticText = undefined
     if (this.rootWidget) {
       this.rootWidget.unmount()
       this.rootWidget = undefined

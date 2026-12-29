@@ -647,3 +647,44 @@ test('allocates modifier collections only when used and releases empty handlers'
   widget.unmount()
   expect(state.cleanups).toBeUndefined()
 })
+
+test('prepares native roots before mount but does not activate reactive modifiers', () => {
+  let reads = 0
+  const widget = new Box()
+    .attr('title', 'prepared')
+    .attr('aria-label', () => {
+      reads++
+      return 'active'
+    })
+    .class('native')
+  const prepared = element
+  expect(prepared.attributes.get('title')).toBe('prepared')
+  expect(prepared.classes.has('native')).toBe(true)
+  expect(widget.element).toBeUndefined()
+  expect(reads).toBe(0)
+  widget.mountTo(parent)
+  expect(widget.element).toBe(prepared as unknown as HTMLElement)
+  expect(reads).toBe(1)
+  widget.unmount()
+  widget.mountTo(parent)
+  expect(element).not.toBe(prepared)
+  expect(element.attributes.get('title')).toBe('prepared')
+  expect(element.classes.has('native')).toBe(true)
+  expect(reads).toBe(2)
+  widget.unmount()
+})
+
+test('retagging preserves prepared static modifiers and defers resource attributes', () => {
+  const box = new Box()
+    .class('ready')
+    .attr('title', 'prepared')
+    .tag('img')
+    .attr('src', '/image.png')
+  expect(element.localName).toBe('img')
+  expect(element.attributes.get('title')).toBe('prepared')
+  expect(element.classes.has('ready')).toBe(true)
+  expect(element.attributes.has('src')).toBe(false)
+  box.mountTo(parent)
+  expect(element.attributes.get('src')).toBe('/image.png')
+  box.unmount()
+})
