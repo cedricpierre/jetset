@@ -181,7 +181,7 @@ new Application([
     link('jetset.', './', 'brand'),
     new Navigation([
       link('Documentation', documentation),
-      link('Builder', './builder/'),
+      link('UI', './ui/'),
       link('GitHub', repository),
     ])
       .attr('aria-label', 'Main navigation')
@@ -199,7 +199,7 @@ new Application([
           'hero-promise',
         ),
         new Box([
-          link('Try Jetset Builder', './builder/', 'primary'),
+          link('Explore Jetset UI', './ui/', 'primary'),
           link('Read the guide', documentation, 'secondary'),
         ]).class('actions'),
         new Paragraph('Early prototype · Unpublished on npm').class('status'),
@@ -237,20 +237,15 @@ new Application([
       ),
     ]).class('principles'),
     new Section([
-      new Heading('Build an interface. See the code.', 2).class('section-title'),
+      new Heading('A component library built with Jetset.', 2).class('section-title'),
       new Paragraph(
-        'Jetset Builder is a visual editor built with Jetset itself. Manage routes, shared layouts and reusable widgets, edit native CSS, test the real router and export a complete application.',
+        'Jetset UI is a token-driven component library built on Jetset. Explore its components, examples and typography through documentation composed from the library itself.',
       ).class('section-copy'),
       new Box([
-        link('Open the full Builder', './builder/', 'primary'),
+        link('Explore Jetset UI', './ui/', 'primary'),
         link('Explore the ERP example', './example/', 'secondary'),
       ]).class('actions'),
-      new Box(undefined, 'iframe')
-        .attr('src', './builder/')
-        .attr('loading', 'lazy')
-        .attr('title', 'Interactive Jetset Builder')
-        .class('builder-frame'),
-    ]).class('builder-showcase'),
+    ]).class('ui-showcase'),
     new Quickstart(),
     new Section([
       new Heading('What Jetset is not', 2).class('section-title'),

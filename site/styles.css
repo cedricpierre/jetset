@@ -326,25 +326,13 @@ button:focus-visible {
   color: #e8ebee;
   font-size: 17px;
 }
-.builder-showcase {
+.ui-showcase {
   padding-block: 40px 58px;
   border-top: 1px solid var(--line);
-}
-.builder-frame {
-  display: block;
-  width: 100%;
-  height: 700px;
-  margin-top: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #151a1e;
 }
 @media (max-width: 960px) {
   .principles-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .builder-frame {
-    display: none;
   }
 }
 @media (max-width: 600px) {

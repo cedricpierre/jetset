@@ -21,9 +21,9 @@ cpSync(fromRoot('example'), fromRoot('pages-dist/example'), {
   recursive: true,
   filter: (source) => source !== fromRoot('example/tests'),
 })
-cpSync(fromRoot('builder'), fromRoot('pages-dist/builder'), {
+cpSync(fromRoot('ui'), fromRoot('pages-dist/ui'), {
   recursive: true,
-  filter: (source) => source !== fromRoot('builder/tests'),
+  filter: (source) => source !== fromRoot('ui/tests'),
 })
 mkdirSync(fromRoot('pages-dist/dist'))
 copyFileSync(bundle, fromRoot('pages-dist/dist/index.js'))

@@ -6,7 +6,7 @@ Jetset is an experimental client-side framework. It has no JSX, template compile
 
 ## Start here
 
-- [Jetset Builder](guide/builder.md) covers visual layouts, routes, reusable widgets and project exports.
+- [Jetset UI](guide/ui.md) introduces the component library built on Jetset.
 
 - [Getting started](guide/getting-started.md) covers local setup and a first application.
 - [Widgets and composition](guide/widgets.md) explains rendering, modifiers and lifecycle.
