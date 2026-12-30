@@ -27,7 +27,6 @@ export class Button extends NativeButton {
       color = 'primary',
       variant = 'solid',
       size = 'md',
-      onClick,
       disabled = false,
       loading = false,
       active = false,
@@ -61,16 +60,14 @@ export class Button extends NativeButton {
       () => (focused.value ? ui.tw.button.focused : ''),
     ])
     this.attr('data-color', this.#color)
-    this.attr('data-variant', this.variant)
+    this.attr('data-variant', this.#variant)
     this.attr('data-size', this.#size)
-    if (label != null) this.attr('aria-label', label)
+    this.attr('aria-label', label)
     this.attr('aria-pressed', () => (this.#active.value ? 'true' : null))
     this.attr('aria-busy', () => (this.#loading.value ? 'true' : null))
     this.disabled(() => this.#disabled.value || this.#loading.value)
     this.on('focus', () => (focused.value = true))
     this.on('blur', () => (focused.value = false))
-    const clickHandler = isReactive(onClick) ? onClick.value : onClick
-    if (clickHandler) this.on('click', clickHandler)
   }
 
   render() {
