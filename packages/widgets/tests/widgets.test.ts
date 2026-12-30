@@ -654,7 +654,9 @@ test('dialog, details and media expose native functionality without custom prese
   expect(element(track).hasAttribute('default')).toBe(true)
   video.unmount()
   const audio = new Audio('/song.ogg').controls(false)
-  expect(mount(audio).hasAttribute('controls')).toBe(false)
+  const audioWidget = mount(audio)
+  expect(audioWidget.hasAttribute('controls')).toBe(true)
+  expect(audioWidget.getAttribute('controls')).toBe('false')
   audio.unmount()
   const picture = new Picture([
     new Source().srcset('/large.webp'),
