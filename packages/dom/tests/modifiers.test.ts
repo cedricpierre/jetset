@@ -67,7 +67,7 @@ afterEach(() => {
 
 test('adds all classes from an array of space-separated strings', () => {
   const paragraph = 'text-slate-700 dark:text-slate-300'
-  const widget = new Box().tag('p').class([
+  const widget = new Box(undefined, 'p').class([
     'mt-2',
     paragraph,
   ])
@@ -295,13 +295,15 @@ test('binds a forwarded root in both directions and cleans up on conditional unm
   title.value = 'While hidden'
   expect(first.title).toBe('From DOM')
 
-  visible.value = true
-  expect(element).not.toBe(first)
-  expect(element.title).toBe('While hidden')
-  element.title = 'New DOM'
+  first.title = 'Detached edit'
   first.dispatchEvent(new Event('input'))
   expect(title.value).toBe('While hidden')
-  element.dispatchEvent(new Event('input'))
+
+  visible.value = true
+  expect(widget.element).toBe(first as unknown as HTMLElement)
+  expect(first.title).toBe('While hidden')
+  first.title = 'New DOM'
+  first.dispatchEvent(new Event('input'))
   expect(title.value).toBe('New DOM')
 
   host.unmount()
@@ -637,6 +639,8 @@ test('allocates modifier collections only when used and releases empty handlers'
     expect(state[key]).toBeUndefined()
   }
   widget.attr('title', 'example')
+  expect(state.bindings).toBeUndefined()
+  widget.attr('aria-label', reactive('label'))
   expect(Array.isArray(state.bindings)).toBe(true)
   expect(state.attributes).toBeUndefined()
   expect(state.classes).toBeUndefined()
@@ -669,25 +673,28 @@ test('prepares native roots before mount but does not activate reactive modifier
   expect(reads).toBe(1)
   widget.unmount()
   widget.mountTo(parent)
-  expect(element).not.toBe(prepared)
+  expect(element).toBe(prepared)
   expect(element.attributes.get('title')).toBe('prepared')
   expect(element.classes.has('native')).toBe(true)
   expect(reads).toBe(2)
   widget.unmount()
 })
 
-test('retagging preserves prepared static modifiers and defers resource attributes', () => {
-  const box = new Box()
+test('constructor fixes the tag and applies literal resource attributes immediately', () => {
+  const box = new Box(undefined, 'img')
     .class('ready')
     .attr('title', 'prepared')
-    .tag('img')
     .attr('src', '/image.png')
   expect(element.localName).toBe('img')
   expect(element.attributes.get('title')).toBe('prepared')
   expect(element.classes.has('ready')).toBe(true)
-  expect(element.attributes.has('src')).toBe(false)
-  box.mountTo(parent)
   expect(element.attributes.get('src')).toBe('/image.png')
+  expect('tag' in box).toBe(false)
+  const native = element
+  box.mountTo(parent)
+  box.unmount()
+  box.mountTo(parent)
+  expect(box.element).toBe(native as unknown as HTMLElement)
   box.unmount()
 })
 
@@ -779,7 +786,7 @@ test('observes nested reactive class proxies passed directly', () => {
   widget.unmount()
 })
 
-test('keeps one native root reference and one binding registry', () => {
+test('keeps the original native root without a registry for static modifiers', () => {
   const box = new Box()
     .class('ready')
     .style({
@@ -795,18 +802,18 @@ test('keeps one native root reference and one binding registry', () => {
   expect(state.classes).toBeUndefined()
   expect(state.styles).toBeUndefined()
   expect(state.attributes).toBeUndefined()
-  expect(Array.isArray(state.bindings)).toBe(true)
+  expect(state.bindings).toBeUndefined()
   expect(box.element).toBeUndefined()
   box.mountTo(parent)
   expect(box.element).toBe(detached as unknown as HTMLElement)
   expect(state.mounted).toBe(true)
   expect(() => box.mountTo(parent)).toThrow('Widget is already mounted')
-  expect(() => box.tag('span')).toThrow('Cannot change a widget tag after mounting')
+  expect('tag' in box).toBe(false)
   box.unmount()
   expect(state.mounted).toBe(false)
-  expect(state.node).toBeUndefined()
+  expect(state.node).toBe(detached as unknown as HTMLElement)
   box.mountTo(parent)
-  expect(box.element).not.toBe(detached as unknown as HTMLElement)
+  expect(box.element).toBe(detached as unknown as HTMLElement)
   expect(element.classes.has('ready')).toBe(true)
   expect(element.style.gap).toBe('8px')
   expect(element.getAttribute('title')).toBe('test')
@@ -832,7 +839,7 @@ test('tracks class record accessors without evaluating them at registration', ()
   widget.unmount()
 })
 
-test('does not subscribe to overridden styles and restores binding order on remount', () => {
+test('replacing a reactive property with a literal cancels the previous binding', () => {
   let reads = 0
   const gap = reactive('4px')
   const title = reactive('dynamic')
@@ -853,7 +860,7 @@ test('does not subscribe to overridden styles and restores binding order on remo
   expect(element.style.gap).toBe('8px')
   expect(element.getAttribute('title')).toBe('fixed')
   title.value = 'changed'
-  expect(element.getAttribute('title')).toBe('changed')
+  expect(element.getAttribute('title')).toBe('fixed')
   widget.unmount()
   widget.mountTo(parent)
   expect(element.getAttribute('title')).toBe('fixed')
@@ -883,16 +890,95 @@ test('keeps overlapping dynamic class bindings independent across remounts', () 
   widget.unmount()
 })
 
-test('coalesces fixed class calls into a single replayable binding', () => {
+test('fixed class calls require no retained binding and survive remount', () => {
   const box = new Box().class('one').class('two').class('three').class('four').class('five')
   const state = box as unknown as {
-    bindings: unknown[]
+    bindings?: unknown[]
   }
-  expect(state.bindings.length).toBe(1)
+  expect(state.bindings).toBeUndefined()
   expect(element.classes.size).toBe(5)
   box.mountTo(parent)
   box.unmount()
   box.mountTo(parent)
   expect(element.classes.size).toBe(5)
+  box.unmount()
+})
+
+test('native widgets constructed without a document apply deferred literals only once', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  if (!descriptor) throw new Error('Expected mock document')
+  Reflect.deleteProperty(globalThis, 'document')
+  let box: Box
+  try {
+    box = new Box().class('ready').attr('title', 'deferred').style({
+      gap: '8px',
+    })
+  } finally {
+    Object.defineProperty(globalThis, 'document', descriptor)
+  }
+  box.mountTo(parent)
+  const native = element
+  const state = box as unknown as {
+    bindings?: unknown[]
+  }
+  expect(state.bindings).toBeUndefined()
+  expect(native.classes.has('ready')).toBe(true)
+  expect(native.getAttribute('title')).toBe('deferred')
+  expect(native.style.gap).toBe('8px')
+  box.unmount()
+  expect(box.element).toBeUndefined()
+  box.mountTo(parent)
+  expect(box.element).toBe(native as unknown as HTMLElement)
+  box.unmount()
+})
+
+test('literal modifications write immediately without registering or replaying bindings', () => {
+  const box = new Box().class('one').attr('title', 'first').style({
+    gap: '4px',
+  })
+  const native = element
+  expect(native.classes.has('one')).toBe(true)
+  expect(native.getAttribute('title')).toBe('first')
+  expect(native.style.gap).toBe('4px')
+  let attributeWrites = 0
+  const set = native.setAttribute.bind(native)
+  native.setAttribute = (name, value) => {
+    attributeWrites++
+    set(name, value)
+  }
+  box.mountTo(parent)
+  box.unmount()
+  box.attr('title', 'second')
+  expect(attributeWrites).toBe(1)
+  box.mountTo(parent)
+  expect(attributeWrites).toBe(1)
+  expect(native.getAttribute('title')).toBe('second')
+  box.unmount()
+})
+
+test('replacing a mounted reactive modifier stops the old watcher immediately', () => {
+  const title = reactive('first')
+  const box = new Box().attr('title', title)
+  box.mountTo(parent)
+  box.attr('title', 'fixed')
+  title.value = 'ignored'
+  expect(element.getAttribute('title')).toBe('fixed')
+  expect(
+    (
+      box as unknown as {
+        bindings?: unknown[]
+      }
+    ).bindings,
+  ).toBeUndefined()
+  const next = reactive('new')
+  box.attr('title', next)
+  expect(element.getAttribute('title')).toBe('new')
+  next.value = 'updated'
+  expect(element.getAttribute('title')).toBe('updated')
+  box.unmount()
+  next.value = 'hidden'
+  expect(element.getAttribute('title')).toBe('updated')
+  box.mountTo(parent)
+  expect(element.getAttribute('title')).toBe('hidden')
   box.unmount()
 })

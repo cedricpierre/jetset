@@ -276,7 +276,7 @@ test('Box is a style-free native primitive with no extra wrapper or fixed div ty
     'span',
   ])
   box.unmount()
-  const anchor = new Box('External').tag('a').attr('href', 'https://example.test')
+  const anchor = new Box('External', 'a').attr('href', 'https://example.test')
   expect(mount(anchor).localName).toBe('a')
   expect(element(anchor).href).toBe('https://example.test')
   anchor.unmount()

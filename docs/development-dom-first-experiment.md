@@ -135,3 +135,62 @@ Final build compared against phase 2 (`63604b6`) in the same Chromium configurat
 Several scenarios fluctuate between runs. The previous run with the same registry but a different static-text cleanup path measured five fixed classes at 67.85 → 68.00 ms; the final run is 62.15 → 75.85 ms. This phase is an architectural experiment, not a confirmed across-the-board speedup. Fixed-class bindings still have zero subscriptions, but the replayable generic registry has a nonzero cost.
 
 The separate retained JavaScript heap measurement for 10,000 widgets with five fixed classes was 3.56 → 4.28 MB (+20% compared with phase 2; still approximately 67% below the earlier main measurement of 12.80 MB). An initial one-closure-per-binding implementation retained 8.23 MB, so the final registry uses compact descriptors, coalesces fixed classes and allocates its first entry directly. Native DOM and process memory are not included.
+
+## Phase 4: permanent native elements and direct literal modifiers
+
+This phase intentionally simplifies the contract following phase 3 (`572020d`).
+
+- Tags are fixed in the constructor: `new Box(content, 'section')`. The fluent `.tag()` method is removed, and the guide, examples, builder, site and table header implementation are migrated.
+- Native widgets create one detached element and retain it across unmount/remount. The public `element` getter remains mounted-only. Native primitive text stays with its root; reactive children and subscriptions are disposed and recreated as needed.
+- Static native classes, styles, attributes and property bindings write directly through `bind()`. They allocate no binding registry and are not replayed. Native widgets constructed without a document defer their static writes once until first mount. Resource attributes such as `src` can now trigger browser work earlier.
+- The remaining lazy binding list stores activators and their stop functions; reactive bindings activate on mount and dispose on unmount. An attribute or style declaration replaces any previous binding for the same property. The former phase sorting is removed: literal writes are immediate, reactive writes run at mount and when dependencies change. Mixing shorthand/longhand CSS or overriding related DOM properties with different binding types can therefore differ from the old precedence.
+- Composites are the deliberate exception: `render()` still runs on each mount so router outlets and render-scoped watchers work as before. They apply deferred modifiers to the rendered root. A newly returned widget may supply a different root; returning the same native widget reuses its DOM. A forwarded root is treated as part of the composite: persistent static DOM changes may remain if that root is subsequently reused independently.
+- Dynamic class ownership is released on unmount, preventing stale counts on retained native roots.
+
+The removed binding order/mode/options, replay storage, retagging and DOM cleanup code reduce `widget.ts` from 849 to 753 lines (96 lines, 11.3%). There are eight instance fields instead of nine; static native widgets have no retained `bindings`. The known `when()` predicate reevaluation and mount failure rollback issues remain separate work.
+
+The full check passes with 192 tests. The new and adapted tests verify direct literal writes without a binding registry or remount replay, native/forwarded root reuse, no-document construction, reactive replacement while mounted, and cleanup during conditional unmount.
+
+### Browser benchmark, phase 4
+
+Construction + mounting, forced layout and teardown, measured in the same Chromium configuration. Each comparison alternates the respective two bundles; the candidate medians from different runs need not match.
+
+**Against phase 3 (`572020d`)** — medians in milliseconds:
+
+| Scenario | Construction | Mount | Total | Change | With layout | Unmount |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| static | 3.10 → 3.60 | 0.95 → 1.45 | 4.15 → 5.00 | +20% | 21.00 → 19.95 | 3.60 → 3.00 |
+| decorated | 15.30 → 15.40 | 1.65 → 1.60 | 17.30 → 16.95 | -2% | 35.25 → 34.35 | 4.80 → 4.15 |
+| five-fixed-classes | 64.65 → 59.30 | 7.50 → 6.95 | 75.85 → 69.60 | -8% | 132.20 → 131.25 | 18.30 → 14.65 |
+| nested | 10.90 → 10.30 | 5.20 → 5.80 | 16.15 → 15.45 | -4% | 62.20 → 54.45 | 12.85 → 11.25 |
+| reactive-keyed | 0.50 → 0.45 | 50.20 → 77.60 | 53.35 → 86.50 | +62% | 71.50 → 102.95 | 9.00 → 8.95 |
+| conditional | 0.30 → 0.65 | 8.15 → 9.75 | 8.60 → 11.05 | +28% | 25.60 → 26.70 | 6.95 → 4.50 |
+| conditional-hidden | 0.30 → 0.30 | 1.95 → 2.75 | 2.20 → 3.20 | +45% | 2.40 → 3.35 | 0.85 → 0.80 |
+| composite | 1.00 → 1.00 | 11.45 → 12.20 | 12.55 → 13.15 | +5% | 26.90 → 27.25 | 5.60 → 5.75 |
+
+**Against main (`c9308f4`)** — medians in milliseconds:
+
+| Scenario | Construction | Mount | Total | Change | With layout | Unmount |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| static | 0.75 → 4.50 | 6.70 → 2.05 | 7.35 → 6.95 | -5% | 26.65 → 26.00 | 7.15 → 4.25 |
+| decorated | 0.90 → 10.65 | 16.15 → 1.50 | 19.65 → 12.85 | -35% | 38.50 → 26.25 | 6.60 → 3.70 |
+| five-fixed-classes | 2.55 → 57.85 | 85.35 → 4.70 | 92.90 → 63.90 | -31% | 143.00 → 113.50 | 25.70 → 11.80 |
+| nested | 0.95 → 7.35 | 19.60 → 4.05 | 20.30 → 11.65 | -43% | 55.00 → 44.50 | 17.40 → 9.85 |
+| reactive-keyed | 0.70 → 0.40 | 82.60 → 59.50 | 86.35 → 65.25 | -24% | 101.95 → 81.60 | 12.65 → 10.00 |
+| conditional | 0.70 → 0.50 | 9.30 → 9.40 | 10.70 → 10.10 | -6% | 26.95 → 28.95 | 8.05 → 7.30 |
+| conditional-hidden | 0.70 → 0.30 | 3.05 → 3.85 | 3.95 → 4.10 | +4% | 4.35 → 4.45 | 1.35 → 1.10 |
+| composite | 1.15 → 1.30 | 24.60 → 12.35 | 25.80 → 13.60 | -47% | 42.40 → 28.10 | 13.60 → 5.90 |
+
+### Retained JavaScript heap, phase 4
+
+Five fresh Chromium pages per bundle, explicit garbage collection, 10,000 rows with five literal classes each:
+
+| Version | Retained JS heap increase (MB) |
+| ------- | -----------------------------: |
+| main    |                          12.80 |
+| Phase 3 |                           4.28 |
+| Phase 4 |                           2.27 |
+
+Phase 4 retains about 47% less JS heap than phase 3 and 82% less than main. This measurement excludes native DOM and total browser process memory. The native widget's binding list is absent in this scenario.
+
+A second phase 3 comparison measured five literal classes at 56.40 → 47.50 ms (−16%), nested widgets at 13.90 → 9.45 ms (−32%), and reactive keyed lists at 57.80 → 57.10 ms (−1%, versus +62% in the first run). Bare text changed from 4.80 to 7.70 ms (+60%), visible conditions from 7.95 to 10.10 ms (+27%), hidden conditions from 5.00 to 6.40 ms (+28%), and composites from 15.15 to 15.50 ms (+2%). These synthetic runs have substantial JIT/GC variance; the literal-heavy memory improvement is reproducible and the timing gains on fixed-class and nested workloads recur, but the condition and bare-text regressions against phase 3 remain. No claims are made about React or Solid performance.

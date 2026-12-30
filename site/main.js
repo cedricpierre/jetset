@@ -18,7 +18,7 @@ const repository = 'https://github.com/cedricpierre/jetset'
 const documentation = `${repository}/tree/main/docs`
 
 function link(label, href, className = '') {
-  return new Box(label).tag('a').attr('href', href).class(className)
+  return new Box(label, 'a').attr('href', href).class(className)
 }
 
 const files = [
@@ -103,11 +103,10 @@ class Quickstart extends Widget {
               .on('click', () => void this.copySource())
               .class('copy-source'),
           ]).class('editor-bar'),
-          new Box(new Box(this.source).tag('code')).tag('pre').class('code'),
+          new Box(new Box(this.source, 'code'), 'pre').class('code'),
           new Box([
             new Text(this.status).attr('aria-live', 'polite'),
-            new Box('Download file')
-              .tag('a')
+            new Box('Download file', 'a')
               .attr('href', () => files.find((file) => file.label === this.active.value)?.path)
               .attr('download', true),
           ]).class('source-status'),
@@ -117,8 +116,7 @@ class Quickstart extends Widget {
             new Text('Live preview').class('filename'),
             link('Open separately', './quickstart/', ''),
           ]).class('editor-bar'),
-          new Box()
-            .tag('iframe')
+          new Box(undefined, 'iframe')
             .attr('src', './quickstart/')
             .attr('title', 'Interactive task manager')
             .class('live-frame'),
@@ -247,8 +245,7 @@ new Application([
         link('Open the full Builder', './builder/', 'primary'),
         link('Explore the ERP example', './example/', 'secondary'),
       ]).class('actions'),
-      new Box()
-        .tag('iframe')
+      new Box(undefined, 'iframe')
         .attr('src', './builder/')
         .attr('loading', 'lazy')
         .attr('title', 'Interactive Jetset Builder')

@@ -28,10 +28,10 @@ A widget accepts other widgets, strings, numbers, reactive content, expressions 
 
 An array composes children in order. For a changing collection whose children should retain their identity, use [reactive .map()](control-flow.md).
 
-`Box` is the generic native primitive. It renders a div by default, adds no styling, and allows any HTML tag before mounting. Its element type is `HTMLElement`; use specific widgets for specialized native properties and bindings.
+`Box` is the generic native primitive. It renders a div by default, adds no styling, and accepts a fixed HTML tag as its second constructor argument. Its element type is `HTMLElement`; use specific widgets for specialized native properties and bindings.
 
 ```ts
-new Box('External website').tag('a').attr('href', 'https://example.com')
+new Box('External website', 'a').attr('href', 'https://example.com')
 ```
 
 Jetset does not define layout widgets: the browser already supports flexbox, grid and positioned elements. Compose unstyled widgets and choose layout with native CSS via `.style()` or `.class()`. Applications own layout, spacing and visual design.
@@ -59,7 +59,7 @@ new Box([
 })
 ```
 
-Native semantic primitives include `Heading` (levels 1–6), `Paragraph`, `Main`, `Section`, `Article`, `Header`, `Footer`, `Aside`, `Navigation`, `List` and the table widgets. Use `Box.tag()` when a dedicated widget adds no value. `Dialog` wraps native show/showModal/close methods and must be mounted before they are called. `Details` optionally binds the open state and `Summary` provides its native disclosure label.
+Native semantic primitives include `Heading` (levels 1–6), `Paragraph`, `Main`, `Section`, `Article`, `Header`, `Footer`, `Aside`, `Navigation`, `List` and the table widgets. Use `new Box(content, tag)` when a dedicated widget adds no value. `Dialog` wraps native show/showModal/close methods and must be mounted before they are called. `Details` optionally binds the open state and `Summary` provides its native disclosure label.
 
 Jetset does not provide branded buttons, cards, themes or other graphical components. Compose your own classes and apply your design system independently.
 
@@ -100,7 +100,7 @@ class Greeting extends Widget {
 }
 ```
 
-Use `onMount()` and `onUnmount()` for resources belonging to the mounted instance. A remount invokes rendering again. The `.element` getter is undefined until the widget is mounted and becomes undefined after unmounting.
+Use `onMount()` and `onUnmount()` for resources belonging to the mounted instance. Native widgets retain the same root element across unmount/remount; their literal modifiers are applied directly and not replayed. A remount of a composing widget invokes rendering again, so its forwarded root may change. The `.element` getter is undefined until the widget is mounted and becomes undefined after unmounting. Reactive bindings stop while detached and apply the current value on remount. Duplicate attribute and style declarations replace earlier bindings.
 
 Calls to `watch()` made synchronously while Jetset runs `render()`, `onMount()`, or a handler registered with `.on()` are stopped automatically when the widget unmounts. The returned stop function still lets you stop a watcher earlier. Calls outside those callbacks, including after an `await`, must be stopped explicitly.
 

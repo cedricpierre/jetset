@@ -41,7 +41,7 @@ new Application([
 ]).mount('#app')
 ```
 
-`RouterLink` renders a native anchor and handles only routing. Its `.to()` method preserves modified clicks, targets and downloads. External URLs can use `new Box('External').tag('a').attr('href', 'https://example.com')`; history controls should use native buttons with `router.back()` or `router.forward()`.
+`RouterLink` renders a native anchor and handles only routing. Its `.to()` method preserves modified clicks, targets and downloads. External URLs can use `new Box('External', 'a').attr('href', 'https://example.com')`; history controls should use native buttons with `router.back()` or `router.forward()`.
 
 Root paths are absolute and nested paths are relative. Named destinations resolve route parameters. The router supports `navigate()`, `href()`, `back()` and `forward()`.
 

@@ -44,7 +44,7 @@ export function searchInput(binding, label) {
 }
 
 export function badge(value) {
-  return new Box(value).tag('span').class(() => {
+  return new Box(value, 'span').class(() => {
     const status = typeof value === 'string' ? value : value.value
     return `badge status-${String(status).toLowerCase().replaceAll(' ', '-')}`
   })

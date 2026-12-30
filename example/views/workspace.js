@@ -98,7 +98,7 @@ export class Sidebar extends Widget {
         .attr('aria-label', 'Workspace'),
       new Box([
         new Paragraph('Sample data · local workspace').class('muted'),
-        new Box('Back to Jetset').tag('a').attr('href', '../').class('table-link'),
+        new Box('Back to Jetset', 'a').attr('href', '../').class('table-link'),
       ]).class('sidebar-footer'),
     ]).class('sidebar')
   }
