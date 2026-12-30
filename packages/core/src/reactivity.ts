@@ -649,6 +649,12 @@ export interface WatchOptions {
   deep?: boolean | number
 }
 
+export function toValue<T>(source: Value<T>): T {
+  if (isReactive(source)) return source.value as T
+  if (typeof source === 'function') return (source as () => T)()
+  return source as T
+}
+
 export function watch(callback: () => void): () => void
 export function watch<T>(
   source: Readonly<Reactive<T>> | (() => T),
@@ -661,7 +667,7 @@ export function watch<T>(
   options: WatchOptions = {},
 ): () => void {
   if (!callback) return observe(source as () => void)
-  const read = isReactive(source) ? () => source.value as T : (source as () => T)
+
   const depth =
     options.deep === true
       ? Infinity
@@ -671,7 +677,7 @@ export function watch<T>(
   let initialized = false
   let previous!: T
   return observe(() => {
-    const value = read()
+    const value = toValue(source as Readonly<Reactive<T>> | (() => T))
     if (depth > 0) traverse(value, new WeakMap(), depth)
     if (initialized) {
       if (depth > 0 || !Object.is(value, previous)) {

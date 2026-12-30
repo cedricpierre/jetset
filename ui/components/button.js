@@ -1,8 +1,26 @@
-import { Button as NativeButton, reactive } from '../../dist/index.js'
+import { isReactive, Button as NativeButton, reactive, toValue } from '../../dist/index.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
 
 export class Button extends NativeButton {
+  #content
+
+  #color
+
+  #variant
+
+  #size
+
+  #loading
+
+  #disabled
+
+  #active
+
+  #leadingIcon
+
+  #trailingIcon
+
   constructor(
     content = '',
     {
@@ -21,65 +39,63 @@ export class Button extends NativeButton {
       label,
     } = {},
   ) {
-    const legacyColors = {
-      primary: 'primary',
-      secondary: 'secondary',
-      success: 'success',
-      info: 'info',
-      warning: 'warning',
-      danger: 'error',
-      error: 'error',
-      neutral: 'neutral',
-    }
-    if (legacyColors[variant]) {
-      color = legacyColors[variant]
-      variant = 'solid'
-    }
-    const sizes = {
-      small: 'sm',
-      medium: 'md',
-      large: 'lg',
-    }
-    const makeIcon = (name) =>
-      typeof name === 'string' ? new Icon(name).class('text-current') : name
-    size = sizes[size] ?? size
-    const normalizedColor = ui.button.colors[color] ? color : 'primary'
-    const normalizedVariant = ui.button.colors[normalizedColor][variant] ? variant : 'solid'
-    const normalizedSize = ui.button.sizes[size] ? size : 'md'
-    const left = loading
-      ? makeIcon('loading').attr('aria-label', 'Loading').attr('aria-hidden', 'false')
-      : leadingIcon
-        ? makeIcon(leadingIcon)
-        : icon
-          ? makeIcon(icon)
-          : leading
-    const right = trailingIcon ? makeIcon(trailingIcon) : trailing
-    const parts = [
-      left,
-      content,
-      right,
-    ].filter((part) => part !== undefined && part !== null && part !== '')
-    super(parts.length > 1 || left || right ? parts : (parts[0] ?? ''))
+    super(content)
+    this.#content = content
+    this.#color = reactive(() => toValue(color) ?? 'primary')
+    this.#variant = reactive(() => toValue(variant) ?? 'solid')
+    this.#size = reactive(() => toValue(size) ?? 'md')
+    this.#loading = reactive(() => toValue(loading) ?? false)
+    this.#disabled = reactive(() => toValue(disabled) ?? false)
+    this.#active = reactive(() => toValue(active) ?? false)
+    this.#leadingIcon = reactive(() => toValue(leadingIcon) ?? toValue(icon) ?? toValue(leading))
+    this.#trailingIcon = reactive(() => toValue(trailingIcon) ?? toValue(trailing))
 
     const focused = reactive(false)
+
     this.class([
       ui.tw.button.base,
-      ui.tw.button.sizes[normalizedSize],
-      ui.tw.button.colors[normalizedColor][normalizedVariant],
-      active ? ui.tw.button.active : '',
-      disabled || loading ? ui.tw.button.disabled : '',
+      reactive(() => ui.tw.button.colors[this.#color.value][this.#variant.value]),
+      reactive(() => ui.tw.button.sizes[this.#size.value]),
+      () => (this.#active.value ? ui.tw.button.active : ''),
+      () => (this.#disabled.value || this.#loading.value ? ui.tw.button.disabled : ''),
       () => (focused.value ? ui.tw.button.focused : ''),
     ])
-    this.attr('data-color', normalizedColor)
-    this.attr('data-variant', normalizedVariant)
-    this.attr('data-size', normalizedSize)
-    if (label) this.attr('aria-label', label)
-    if (active) this.attr('aria-pressed', 'true')
-    if (loading) this.attr('aria-busy', 'true')
-    this.disabled(disabled || loading)
+    this.attr('data-color', this.#color)
+    this.attr('data-variant', this.variant)
+    this.attr('data-size', this.#size)
+    if (label != null) this.attr('aria-label', label)
+    this.attr('aria-pressed', () => (this.#active.value ? 'true' : null))
+    this.attr('aria-busy', () => (this.#loading.value ? 'true' : null))
+    this.disabled(() => this.#disabled.value || this.#loading.value)
     this.on('focus', () => (focused.value = true))
     this.on('blur', () => (focused.value = false))
-    if (onClick) this.on('click', onClick)
+    const clickHandler = isReactive(onClick) ? onClick.value : onClick
+    if (clickHandler) this.on('click', clickHandler)
+  }
+
+  render() {
+    return [
+      () => this.#leadingContent(),
+      this.#content,
+      () => this.#trailingContent(),
+    ]
+  }
+
+  #makeIcon(value) {
+    return typeof value === 'string' ? new Icon(value).class('text-current') : value
+  }
+
+  #leadingContent() {
+    if (this.#loading.value)
+      return this.#makeIcon('loading').attr('aria-label', 'Loading').attr('aria-hidden', 'false')
+
+    const value = this.#leadingIcon.value
+    return value == null || value === '' ? value : this.#makeIcon(value)
+  }
+
+  #trailingContent() {
+    const value = this.#trailingIcon.value
+    return value == null || value === '' ? value : this.#makeIcon(value)
   }
 }
 

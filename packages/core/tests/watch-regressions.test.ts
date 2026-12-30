@@ -1,5 +1,46 @@
 import { expect, test } from 'bun:test'
-import { batch, reactive, watch, watchValue } from '../src/index.js'
+import { batch, reactive, toValue, watch, watchValue } from '../src/index.js'
+
+test('toValue unwraps refs and evaluates getter sources', () => {
+  const count = reactive(1)
+  expect(toValue('static')).toBe('static')
+  expect(toValue(count)).toBe(1)
+  expect(toValue(() => count.value + 1)).toBe(2)
+})
+
+test('watch callback sources evaluate getters and track their dependencies', () => {
+  const count = reactive(1)
+  const seen: [
+    number,
+    number | undefined,
+  ][] = []
+  const stop = watch(
+    () => count.value * 2,
+    (value, previous) =>
+      seen.push([
+        value,
+        previous,
+      ]),
+    {
+      immediate: true,
+    },
+  )
+  try {
+    count.value = 2
+    expect(seen).toEqual([
+      [
+        2,
+        undefined,
+      ],
+      [
+        4,
+        2,
+      ],
+    ])
+  } finally {
+    stop()
+  }
+})
 
 test('reports the final batched value and the previous committed value just once', () => {
   const count = reactive(0)

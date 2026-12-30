@@ -1,15 +1,22 @@
-import { Box } from '../../../dist/index.js'
+import { Box, Input, reactive } from '../../../dist/index.js'
 import { Button, designTokens } from '../../components/index.js'
 import { ComponentDocsPage } from './component-doc.js'
 
 export class ButtonDocsPage extends ComponentDocsPage {
   constructor() {
+    const variant = reactive('solid')
+
     super({
       name: 'Button',
       category: 'Elements',
       description:
         'An action control with Nuxt UI-style color, variant, size, loading and disabled states, built as a native Jetset button.',
       preview: new Box([
+        new Input('variant', variant),
+        new Button('Reactive variant', {
+          color: 'primary',
+          variant: variant,
+        }),
         new Button('Primary', {
           color: 'primary',
           variant: 'solid',
@@ -47,17 +54,17 @@ export class ButtonDocsPage extends ComponentDocsPage {
         [
           'color',
           'primary | secondary | success | info | warning | error | neutral',
-          'Semantic color family.',
+          'Semantic color family; accepts a string or reactive value.',
         ],
         [
           'variant',
           'solid | outline | soft | subtle | ghost | link',
-          'Visual treatment for the selected color.',
+          'Visual treatment for the selected color; accepts a string or reactive value.',
         ],
         [
           'size',
           'xs | sm | md | lg | xl',
-          'Control dimensions and spacing.',
+          'Control dimensions and spacing; accepts a string or reactive value.',
         ],
         [
           'icon / leadingIcon / trailingIcon',

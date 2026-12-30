@@ -6,6 +6,7 @@ export {
   isWritableReactive,
   type Reactive,
   reactive,
+  toValue,
   type Value,
   type WatchOptions,
   watch,

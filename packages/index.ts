@@ -8,6 +8,7 @@ export {
   type MappedEntry,
   type Reactive,
   reactive,
+  toValue,
   type WatchOptions,
   when,
 } from './core/src/index.js'
