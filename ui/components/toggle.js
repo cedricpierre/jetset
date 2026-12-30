@@ -2,6 +2,10 @@ import { Button, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Toggle extends Button {
+  #pressed
+
+  #disabled
+
   constructor(
     label,
     {
@@ -14,22 +18,25 @@ export class Toggle extends Button {
     } = {},
   ) {
     const state = reactive(pressed)
+    const disabledState = reactive(disabled)
     super(label, {
       color,
       variant,
       size,
       disabled,
     })
+    this.#pressed = state
+    this.#disabled = disabledState
     this.class([
       ui.tw.toggle.base,
-      () => (state.value ? ui.tw.toggle.active : ui.tw.toggle.inactive),
+      () => (this.#pressed.value ? ui.tw.toggle.active : ui.tw.toggle.inactive),
     ])
-    this.attr('aria-pressed', () => String(state.value))
+    this.attr('aria-pressed', () => String(this.#pressed.value))
     this.on('click', () => {
-      if (disabled) return
-      state.value = !state.value
-      onChange?.(state.value)
+      if (this.#disabled.value) return
+      this.#pressed.value = !this.#pressed.value
+      onChange?.(this.#pressed.value)
     })
-    this.attr('data-state', () => (state.value ? 'on' : 'off'))
+    this.attr('data-state', () => (this.#pressed.value ? 'on' : 'off'))
   }
 }

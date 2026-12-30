@@ -49,7 +49,6 @@ export class ComponentDocsPage extends Widget {
       new PageSection(
         'Preview',
         new Card(preview).style({
-          ...ui.layout.stack,
           padding: designTokens.space.large,
         }),
         'This example uses the same component class exported by Jetset UI.',
@@ -70,10 +69,13 @@ export class ComponentDocsPage extends Widget {
           api,
         ),
       ),
-    ]).style({
-      ...ui.layout.page,
-      ...ui.layout.stack,
-      padding: '2.5rem 1.5rem 5rem',
-    })
+    ])
+      .class([
+        ui.tw.layout.page,
+        ui.tw.layout.stack,
+      ])
+      .style({
+        padding: '2.5rem 1.5rem 5rem',
+      })
   }
 }

@@ -1,35 +1,54 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputRating extends Box {
+  #value
+
+  #disabled
+
+  #readOnly
+
+  #size
+
   constructor(
     value = 0,
     { max = 5, onChange, label = 'Rating', disabled = false, readOnly = false, size = 'md' } = {},
   ) {
+    const valueState = reactive(value)
+    const disabledState = reactive(disabled)
+    const readOnlyState = reactive(readOnly)
+    const sizeState = reactive(size)
     super(
       Array.from(
         {
           length: max,
         },
         (_, index) =>
-          new Box(index < value ? '★' : '☆', 'button')
+          new Box(() => (index < this.#value.value ? '★' : '☆'), 'button')
             .attr('type', 'button')
             .attr('aria-label', `${index + 1} of ${max}`)
-            .attr('aria-pressed', String(index < value))
-            .attr('disabled', disabled || readOnly)
+            .attr('aria-pressed', () => String(index < this.#value.value))
+            .attr('disabled', () => this.#disabled.value || this.#readOnly.value)
             .class([
               ui.tw.button.base,
               'px-1 py-0.5',
-              ui.tw.rating.sizes[size] ?? ui.tw.rating.sizes.md,
-              index < value ? ui.tw.rating.active : ui.tw.rating.inactive,
-              disabled ? ui.tw.switch.disabled : '',
+              reactive(() => ui.tw.rating.sizes[this.#size.value] ?? ui.tw.rating.sizes.md),
+              () => (index < this.#value.value ? ui.tw.rating.active : ui.tw.rating.inactive),
+              () => (this.#disabled.value ? ui.tw.switch.disabled : ''),
             ])
             .on('click', () => {
-              if (!disabled && !readOnly) onChange?.(index + 1)
+              if (!this.#disabled.value && !this.#readOnly.value) {
+                this.#value.value = index + 1
+                onChange?.(index + 1)
+              }
             }),
       ),
       'div',
     )
+    this.#value = valueState
+    this.#disabled = disabledState
+    this.#readOnly = readOnlyState
+    this.#size = sizeState
     this.attr('role', 'group').attr('aria-label', label)
     this.attr('data-readonly', readOnly ? 'true' : null)
     this.class(ui.tw.rating.base)

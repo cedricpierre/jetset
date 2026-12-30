@@ -21,12 +21,24 @@ const navigation = [
     route: 'alert',
   },
   {
+    label: 'Badge',
+    route: 'badge',
+  },
+  {
     label: 'Button',
     route: 'button',
   },
   {
+    label: 'Card',
+    route: 'card',
+  },
+  {
     label: 'Input',
     route: 'input',
+  },
+  {
+    label: 'Switch',
+    route: 'switch',
   },
   {
     label: 'Typography',
@@ -55,8 +67,8 @@ export class DocsApp extends Widget {
           new Badge('Component docs', {
             color: 'primary',
           }),
-        ]).style(ui.layout.row),
-        new Box('Native components · token-driven documentation', 'span').style(ui.text.body),
+        ]),
+        new Box('Native components · token-driven documentation', 'span'),
       ]).style({
         position: 'sticky',
         top: '0',
@@ -67,7 +79,7 @@ export class DocsApp extends Widget {
       new Box([
         new Sidebar(
           [
-            new Box('Documentation', 'h2').style(ui.text.label),
+            new Box('Documentation', 'h2'),
             new ContentNavigation(navigation, {
               onSelect: (item) =>
                 this.router.navigate({

@@ -2,37 +2,48 @@ import { Box, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Switch extends Box {
+  #checked
+
+  #size
+
+  #color
+
+  #disabled
+
   constructor(
     checked = false,
     onChange,
     { label = 'Switch', description = '', size = 'md', color = 'primary', disabled = false } = {},
   ) {
     const state = reactive(checked)
-    const normalizedSize = ui.tw.switch.sizes[size] ? size : 'md'
-    const dimensions = ui.tw.switch.sizes[normalizedSize]
-    const normalizedColor = ui.tw.switch.on[color] ? color : 'primary'
+    const sizeState = reactive(size)
+    const colorState = reactive(color)
+    const disabledState = reactive(disabled)
+    const dimensions = () => ui.tw.switch.sizes[this.#size.value] ?? ui.tw.switch.sizes.md
+    const normalizedColor = () =>
+      ui.tw.switch.on[this.#color.value] ? this.#color.value : 'primary'
     const input = new Box('', 'input')
       .attr('type', 'checkbox')
       .attr('role', 'switch')
       .attr('aria-label', label)
-      .attr('checked', () => state.value)
-      .attr('disabled', disabled)
+      .attr('checked', () => this.#checked.value)
+      .attr('disabled', () => this.#disabled.value)
       .class(ui.tw.switch.input)
       .on('change', (event) => {
-        state.value = event.currentTarget.checked
-        onChange?.(state.value)
+        this.#checked.value = event.currentTarget.checked
+        onChange?.(this.#checked.value)
       })
     const control = new Box(
       new Box('', 'span').class([
         ui.tw.switch.thumb,
-        dimensions.thumb,
-        () => (state.value ? dimensions.on : 'translate-x-0'),
+        () => dimensions().thumb,
+        () => (this.#checked.value ? dimensions().on : ''),
       ]),
       'span',
     ).class([
       ui.tw.switch.control,
-      dimensions.base,
-      () => (state.value ? ui.tw.switch.on[normalizedColor] : ui.tw.switch.off),
+      () => dimensions().base,
+      () => (this.#checked.value ? ui.tw.switch.on[normalizedColor()] : ui.tw.switch.off),
     ])
     super(
       [
@@ -60,12 +71,16 @@ export class Switch extends Box {
       ],
       'label',
     )
-    this.attr('aria-checked', () => String(state.value))
+    this.#checked = state
+    this.#size = sizeState
+    this.#color = colorState
+    this.#disabled = disabledState
+    this.attr('aria-checked', () => String(this.#checked.value))
     this.class([
       ui.tw.switch.base,
-      disabled ? ui.tw.switch.disabled : '',
+      () => (this.#disabled.value ? ui.tw.switch.disabled : ''),
     ])
-    this.attr('data-size', normalizedSize)
+    this.attr('data-size', () => (ui.tw.switch.sizes[sizeState.value] ? sizeState.value : 'md'))
     this.attr('data-color', normalizedColor)
   }
 }

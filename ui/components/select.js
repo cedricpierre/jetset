@@ -1,7 +1,21 @@
-import { Select as NativeSelect, Option } from '../../dist/index.js'
+import { Select as NativeSelect, Option, reactive } from '../../dist/index.js'
 import { styleField } from './field-style.js'
 
 export class Select extends NativeSelect {
+  #multiple
+
+  #disabled
+
+  #invalid
+
+  #color
+
+  #variant
+
+  #size
+
+  #highlight
+
   constructor(
     name,
     options = [],
@@ -17,6 +31,13 @@ export class Select extends NativeSelect {
       highlight = false,
     } = {},
   ) {
+    const multipleState = reactive(multiple)
+    const disabledState = reactive(disabled)
+    const invalidState = reactive(invalid)
+    const colorState = reactive(color)
+    const variantState = reactive(variant)
+    const sizeState = reactive(size)
+    const highlightState = reactive(highlight)
     const nativeOptions = [
       ...(placeholder
         ? [
@@ -45,13 +66,21 @@ export class Select extends NativeSelect {
     super(name, nativeOptions, value, {
       multiple,
     })
+    this.#multiple = multipleState
+    this.#disabled = disabledState
+    this.#invalid = invalidState
+    this.#color = colorState
+    this.#variant = variantState
+    this.#size = sizeState
+    this.#highlight = highlightState
+    this.attr('multiple', this.#multiple)
     styleField(this, {
-      color,
-      variant,
-      size,
-      disabled,
-      invalid,
-      highlight,
+      color: this.#color,
+      variant: this.#variant,
+      size: this.#size,
+      disabled: this.#disabled,
+      invalid: this.#invalid,
+      highlight: this.#highlight,
     })
     this.attr('aria-required', null)
   }

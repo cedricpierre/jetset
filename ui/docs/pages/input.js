@@ -43,10 +43,11 @@ export class InputDocsPage extends ComponentDocsPage {
             error: 'Enter a valid email address.',
           },
         ),
-      ]).style({
-        ...ui.layout.stack,
-        maxWidth: '32rem',
-      }),
+      ])
+        .class(ui.tw.layout.stack)
+        .style({
+          maxWidth: '32rem',
+        }),
       source:
         "import { FormField, TextInput } from './components/index.js'\n\nnew FormField(\n  'Email address',\n  new TextInput('email', '', {\n    type: 'email',\n    placeholder: 'you@example.com',\n  }),\n  { hint: 'Use your account email.' },\n)",
       api: [

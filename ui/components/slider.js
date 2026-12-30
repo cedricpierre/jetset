@@ -1,7 +1,21 @@
-import { Input } from '../../dist/index.js'
+import { Input, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Slider extends Input {
+  #min
+
+  #max
+
+  #step
+
+  #color
+
+  #size
+
+  #disabled
+
+  #label
+
   constructor(
     name,
     value,
@@ -16,18 +30,27 @@ export class Slider extends Input {
     } = {},
   ) {
     super(name, value, 'range')
-    this.attr('min', String(min)).attr('max', String(max)).attr('step', String(step))
-    const normalizedColor = ui.tw.slider.colors[color] ? color : 'primary'
-    const normalizedSize = ui.tw.slider.sizes[size] ? size : 'md'
+    this.#min = reactive(min)
+    this.#max = reactive(max)
+    this.#step = reactive(step)
+    this.#color = reactive(color)
+    this.#size = reactive(size)
+    this.#disabled = reactive(disabled)
+    this.#label = reactive(label)
+    this.attr('min', () => String(this.#min.value))
+      .attr('max', () => String(this.#max.value))
+      .attr('step', () => String(this.#step.value))
     this.class([
       ui.tw.slider.base,
-      ui.tw.slider.sizes[normalizedSize],
-      ui.tw.slider.colors[normalizedColor],
-      disabled ? ui.tw.slider.disabled : '',
+      reactive(() => ui.tw.slider.sizes[this.#size.value] ?? ui.tw.slider.sizes.md),
+      reactive(() => ui.tw.slider.colors[this.#color.value] ?? ui.tw.slider.colors.primary),
+      () => (this.#disabled.value ? ui.tw.slider.disabled : ''),
     ])
-    this.attr('aria-label', label)
-    this.attr('disabled', disabled)
-    this.attr('data-color', normalizedColor)
-    this.attr('data-size', normalizedSize)
+    this.attr('aria-label', this.#label)
+    this.attr('disabled', this.#disabled)
+    this.attr('data-color', () =>
+      ui.tw.slider.colors[this.#color.value] ? this.#color.value : 'primary',
+    )
+    this.attr('data-size', () => (ui.tw.slider.sizes[this.#size.value] ? this.#size.value : 'md'))
   }
 }

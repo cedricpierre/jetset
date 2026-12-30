@@ -276,7 +276,7 @@ export class ComponentsIndexPage extends Page {
             new PageGrid(
               group.names.map((name) =>
                 new Card([
-                  new Box(name, 'strong').style(ui.text.heading),
+                  new Box(name, 'strong').class(ui.tw.text.heading),
                   new Paragraph(group.description),
                 ]).style({
                   padding: designTokens.space.medium,
@@ -287,9 +287,10 @@ export class ComponentsIndexPage extends Page {
           ),
       ),
     ])
-    this.style({
-      ...ui.layout.page,
-      ...ui.layout.stack,
+    this.class([
+      ui.tw.layout.page,
+      ui.tw.layout.stack,
+    ]).style({
       padding: '3rem 1.5rem 5rem',
     })
   }

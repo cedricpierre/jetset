@@ -2,6 +2,14 @@ import { Box, Button, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Tabs extends Box {
+  #active
+
+  #variant
+
+  #orientation
+
+  #disabled
+
   constructor(
     items,
     active,
@@ -9,11 +17,12 @@ export class Tabs extends Box {
     { variant = 'pill', orientation = 'horizontal', label = 'Tabs', disabled = [] } = {},
   ) {
     const selection = reactive(active)
-    const normalizedVariant = ui.tw.tabs.variants[variant] ? variant : 'pill'
-    const recipe = ui.tw.tabs.variants[normalizedVariant]
+    const variantState = reactive(variant)
+    const orientationState = reactive(orientation)
+    const disabledState = reactive(disabled)
     const tabs = items.map((item, index) => {
-      const selected = () => item.value === selection.value
-      const isDisabled = item.disabled || disabled.includes(item.value)
+      const selected = () => item.value === this.#active.value
+      const isDisabled = () => Boolean(item.disabled || this.#disabled.value.includes(item.value))
       const button = new Button(item.label, {
         color: 'neutral',
         variant: 'ghost',
@@ -24,27 +33,39 @@ export class Tabs extends Box {
         .attr('aria-controls', item.panelId ?? `jetset-tab-panel-${index + 1}`)
         .attr('aria-selected', () => String(selected()))
         .attr('tabindex', () => (selected() ? '0' : '-1'))
-        .attr('disabled', Boolean(isDisabled))
+        .attr('disabled', isDisabled)
         .class([
           ui.tw.navigation.item,
-          () => (selected() ? recipe.active : ''),
-          isDisabled ? ui.tw.tabs.disabled : '',
+          () => {
+            const key = ui.tw.tabs.variants[this.#variant.value] ? this.#variant.value : 'pill'
+            return selected() ? ui.tw.tabs.variants[key].active : ''
+          },
+          () => (isDisabled() ? ui.tw.tabs.disabled : ''),
         ])
         .on('click', () => {
-          if (isDisabled) return
-          selection.value = item.value
+          if (isDisabled()) return
+          this.#active.value = item.value
           onSelect?.(item.value)
         })
       return button
     })
     super(tabs, 'div')
+    this.#active = selection
+    this.#variant = variantState
+    this.#orientation = orientationState
+    this.#disabled = disabledState
     this.attr('role', 'tablist').attr('aria-label', label)
-    this.attr('aria-orientation', orientation)
-    this.attr('data-variant', normalizedVariant)
+    this.attr('aria-orientation', this.#orientation)
+    this.attr('data-variant', () =>
+      ui.tw.tabs.variants[this.#variant.value] ? this.#variant.value : 'pill',
+    )
     this.class([
       ui.tw.tabs.base,
-      recipe.list,
-      orientation === 'vertical' ? 'flex-col items-stretch' : 'flex-row',
+      reactive(() => {
+        const key = ui.tw.tabs.variants[this.#variant.value] ? this.#variant.value : 'pill'
+        return ui.tw.tabs.variants[key].list
+      }),
+      () => (this.#orientation.value === 'vertical' ? 'flex-col items-stretch' : 'flex-row'),
     ])
   }
 

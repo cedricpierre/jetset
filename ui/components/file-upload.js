@@ -1,8 +1,26 @@
-import { Input } from '../../dist/index.js'
+import { Input, reactive } from '../../dist/index.js'
 import { styleField } from './field-style.js'
 import { ui } from './theme.js'
 
 export class FileUpload extends Input {
+  #accept
+
+  #multiple
+
+  #disabled
+
+  #size
+
+  #color
+
+  #variant
+
+  #invalid
+
+  #highlight
+
+  #required
+
   constructor(
     name,
     {
@@ -16,14 +34,25 @@ export class FileUpload extends Input {
     } = {},
   ) {
     super(name, undefined, 'file')
-    this.attr('accept', accept)
-    this.attr('multiple', multiple ? true : null)
-    this.attr('required', required ? true : null)
+    this.#accept = reactive(accept)
+    this.#multiple = reactive(multiple)
+    this.#disabled = reactive(disabled)
+    this.#size = reactive(size)
+    this.#color = reactive(color)
+    this.#variant = reactive(variant)
+    this.#invalid = reactive(false)
+    this.#highlight = reactive(false)
+    this.#required = reactive(required)
+    this.attr('accept', this.#accept)
+    this.attr('multiple', () => (this.#multiple.value ? true : null))
+    this.attr('required', () => (this.#required.value ? true : null))
     styleField(this, {
-      color,
-      size,
-      variant,
-      disabled,
+      color: this.#color,
+      size: this.#size,
+      variant: this.#variant,
+      disabled: this.#disabled,
+      invalid: this.#invalid,
+      highlight: this.#highlight,
     })
     this.class(ui.tw.fileUpload)
   }

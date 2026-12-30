@@ -1,13 +1,18 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
 
 export class Avatar extends Box {
+  #color
+
+  #size
+
   constructor(
     name = '',
     { image, alt = name, text, icon, color = 'primary', size = 'md', chip = false } = {},
   ) {
-    const normalizedColor = ui.avatar.colors[color] ? color : 'primary'
+    const colorState = reactive(color)
+    const sizeState = reactive(size)
     const fallback =
       text ??
       name
@@ -35,13 +40,17 @@ export class Avatar extends Box {
       )
     }
     super(children, 'span')
+    this.#color = colorState
+    this.#size = sizeState
     if (alt) this.attr('aria-label', alt)
     if (!image) this.attr('role', 'img')
-    this.attr('data-color', normalizedColor)
+    this.attr('data-color', () =>
+      ui.tw.avatar.colors[this.#color.value] ? this.#color.value : 'primary',
+    )
     this.class([
       ui.tw.avatar.base,
-      ui.tw.avatar.sizes[size] ?? ui.tw.avatar.sizes.md,
-      ui.tw.avatar.colors[normalizedColor],
+      reactive(() => ui.tw.avatar.sizes[this.#size.value] ?? ui.tw.avatar.sizes.md),
+      reactive(() => ui.tw.avatar.colors[this.#color.value] ?? ui.tw.avatar.colors.primary),
       chip ? 'overflow-visible' : 'overflow-hidden',
     ])
   }

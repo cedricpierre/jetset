@@ -34,7 +34,7 @@ export class TypographyDocsPage extends Page {
             'Consistent type scale',
             'Theme-aware colors',
           ]),
-        ]).style(ui.layout.stack),
+        ]).class(ui.tw.layout.stack),
       ),
       new PageSection(
         'Code',
@@ -44,9 +44,10 @@ export class TypographyDocsPage extends Page {
       ),
       new ProseCode('Inline code is also rendered with the shared code token.'),
     ])
-    this.style({
-      ...ui.layout.page,
-      ...ui.layout.stack,
+    this.class([
+      ui.tw.layout.page,
+      ui.tw.layout.stack,
+    ]).style({
       padding: '2.5rem 1.5rem 5rem',
     })
   }

@@ -1,10 +1,16 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Calendar extends Box {
+  #month
+
+  #selected
+
   constructor({ month = 'June 2026', days = 30, selected = 18, onSelect } = {}) {
+    const monthState = reactive(month)
+    const selectedState = reactive(selected)
     super([
-      new Box(month, 'h3').class(ui.tw.text.label),
+      new Box(() => this.#month.value, 'h3').class(ui.tw.text.label),
       new Box(
         Array.from(
           {
@@ -12,16 +18,21 @@ export class Calendar extends Box {
           },
           (_, index) =>
             new Box(String(index + 1), 'button')
-              .attr('aria-pressed', String(index + 1 === selected))
+              .attr('aria-pressed', () => String(index + 1 === this.#selected.value))
               .class([
                 ui.tw.calendar.day,
-                index + 1 === selected ? ui.tw.calendar.selected : '',
+                () => (index + 1 === this.#selected.value ? ui.tw.calendar.selected : ''),
               ])
-              .on('click', () => onSelect?.(index + 1)),
+              .on('click', () => {
+                this.#selected.value = index + 1
+                onSelect?.(index + 1)
+              }),
         ),
         'div',
       ).class(ui.tw.calendar.grid),
     ])
+    this.#month = monthState
+    this.#selected = selectedState
     this.attr('role', 'group').attr('aria-label', 'Calendar')
     this.class(ui.tw.calendar.base)
   }

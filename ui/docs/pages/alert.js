@@ -23,7 +23,7 @@ export class AlertDocsPage extends ComponentDocsPage {
         new Alert('Error', 'The request could not be completed.', {
           color: 'error',
         }),
-      ]).style(ui.layout.stack),
+      ]).class(ui.tw.layout.stack),
       source:
         "import { Alert } from './components/index.js'\n\nnew Alert(\n  'Changes saved',\n  'Your settings have been updated.',\n  { color: 'success' },\n)",
       api: [

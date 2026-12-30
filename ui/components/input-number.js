@@ -1,11 +1,25 @@
-import { Input } from '../../dist/index.js'
+import { Input, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputNumber extends Input {
+  #min
+
+  #max
+
+  #step
+
+  #placeholder
+
   constructor(name, value, { min, max, step = 1, placeholder = '' } = {}) {
     super(name, value, 'number')
-    if (min !== undefined) this.attr('min', String(min))
-    if (max !== undefined) this.attr('max', String(max))
-    this.attr('step', String(step)).placeholder(placeholder).class(ui.tw.field.base)
+    this.#min = reactive(min)
+    this.#max = reactive(max)
+    this.#step = reactive(step)
+    this.#placeholder = reactive(placeholder)
+    this.attr('min', () => (this.#min.value === undefined ? null : String(this.#min.value)))
+    this.attr('max', () => (this.#max.value === undefined ? null : String(this.#max.value)))
+    this.attr('step', () => String(this.#step.value))
+      .placeholder(this.#placeholder)
+      .class(ui.tw.field.base)
   }
 }

@@ -1,4 +1,4 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 const icons = {
@@ -14,13 +14,27 @@ const icons = {
 }
 
 export class Icon extends Box {
+  #name
+
+  #label
+
+  #size
+
   constructor(name, { label = '', size = '1em' } = {}) {
-    super(icons[name] ?? name, 'span')
-    this.attr('aria-hidden', label ? 'false' : 'true')
-    if (label) this.attr('aria-label', label)
+    const nameState = reactive(name)
+    const labelState = reactive(label)
+    const sizeState = reactive(size)
+    super(() => icons[this.#name.value] ?? this.#name.value, 'span')
+    this.#name = nameState
+    this.#label = labelState
+    this.#size = sizeState
+    this.attr('aria-hidden', () => (this.#label.value ? 'false' : 'true'))
+    this.attr('aria-label', this.#label)
     this.class([
       ui.tw.icon.base,
-      size === '1em' ? '' : (ui.tw.icon.sizes[size] ?? ''),
+      reactive(() =>
+        this.#size.value === '1em' ? '' : (ui.tw.icon.sizes[this.#size.value] ?? ''),
+      ),
     ])
   }
 }

@@ -1,7 +1,23 @@
-import { Input as NativeInput } from '../../dist/index.js'
+import { Input as NativeInput, reactive } from '../../dist/index.js'
 import { styleField } from './field-style.js'
 
 export class TextInput extends NativeInput {
+  #placeholder
+
+  #color
+
+  #variant
+
+  #size
+
+  #invalid
+
+  #disabled
+
+  #readOnly
+
+  #highlight
+
   constructor(
     name,
     value,
@@ -18,15 +34,23 @@ export class TextInput extends NativeInput {
     } = {},
   ) {
     super(name, value, type)
-    this.placeholder(placeholder)
+    this.#placeholder = reactive(placeholder)
+    this.#color = reactive(color)
+    this.#variant = reactive(variant)
+    this.#size = reactive(size)
+    this.#invalid = reactive(invalid)
+    this.#disabled = reactive(disabled)
+    this.#readOnly = reactive(readOnly)
+    this.#highlight = reactive(highlight)
+    this.placeholder(this.#placeholder)
     styleField(this, {
-      color,
-      variant,
-      size,
-      invalid,
-      disabled,
-      highlight,
+      color: this.#color,
+      variant: this.#variant,
+      size: this.#size,
+      invalid: this.#invalid,
+      disabled: this.#disabled,
+      highlight: this.#highlight,
     })
-    this.readOnly(readOnly)
+    this.readOnly(this.#readOnly)
   }
 }

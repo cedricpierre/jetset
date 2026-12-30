@@ -1,7 +1,11 @@
-import { Box } from '../../dist/index.js'
-import { designTokens, ui } from './theme.js'
+import { Box, reactive } from '../../dist/index.js'
+import { ui } from './theme.js'
 
 export class Banner extends Box {
+  #color
+
+  #variant
+
   constructor(content, { color = 'primary', variant = 'soft', label, icon, action, onClose } = {}) {
     super(
       [
@@ -28,15 +32,25 @@ export class Banner extends Box {
       ],
       'aside',
     )
-    const normalizedColor = ui.tw.alert.colors[color] ? color : 'primary'
-    const normalizedVariant = ui.tw.alert.colors[normalizedColor][variant] ? variant : 'soft'
+    const colorState = reactive(color)
+    const variantState = reactive(variant)
+    const normalizedColor = () =>
+      ui.tw.alert.colors[colorState.value] ? colorState.value : 'primary'
+    this.#color = colorState
+    this.#variant = variantState
     this.class([
       ui.tw.banner.base,
-      ui.tw.alert.colors[normalizedColor][normalizedVariant],
+      reactive(() => {
+        const color = ui.tw.alert.colors[this.#color.value] ? this.#color.value : 'primary'
+        const variant = ui.tw.alert.colors[color][this.#variant.value]
+          ? this.#variant.value
+          : 'soft'
+        return ui.tw.alert.colors[color][variant]
+      }),
     ])
     this.attr('role', 'status')
     this.attr('data-ui', 'banner')
-    this.attr('aria-label', label ?? `Banner ${designTokens.color[color] ? color : 'primary'}`)
+    this.attr('aria-label', label ?? (() => `Banner ${normalizedColor()}`))
     this.attr('data-color', normalizedColor)
     this.attr('data-has-icon', icon ? 'true' : null)
     this.attr('data-has-action', action ? 'true' : null)

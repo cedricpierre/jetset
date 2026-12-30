@@ -1,9 +1,13 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { Button } from './button.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
 
 export class Alert extends Box {
+  #color
+
+  #variant
+
   constructor(
     title,
     description = '',
@@ -16,8 +20,11 @@ export class Alert extends Box {
       closeLabel = 'Dismiss alert',
     } = {},
   ) {
-    const normalizedColor = ui.tw.alert.colors[color] ? color : 'info'
-    const normalizedVariant = ui.tw.alert.colors[normalizedColor][variant] ? variant : 'soft'
+    const colorState = reactive(color)
+    const variantState = reactive(variant)
+    const normalizedColor = () => (ui.tw.alert.colors[colorState.value] ? colorState.value : 'info')
+    const normalizedVariant = () =>
+      ui.tw.alert.colors[normalizedColor()][variantState.value] ? variantState.value : 'soft'
     const iconName =
       {
         info: 'info',
@@ -69,12 +76,20 @@ export class Alert extends Box {
       )
     }
     super(children, 'aside')
+    this.#color = colorState
+    this.#variant = variantState
     this.class([
       ui.tw.alert.base,
-      ui.tw.alert.colors[normalizedColor][normalizedVariant],
+      reactive(() => {
+        const color = ui.tw.alert.colors[this.#color.value] ? this.#color.value : 'info'
+        const variant = ui.tw.alert.colors[color][this.#variant.value]
+          ? this.#variant.value
+          : 'soft'
+        return ui.tw.alert.colors[color][variant]
+      }),
     ])
-    this.attr('role', color === 'error' ? 'alert' : 'status')
-    this.attr('aria-live', color === 'error' ? 'assertive' : 'polite')
+    this.attr('role', () => (normalizedColor() === 'error' ? 'alert' : 'status'))
+    this.attr('aria-live', () => (normalizedColor() === 'error' ? 'assertive' : 'polite'))
     this.attr('data-color', normalizedColor)
     this.attr('data-variant', normalizedVariant)
   }

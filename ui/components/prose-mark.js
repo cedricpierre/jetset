@@ -3,6 +3,6 @@ import { ui } from './theme.js'
 
 export class ProseMark extends ProseElement {
   constructor(content) {
-    super(content, 'mark', ui.typography.mark)
+    super(content, 'mark', ui.tw.typography.mark)
   }
 }

@@ -1,7 +1,11 @@
-import { Box } from '../../dist/index.js'
+import { Box, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Card extends Box {
+  #inset
+
+  #variant
+
   constructor(
     content,
     { inset = false, variant = 'outline', title, description, header, footer } = {},
@@ -39,12 +43,15 @@ export class Card extends Box {
     if (footer !== undefined) sections.push(new Box(footer, 'footer').class(ui.tw.card.footer))
 
     super(sections, 'section')
-    const normalizedVariant = ui.tw.card.variants[variant] ? variant : 'outline'
+    this.#inset = reactive(inset)
+    this.#variant = reactive(variant)
     this.class([
       ui.tw.card.base,
-      ui.tw.card.variants[normalizedVariant],
-      inset ? ui.tw.surface.inset : '',
+      reactive(() => ui.tw.card.variants[this.#variant.value] ?? ui.tw.card.variants.outline),
+      () => (this.#inset.value ? ui.tw.surface.inset : ''),
     ])
-    this.attr('data-variant', normalizedVariant)
+    this.attr('data-variant', () =>
+      ui.tw.card.variants[this.#variant.value] ? this.#variant.value : 'outline',
+    )
   }
 }

@@ -1,7 +1,17 @@
-import { Checkbox as NativeCheckbox } from '../../dist/index.js'
+import { Checkbox as NativeCheckbox, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Checkbox extends NativeCheckbox {
+  #color
+
+  #size
+
+  #disabled
+
+  #invalid
+
+  #indeterminate
+
   constructor(
     checked,
     {
@@ -15,24 +25,30 @@ export class Checkbox extends NativeCheckbox {
     } = {},
   ) {
     super(checked)
-    const normalizedColor = ui.tw.checkbox.colors[color] ? color : 'primary'
-    const normalizedSize = ui.tw.checkbox.sizes[size] ? size : 'md'
+    this.#color = reactive(color)
+    this.#size = reactive(size)
+    this.#disabled = reactive(disabled)
+    this.#invalid = reactive(invalid)
+    this.#indeterminate = reactive(indeterminate)
+
     this.class([
       ui.tw.checkbox.base,
-      ui.tw.checkbox.sizes[normalizedSize],
-      ui.tw.checkbox.colors[normalizedColor],
-      disabled ? ui.tw.checkbox.disabled : '',
+      reactive(() => ui.tw.checkbox.sizes[this.#size.value] ?? ui.tw.checkbox.sizes.md),
+      reactive(() => ui.tw.checkbox.colors[this.#color.value] ?? ui.tw.checkbox.colors.primary),
+      () => (this.#disabled.value ? ui.tw.checkbox.disabled : ''),
     ])
     if (label) this.attr('aria-label', label)
     if (value !== undefined) this.value(String(value))
-    if (disabled) this.attr('disabled', true)
-    if (invalid) this.attr('aria-invalid', 'true')
-    if (indeterminate) this.attr('aria-checked', 'mixed')
-    this.attr('data-color', normalizedColor).attr('data-size', normalizedSize)
-    this.indeterminate = indeterminate
+    this.disabled(() => this.#disabled.value)
+    this.attr('aria-invalid', () => (this.#invalid.value ? 'true' : null))
+    this.attr('aria-checked', () => (this.#indeterminate.value ? 'mixed' : null))
+    this.attr('data-color', () =>
+      ui.tw.checkbox.colors[this.#color.value] ? this.#color.value : 'primary',
+    )
+    this.attr('data-size', () => (ui.tw.checkbox.sizes[this.#size.value] ? this.#size.value : 'md'))
   }
 
   onMount() {
-    if (this.element) this.element.indeterminate = this.indeterminate
+    if (this.element) this.element.indeterminate = this.#indeterminate.value
   }
 }
