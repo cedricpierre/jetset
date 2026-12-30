@@ -49,7 +49,7 @@ export class ButtonDocsPage extends ComponentDocsPage {
         gap: designTokens.space.small,
       }),
       source:
-        "import { Button } from './components/index.js'\n\nnew Button('Save changes', {\n  color: 'primary',\n  variant: 'solid',\n  size: 'md',\n  onClick: saveChanges,\n})",
+        "import { Button } from './components/index.js'\n\nnew Button('Save changes', {\n  color: 'primary',\n  variant: 'solid',\n  size: 'md',\n}).on('click', saveChanges)",
       api: [
         [
           'color',
@@ -82,9 +82,9 @@ export class ButtonDocsPage extends ComponentDocsPage {
           'Uses the native disabled state.',
         ],
         [
-          'onClick',
-          '(event) => void',
-          'Click handler.',
+          'events',
+          ".on('click', handler)",
+          'Use the native event API to register handlers.',
         ],
       ],
     })

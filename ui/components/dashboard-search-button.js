@@ -4,8 +4,8 @@ export class DashboardSearchButton extends UIButton {
   constructor(onClick) {
     super('Search', {
       variant: 'outline',
-      onClick,
     })
+    if (onClick) this.on('click', onClick)
     this.attr('aria-label', 'Open search')
   }
 }

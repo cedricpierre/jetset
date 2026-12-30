@@ -562,13 +562,15 @@ function createDerived<T>(getter: () => T): DerivedReactive<T> {
   return result as unknown as DerivedReactive<T>
 }
 
+export function reactive<T>(value: Reactive<T>): Reactive<T>
 /** Create a lazy, cached, read-only reference derived from reactive reads. */
 export function reactive<T>(getter: () => T): DerivedReactive<T>
 /** Use `.value` for the whole value, or access a plain object's fields as writable refs. */
 export function reactive<T>(value: T): Reactive<T> & ReactiveProperties<T>
 export function reactive<T>(
-  value: T | (() => T),
-): (Reactive<T> & ReactiveProperties<T>) | DerivedReactive<T> {
+  value: T | (() => T | Readonly<Reactive<T>>),
+): (Reactive<T> & ReactiveProperties<T>) | DerivedReactive<T> | Readonly<Reactive<unknown>> {
+  if (isReactive(value)) return value
   if (typeof value === 'function') return createDerived(value as () => T)
   return createWritable(value)
 }

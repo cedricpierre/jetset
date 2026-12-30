@@ -47,11 +47,11 @@ export class DocsApp extends Widget {
         new Box([
           new Button('JETSET UI', {
             variant: 'ghost',
-            onClick: () =>
-              this.router.navigate({
-                name: 'components',
-              }),
-          }),
+          }).on('click', () =>
+            this.router.navigate({
+              name: 'components',
+            }),
+          ),
           new Badge('Component docs', {
             color: 'primary',
           }),

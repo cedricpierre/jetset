@@ -47,6 +47,15 @@ test('tracks nested mutations and follows replacement of the root value', () => 
   }
 })
 
+test('reactive preserves an existing reference instead of wrapping it', () => {
+  const count = reactive(1)
+  const sameReference = reactive(count)
+
+  expect(Object.is(sameReference, count)).toBe(true)
+  count.value = 2
+  expect(count.value).toBe(2)
+})
+
 test('defers notifications until the outer batch completes', () => {
   const count = reactive(0)
   const changes: (number | undefined)[][] = []

@@ -5,9 +5,9 @@ export class ChatPromptSubmit extends UIButton {
     super('Send', {
       color: 'primary',
       variant: 'solid',
-      onClick: onSubmit,
       disabled,
     })
+    if (onSubmit) this.on('click', onSubmit)
     this.attr('aria-label', 'Send message')
   }
 }

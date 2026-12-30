@@ -1,4 +1,4 @@
-import { isReactive, Button as NativeButton, reactive, toValue } from '../../dist/index.js'
+import { Button as NativeButton, reactive } from '../../dist/index.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
 
@@ -40,16 +40,14 @@ export class Button extends NativeButton {
   ) {
     super(content)
     this.#content = content
-    this.#color = reactive(() => toValue(color) ?? 'primary')
-    this.#variant = reactive(() => toValue(variant) ?? 'solid')
-    this.#size = reactive(() => toValue(size) ?? 'md')
-    this.#loading = reactive(() => toValue(loading) ?? false)
-    this.#disabled = reactive(() => toValue(disabled) ?? false)
-    this.#active = reactive(() => toValue(active) ?? false)
-    this.#leadingIcon = reactive(() => toValue(leadingIcon) ?? toValue(icon) ?? toValue(leading))
-    this.#trailingIcon = reactive(() => toValue(trailingIcon) ?? toValue(trailing))
-
-    const focused = reactive(false)
+    this.#color = reactive(color)
+    this.#variant = reactive(variant)
+    this.#size = reactive(size)
+    this.#loading = reactive(loading)
+    this.#disabled = reactive(disabled)
+    this.#active = reactive(active)
+    this.#leadingIcon = reactive(leadingIcon ?? icon ?? leading)
+    this.#trailingIcon = reactive(trailingIcon ?? trailing)
 
     this.class([
       ui.tw.button.base,
@@ -57,7 +55,6 @@ export class Button extends NativeButton {
       reactive(() => ui.tw.button.sizes[this.#size.value]),
       () => (this.#active.value ? ui.tw.button.active : ''),
       () => (this.#disabled.value || this.#loading.value ? ui.tw.button.disabled : ''),
-      () => (focused.value ? ui.tw.button.focused : ''),
     ])
     this.attr('data-color', this.#color)
     this.attr('data-variant', this.#variant)
@@ -66,8 +63,6 @@ export class Button extends NativeButton {
     this.attr('aria-pressed', () => (this.#active.value ? 'true' : null))
     this.attr('aria-busy', () => (this.#loading.value ? 'true' : null))
     this.disabled(() => this.#disabled.value || this.#loading.value)
-    this.on('focus', () => (focused.value = true))
-    this.on('blur', () => (focused.value = false))
   }
 
   render() {

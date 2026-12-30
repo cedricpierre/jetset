@@ -401,7 +401,6 @@ export const ui = Object.freeze({
       },
       disabled: 'cursor-not-allowed opacity-50',
       active: 'ring-2 ring-primary/40',
-      focused: 'ring-2 ring-primary/50',
     },
     field: {
       base: 'box-border w-full rounded-control border border-line bg-canvas px-3 py-2 font-sans text-sm text-text outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 placeholder:text-muted',

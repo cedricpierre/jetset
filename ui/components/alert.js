@@ -62,8 +62,8 @@ export class Alert extends Box {
           color: 'neutral',
           variant: 'ghost',
           size: 'xs',
-          onClick: onClose,
         })
+          .on('click', onClose)
           .attr('aria-label', closeLabel)
           .class(ui.tw.alert.close),
       )
