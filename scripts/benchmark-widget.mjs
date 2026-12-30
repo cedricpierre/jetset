@@ -27,6 +27,7 @@ try {
       const versions = await Promise.all(urls.map((url) => import(url)))
       const scenarios = [
         'static',
+        'reactive-text',
         'decorated',
         'five-fixed-classes',
         'nested',
@@ -83,6 +84,7 @@ try {
                 length: rows,
               },
               (_, i) => {
+                if (scenario === 'reactive-text') return new Text(reactive(String(i)))
                 if (scenario === 'composite') return new Composite(String(i)).class('wrapper')
                 if (visible && typeof Widget.prototype.when !== 'function')
                   return when(visible, () => new Text(String(i)))

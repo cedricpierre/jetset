@@ -9,7 +9,7 @@ import {
   watch as watchEffect,
   watchValue,
 } from '../../core/src/index.js'
-import { isReactiveProxy } from '../../core/src/reactivity.js'
+import { isReactiveProxy, untracked } from '../../core/src/reactivity.js'
 import { mountMapped } from './mapping.js'
 
 export type { Value } from '../../core/src/index.js'
@@ -288,6 +288,28 @@ function collectItems(content: Content, items: Content[], widgets: Set<Widget>):
   items.push(content)
 }
 
+function flattenItems(content: readonly Content[]): Content[] {
+  const items: Content[] = []
+  collectItems(content, items, new Set())
+  return items
+}
+
+function mountItems(items: readonly Content[], parent: Node, before: Node | null): Mounted {
+  const children: MountedChild[] = []
+  const dispose = () => {
+    for (const child of children) disposeChild(child)
+  }
+  try {
+    for (const item of items) children.push(mountContent(item, parent, before))
+    return {
+      dispose,
+    }
+  } catch (error) {
+    dispose()
+    throw error
+  }
+}
+
 function mountContent(
   content: Content,
   parent: Node,
@@ -359,37 +381,45 @@ function mountContent(
       textNode?.remove()
       end?.remove()
     }
+    function clearChild() {
+      disposeChild(child)
+      child = undefined
+    }
+    function replace() {
+      clearChild()
+      const next = current
+      if (!end) {
+        end = document.createComment('jetset:end')
+        parent.insertBefore(end, textNode ?? before)
+      }
+      textNode?.remove()
+      textNode = undefined
+      if (next == null || typeof next === 'boolean') return
+      child = Array.isArray(next) ? mountItems(next, parent, end) : mountContent(next, parent, end)
+    }
     try {
-      stop = watchValue(content as Value<Content>, (next) => {
-        if (child && next === current && (next instanceof Widget || isMapped(next))) return
-        current = next
-        if (typeof next === 'string' || typeof next === 'number') {
-          disposeChild(child)
-          child = undefined
+      stop = watchEffect(() => {
+        const next = typeof content === 'function' ? content() : (content.value as Content)
+        if (isText(next)) {
           const text = String(next)
           if (textNode) {
             if (textNode.data !== text) textNode.data = text
-          } else {
-            textNode = document.createTextNode(text)
-            parent.insertBefore(textNode, end ?? before)
+            return
           }
+          if (child) untracked(clearChild)
+          current = undefined
+          textNode = document.createTextNode(text)
+          parent.insertBefore(textNode, end ?? before)
           if (soleContent && end) {
             end.remove()
             end = undefined
           }
           return
         }
-        if (!end) {
-          // Promote a text-only expression to an anchored fragment at its
-          // current position, rather than relying on an old insertion point.
-          end = document.createComment('jetset:end')
-          parent.insertBefore(end, textNode ?? before)
-        }
-        textNode?.remove()
-        textNode = undefined
-        disposeChild(child)
-        child = undefined
-        child = mountContent(next, parent, end)
+        if (child && next === current && (next instanceof Widget || isMapped(next))) return
+        // Read array structure in the effect, but keep child hooks outside it.
+        current = Array.isArray(next) ? flattenItems(next) : next
+        untracked(replace)
       })
     } catch (error) {
       dispose()
@@ -399,23 +429,7 @@ function mountContent(
       dispose,
     }
   }
-  if (Array.isArray(content)) {
-    const items: Content[] = []
-    collectItems(content, items, new Set())
-    const children: MountedChild[] = []
-    const dispose = () => {
-      for (const child of children) disposeChild(child)
-    }
-    try {
-      for (const item of items) children.push(mountContent(item, parent, before))
-      return {
-        dispose,
-      }
-    } catch (error) {
-      dispose()
-      throw error
-    }
-  }
+  if (Array.isArray(content)) return mountItems(flattenItems(content), parent, before)
   if (content === null || content === undefined || typeof content === 'boolean')
     return {
       dispose: () => {},

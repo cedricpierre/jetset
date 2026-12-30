@@ -1071,3 +1071,76 @@ test('releases a child that unmounts its parent during mounting', () => {
   expect(child.element).toBeUndefined()
   expect(unmounts).toBe(1)
 })
+
+test('child lifecycle reads do not subscribe the parent expression', () => {
+  const unrelated = reactive(0)
+  const visible = reactive(true)
+  let evaluations = 0
+  class Child extends Text {
+    override onMount() {
+      void unrelated.value
+    }
+    override onUnmount() {
+      void unrelated.value
+    }
+  }
+  const box = new Box(() => {
+    evaluations++
+    return visible.value ? new Child('child') : undefined
+  })
+  box.mountTo(parent)
+  unrelated.value++
+  expect(evaluations).toBe(1)
+  visible.value = false
+  unrelated.value++
+  expect(evaluations).toBe(2)
+  box.unmount()
+})
+
+test('nested reactive arrays track structural changes without tracking child hooks', () => {
+  const items = reactive([
+    'a',
+  ])
+  const unrelated = reactive(0)
+  let mounts = 0
+  class Child extends Text {
+    override onMount() {
+      mounts++
+      void unrelated.value
+    }
+  }
+  const box = new Box(() => [
+    new Child('x'),
+    items.value,
+  ])
+  box.mountTo(parent)
+  unrelated.value++
+  expect(mounts).toBe(1)
+  items.value.push('b')
+  expect(parent.textContent).toBe('xab')
+  items.value[0] = 'c'
+  expect(parent.textContent).toBe('xcb')
+  box.unmount()
+  items.value.pop()
+  expect(parent.textContent).toBe('')
+})
+
+test('reactive text keeps one node and skips equivalent serialized values', () => {
+  const value = reactive<string | number>(1)
+  const label = new Text(value)
+  label.mountTo(parent)
+  const node = label.element?.firstChild
+  if (!node) throw new Error('Missing reactive text node')
+  expect(operations.comments).toBe(0)
+  value.value = '1'
+  expect(operations.textWrites).toBe(0)
+  value.value = 'two'
+  expect(label.element?.firstChild).toBe(node)
+  expect(operations.textWrites).toBe(1)
+  label.unmount()
+  value.value = 'three'
+  expect(operations.textWrites).toBe(1)
+  label.mountTo(parent)
+  expect(parent.textContent).toBe('three')
+  label.unmount()
+})

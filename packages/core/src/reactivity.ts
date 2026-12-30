@@ -157,7 +157,8 @@ function trigger(target: object, keys: Iterable<PropertyKey>): void {
   flush()
 }
 
-function untracked<T>(fn: () => T): T {
+/** @internal Run DOM work without collecting dependencies for its caller. */
+export function untracked<T>(fn: () => T): T {
   const previous = active
   active = undefined
   try {

@@ -254,3 +254,37 @@ Compared with phase 5 (`b080a7b`), using 24 alternating measurements and 6 warm-
 Six of eight construction + mounting scenarios improved in this run. Visible/hidden conditional rendering worsened and reactive-keyed teardown also increased. These synthetic timings do not establish end-to-end rendering or cross-framework superiority.
 
 The retained JS heap benchmark timed out during explicit garbage collection in this Chromium environment; no memory figure is claimed for phase 6.
+
+## Phase 7 — Reactive content and text
+
+The parent effect tracks the source and array structure. Child mounting and disposal run through the core's existing internal `untracked` helper. A child hook reading a reactive value no longer makes the parent rebuild its subtree when that value changes. The two regression tests for lifecycle reads and nested arrays failed on phase 6. The third test checks text identity, equivalent serialized values, cleanup and remount.
+
+A text update compares the serialized value directly with the existing text node. The same effect can switch back to arbitrary content. Empty branches keep their insertion anchor where required and no longer create a disposable placeholder. The standalone `when()` factory and global `watchValue()` semantics remain unchanged. A predicate that reevaluates to the same boolean can still recreate a branch.
+
+The full check passed with 201 tests. The Widget class has no new fields or methods. The file grew from 754 to 768 lines. The helper is imported internally and is not re-exported by the package entry point.
+
+### Browser benchmark, phase 7
+
+Compared with `0dc65b7` on headless Chromium 140. Each run uses 6 warm-ups and 24 alternating measurements. All scenarios use 3,000 rows except five fixed classes (10,000). Run with `JETSET_BENCH_LAYOUT=0` to skip layout in this environment. Numbers are medians in milliseconds. Each total includes construction and mount. Component medians need not add up to the median total. Type checking and build overlapped part of the full run.
+
+| Scenario           |    Construction |           Mount |           Total | Change |       Unmount |
+| ------------------ | --------------: | --------------: | --------------: | -----: | ------------: |
+| static             |     8.90 → 9.80 |     1.70 → 1.85 |   11.25 → 11.50 |    +2% |   0.70 → 1.05 |
+| reactive-text      |   21.90 → 17.85 |   27.65 → 18.25 |   50.35 → 35.85 |   -29% |   5.95 → 7.65 |
+| decorated          |   20.85 → 19.80 |     2.45 → 2.05 |   23.25 → 22.35 |    -4% |   2.60 → 1.80 |
+| five-fixed-classes | 122.20 → 120.75 |    8.90 → 10.15 | 136.85 → 136.85 |    +0% | 10.15 → 11.65 |
+| nested             |   21.90 → 17.30 |     6.60 → 5.60 |   31.70 → 22.40 |   -29% |   6.55 → 5.45 |
+| reactive-keyed     |     0.60 → 0.40 | 150.40 → 189.65 | 174.50 → 189.90 |    +9% | 11.95 → 10.00 |
+| conditional        |     0.50 → 0.40 |   22.80 → 20.15 |   23.90 → 20.95 |   -12% |   7.55 → 7.15 |
+| conditional-hidden |     0.40 → 0.50 |    10.85 → 7.80 |    11.95 → 8.65 |   -28% |   2.65 → 2.25 |
+| composite          |     3.85 → 5.50 |   33.35 → 37.20 |   38.20 → 41.20 |    +8% |   9.85 → 9.45 |
+
+Two isolated follow-up runs used the same sample counts. The second reversed the bundle order. Construction + mounting medians in milliseconds were as follows.
+
+| Scenario           | First targeted run | Reversed order |
+| ------------------ | -----------------: | -------------: |
+| reactive-text      |      42.90 → 59.10 |  30.75 → 35.40 |
+| conditional        |      25.15 → 27.10 |  14.80 → 13.45 |
+| conditional-hidden |        9.65 → 8.60 |    4.45 → 4.40 |
+
+A separate update test changed one shared reference ten times across 3,000 mounted text widgets and checked the final text and teardown. The median for all ten changes was 85.50 → 88.10 ms. The initial text improvement did not reproduce. Both targeted runs showed slower construction + mounting for text. The reliable result here is the removal of unintended lifecycle dependencies. Timings exclude layout and paint.
