@@ -1,4 +1,4 @@
-import { reactive } from '../../dist/index.js'
+import { reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export function styleField(
@@ -27,7 +27,7 @@ export function styleField(
     reactive(() => (_disabled.value ? ui.tw.field.disabled : '')),
     reactive(() => (_highlight.value ? 'ring-4 ring-primary/15' : '')),
   ])
-  widget.attr('disabled', _disabled)
+  widget.disabled(_disabled)
   widget.attr('aria-invalid', _invalid)
   widget.attr('data-color', _color)
   widget.attr('data-variant', _variant)

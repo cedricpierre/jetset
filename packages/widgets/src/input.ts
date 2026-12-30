@@ -1,3 +1,4 @@
+import { toValue } from 'packages/core/src/reactivity.js'
 import type { Value } from '../../dom/src/index.js'
 import { Field } from './field.js'
 
@@ -53,12 +54,12 @@ export class Input extends Field<HTMLInputElement> {
     return this.attr('placeholder', value)
   }
   autocomplete(value: Value<string>): this {
-    return this.attr('autocomplete', value)
+    return this.attr('autocomplete', toValue(value) ? 'on' : 'off')
   }
   list(id: Value<string>): this {
     return this.attr('list', id)
   }
   readOnly(value: Value<boolean> = true): this {
-    return this.attr('readonly', value)
+    return this.attr('readonly', toValue(value) ? 'readOnly' : null)
   }
 }
