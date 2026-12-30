@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, Input, reactive, Widget, watch, when } from '../../index.js'
+import { Box, Input, type Reactive, reactive, Widget, watch, when } from '../../index.js'
 
 class TestElement extends EventTarget {
   title = ''
   id = ''
   value = ''
   readonly attributes = new Map<string, string>()
+  readonly dataset = {} as Record<string, string>
   readonly classes = new Set<string>()
   readonly customProperties = new Map<string, string>()
   readonly classList = {
@@ -37,6 +38,12 @@ class TestElement extends EventTarget {
 
   removeAttribute(name: string): void {
     this.attributes.delete(name)
+  }
+
+  toggleAttribute(name: string, force: boolean): boolean {
+    if (force && !this.attributes.has(name)) this.setAttribute(name, '')
+    if (!force) this.removeAttribute(name)
+    return force
   }
 
   insertBefore(): void {}
@@ -72,6 +79,7 @@ test('adds all classes from an array of space-separated strings', () => {
     paragraph,
   ])
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(Array.from(element.classes)).toEqual([
     'mt-2',
     'text-slate-700',
@@ -102,6 +110,7 @@ test('reacts to nested class inputs and keeps classes shared with the forwarded 
     ])
     .class(() => active.value && 'base')
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(
     [
       ...element.classes,
@@ -145,6 +154,7 @@ test('binds an input to a nested field through object replacements', () => {
   const city = profile.address.city
   const input = new Input('city', city).autocomplete('address-level2').required()
   input.mountTo(parent)
+  const element = input.element as unknown as TestElement
   expect(element.value).toBe('Paris')
 
   profile.value = {
@@ -198,6 +208,7 @@ test('applies explicit CSS units, unitless values and reactive removal', () => {
     margin: 0,
   })
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(element.style.borderWidth).toBe('8px')
   expect(element.style.gap).toBe('0.5rem')
   expect(element.style.lineHeight).toBe('1.5')
@@ -230,6 +241,7 @@ test('combines style arrays and chained styles in declaration order', () => {
       margin: '6px',
     })
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(element.style.margin).toBe('6px')
   expect(element.style.gap).toBe('8px')
   expect(element.customProperties.get('--scale')).toBe('2')
@@ -339,6 +351,7 @@ test('uses static and getter bindings to write without reading events back', () 
 
   const widget = new DisplayWidget()
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(element.title).toBe('Static')
   expect(element.id).toBe('first')
   element.id = 'external'
@@ -352,14 +365,123 @@ test('uses static and getter bindings to write without reading events back', () 
   expect(element.id).toBe('second')
 })
 
+test('test dataset', () => {
+  const state = reactive<string | number | boolean | null | undefined>(true)
+  const widget = new Box().data('count', 0)
+
+  widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
+  expect(element.dataset.count).toBe('0')
+  expect(element.dataset.count).toBeString()
+
+  widget.data('count', 10)
+  expect(element.dataset.count).toBe('10')
+  expect(element.dataset.count).toBeString()
+
+  widget.data('count', state)
+  expect(element.dataset.count).toBe('true')
+  expect(element.dataset.count).toBeString()
+  state.value = false
+  expect(element.dataset.count).toBe('false')
+  expect(element.dataset.count).toBeString()
+
+  state.value = 0
+  expect(element.dataset.count).toBe('0')
+  expect(element.dataset.count).toBeString()
+  state.value++
+  expect(element.dataset.count).toBe('1')
+  expect(element.dataset.count).toBeString()
+  state.value = undefined
+  expect(element.dataset.count).toBeUndefined()
+
+  state.value = 'hello'
+  expect(element.dataset.count).toBe('hello')
+
+  state.value = null
+  expect(element.dataset.count).toBe('null')
+  state.value = false
+  expect(element.dataset.count).toBe('false')
+
+  widget.unmount()
+  expect(widget.element).toBeUndefined()
+  expect(element.dataset.count).toBeUndefined()
+})
+
+test('distinguishes HTML presence attributes from literal boolean strings', () => {
+  const flag = reactive(false)
+  const input = new Input('search').disabled(flag).required(flag).attr('readOnly', flag)
+  const literal = [
+    'aria-expanded',
+    'aria-hidden',
+    'draggable',
+    'contenteditable',
+    'data-active',
+    'title',
+  ]
+  for (const name of literal) input.attr(name, flag)
+  input.mountTo(parent)
+  for (const next of [
+    false,
+    true,
+    false,
+  ]) {
+    flag.value = next
+    for (const name of [
+      'disabled',
+      'required',
+      'readOnly',
+    ])
+      expect(element.getAttribute(name)).toBe(next ? '' : null)
+    for (const name of literal) expect(element.getAttribute(name)).toBe(String(next))
+  }
+  input.attr('aria-expanded', null).attr('title', undefined)
+  flag.value = true
+  expect(element.getAttribute('aria-expanded')).toBeNull()
+  expect(element.getAttribute('title')).toBeNull()
+  input.unmount()
+})
+
+test('replacing a two-way binding releases its listener and watcher', () => {
+  class Editor extends Widget {
+    connect(source: Reactive<string>) {
+      return this.bind(source, {
+        key: 'title',
+        write: (el, next) => {
+          el.title = next
+        },
+        update: {
+          event: 'input',
+          read: (el) => el.title,
+        },
+      })
+    }
+  }
+  const old = reactive('first')
+  const current = reactive('second')
+  const widget = new Editor().connect(old)
+  widget.mountTo(parent)
+  widget.connect(current)
+  old.value = 'stale'
+  expect(element.title).toBe('second')
+  element.title = 'edited'
+  element.dispatchEvent(new Event('input'))
+  expect(old.value).toBe('stale')
+  expect(current.value).toBe('edited')
+  widget.unmount()
+  element.title = 'detached'
+  element.dispatchEvent(new Event('input'))
+  expect(current.value).toBe('edited')
+})
+
 test('updates attributes and removes event handlers from current and future mounts', () => {
   const state = reactive<string | number | boolean | null | undefined>(true)
   let clicks = 0
   const click = () => clicks++
   const widget = new Box().attr('hidden', state).data('count', 0).on('click', click)
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(element.attributes.get('hidden')).toBe('')
-  expect(element.attributes.get('data-count')).toBe('0')
+  expect(element.dataset.count).toBe('0')
   state.value = false
   expect(element.attributes.has('hidden')).toBe(false)
   state.value = 'until-found'
@@ -398,6 +520,7 @@ test('stops watchers created in render and event handlers when the widget unmoun
     })
   })
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   element.dispatchEvent(new Event('click'))
   value.value = 1
   expect(renderValue).toBe(1)
@@ -479,6 +602,7 @@ test('binds a derived input value in one direction without writing back', () => 
   const label = reactive(() => name.value.toUpperCase())
   const input = new Input('name', label)
   input.mountTo(parent)
+  const element = input.element as unknown as TestElement
   try {
     expect(element.value).toBe('ADA')
     element.value = 'external'
@@ -516,6 +640,7 @@ test('does not install a write-back listener for a read-only derived property bi
   }
   const widget = new DerivedWidget()
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   try {
     expect(element.title).toBe('ADA')
     element.title = 'external'
@@ -541,6 +666,7 @@ test('skips redundant attribute and CSS writes while applying changed values', (
     '--accent': state.accent,
   })
   box.mountTo(parent)
+  const element = box.element as unknown as TestElement
   let writes = 0
   let gap = element.style.gap
   Object.defineProperty(element.style, 'gap', {
@@ -766,6 +892,7 @@ test('static composite class survives a reactive root dropping the same class', 
   }
   const widget = new Wrapper().class('shared')
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   active.value = false
   expect(element.classes.has('shared')).toBe(true)
   expect(element.classes.has('dynamic')).toBe(false)
@@ -780,6 +907,7 @@ test('observes nested reactive class proxies passed directly', () => {
   })
   const widget = new Box().class(classes.value)
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(element.classes.has('active')).toBe(true)
   classes.value.active = false
   expect(element.classes.has('active')).toBe(false)
@@ -806,6 +934,7 @@ test('keeps the original native root without a registry for static modifiers', (
   expect(box.element).toBeUndefined()
   box.mountTo(parent)
   expect(box.element).toBe(detached as unknown as HTMLElement)
+  const mountedElement = box.element as unknown as TestElement
   expect(state.mounted).toBe(true)
   expect(() => box.mountTo(parent)).toThrow('Widget is already mounted')
   expect('tag' in box).toBe(false)
@@ -814,9 +943,9 @@ test('keeps the original native root without a registry for static modifiers', (
   expect(state.node).toBe(detached as unknown as HTMLElement)
   box.mountTo(parent)
   expect(box.element).toBe(detached as unknown as HTMLElement)
-  expect(element.classes.has('ready')).toBe(true)
-  expect(element.style.gap).toBe('8px')
-  expect(element.getAttribute('title')).toBe('test')
+  expect(mountedElement.classes.has('ready')).toBe(true)
+  expect(mountedElement.style.gap).toBe('8px')
+  expect(mountedElement.getAttribute('title')).toBe('test')
   box.unmount()
 })
 
@@ -832,6 +961,7 @@ test('tracks class record accessors without evaluating them at registration', ()
   expect(reads).toBe(0)
   widget.mountTo(parent)
   expect(reads).toBe(1)
+  const element = widget.element as unknown as TestElement
   active.value = true
   expect(element.classes.has('active')).toBe(true)
   active.value = false
@@ -856,6 +986,7 @@ test('replacing a reactive property with a literal cancels the previous binding'
     })
     .attr('title', 'fixed')
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   expect(reads).toBe(0)
   expect(element.style.gap).toBe('8px')
   expect(element.getAttribute('title')).toBe('fixed')
@@ -875,6 +1006,7 @@ test('keeps overlapping dynamic class bindings independent across remounts', () 
     .class(() => first.value && 'shared')
     .class(() => second.value && 'shared')
   widget.mountTo(parent)
+  const element = widget.element as unknown as TestElement
   first.value = false
   expect(element.classes.has('shared')).toBe(true)
   second.value = false
@@ -898,9 +1030,10 @@ test('fixed class calls require no retained binding and survive remount', () => 
   expect(state.bindings).toBeUndefined()
   expect(element.classes.size).toBe(5)
   box.mountTo(parent)
+  const mounted = box.element as unknown as TestElement
   box.unmount()
   box.mountTo(parent)
-  expect(element.classes.size).toBe(5)
+  expect(mounted.classes.size).toBe(5)
   box.unmount()
 })
 
@@ -917,7 +1050,7 @@ test('native widgets constructed without a document apply deferred literals only
     Object.defineProperty(globalThis, 'document', descriptor)
   }
   box.mountTo(parent)
-  const native = element
+  const native = box.element as unknown as TestElement
   const state = box as unknown as {
     bindings?: unknown[]
   }
@@ -960,6 +1093,7 @@ test('replacing a mounted reactive modifier stops the old watcher immediately', 
   const title = reactive('first')
   const box = new Box().attr('title', title)
   box.mountTo(parent)
+  const element = box.element as unknown as TestElement
   box.attr('title', 'fixed')
   title.value = 'ignored'
   expect(element.getAttribute('title')).toBe('fixed')
@@ -988,6 +1122,7 @@ test('late event handlers remain unique and their watchers are disposed on unmou
   let observed = 0
   const box = new Box()
   box.mountTo(parent)
+  const element = box.element as unknown as TestElement
   const handler = () => {
     watch(count, () => observed++)
   }
@@ -1010,17 +1145,18 @@ test('applies composite literal bindings to each new root and stops replaced rea
   }
   const widget = new Wrapper().class('fixed').attr('title', title)
   widget.mountTo(parent)
-  const first = element
+  const first = widget.element as unknown as TestElement
   expect(first.getAttribute('title')).toBe('first')
   widget.attr('title', 'fixed')
   title.value = 'ignored'
   expect(first.getAttribute('title')).toBe('fixed')
   widget.unmount()
   widget.mountTo(parent)
-  expect(element).not.toBe(first)
-  expect(element.getAttribute('title')).toBe('fixed')
-  expect(element.classes.has('root')).toBe(true)
-  expect(element.classes.has('fixed')).toBe(true)
+  const second = widget.element as unknown as TestElement
+  expect(second).not.toBe(first)
+  expect(second.getAttribute('title')).toBe('fixed')
+  expect(second.classes.has('root')).toBe(true)
+  expect(second.classes.has('fixed')).toBe(true)
   widget.unmount()
 })
 

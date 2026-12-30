@@ -1,5 +1,5 @@
 import type { Mapped, MappedEntry } from '../../core/src/index.js'
-import type { Content, Mounted, MountedRange } from './widget.js'
+import type { Content, Mounted, MountedRange } from './content.js'
 
 function range(start: Node, end: Node): Node[] {
   const nodes: Node[] = []
@@ -52,7 +52,7 @@ export function mountMapped(
   mapping: Mapped<Content>,
   parent: Node,
   before: Node | null,
-  mount: (content: Content, parent: Node, before: Node | null, mode: 'row') => MountedRange,
+  mount: (content: Content, parent: Node, before: Node | null) => MountedRange,
 ): Mounted {
   const start = document.createComment('jetset:map')
   const end = document.createComment('jetset:end')
@@ -91,7 +91,7 @@ export function mountMapped(
       }
       for (const entry of entries) {
         if (rows.has(entry)) continue
-        rows.set(entry, mount(entry.content, parent, end, 'row'))
+        rows.set(entry, mount(entry.content, parent, end))
       }
       let next: Node = end
       for (let index = entries.length - 1; index >= 0; index--) {

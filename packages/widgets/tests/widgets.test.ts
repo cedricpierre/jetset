@@ -131,6 +131,11 @@ class TestElement extends EventTarget {
   hasAttribute(name: string): boolean {
     return this.attributes.has(name)
   }
+  toggleAttribute(name: string, force: boolean): boolean {
+    if (force && !this.hasAttribute(name)) this.setAttribute(name, '')
+    if (!force) this.removeAttribute(name)
+    return force
+  }
   removeAttribute(name: string): void {
     this.attributes.delete(name)
   }

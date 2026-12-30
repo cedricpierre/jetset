@@ -84,6 +84,8 @@ const save = new Button('Save')
 
 Use `.class()` for classes, `.style()` for CSS properties, `.attr()` for native attributes and `.on()` for native browser events. Reactive references and functions can bind supported modifier values.
 
+`.attr('disabled', false)` removes the boolean HTML attribute. For `aria-*`, `data-*`, `draggable`, `contenteditable` and other text-valued attributes, booleans become the strings `"true"` and `"false"`. Pass `null` or `undefined` to `.attr()` to remove any attribute. `hidden` accepts booleans and the string `"until-found"`. For live form values and checked states, bind the control's constructor argument; HTML attributes such as `checked` describe initial defaults.
+
 Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript derives property names from the native DOM library. Values are CSS strings (or zero and numbers for common unitless properties); the browser validates individual CSS keywords and syntax. Custom properties keep their `--name` spelling.
 
 ## Custom widgets
