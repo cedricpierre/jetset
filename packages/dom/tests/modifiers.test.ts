@@ -407,7 +407,7 @@ test('test dataset', () => {
   expect(element.dataset.count).toBeUndefined()
 })
 
-test('distinguishes HTML presence attributes from literal boolean strings', () => {
+test('serializes boolean attributes like setAttribute and removes nullish values', () => {
   const flag = reactive(false)
   const input = new Input('search').disabled(flag).required(flag).attr('readOnly', flag)
   const literal = [
@@ -430,9 +430,9 @@ test('distinguishes HTML presence attributes from literal boolean strings', () =
       'disabled',
       'required',
       'readOnly',
+      ...literal,
     ])
-      expect(element.getAttribute(name)).toBe(next ? '' : null)
-    for (const name of literal) expect(element.getAttribute(name)).toBe(String(next))
+      expect(element.getAttribute(name)).toBe(String(next))
   }
   input.attr('aria-expanded', null).attr('title', undefined)
   flag.value = true
@@ -480,10 +480,10 @@ test('updates attributes and removes event handlers from current and future moun
   const widget = new Box().attr('hidden', state).data('count', 0).on('click', click)
   widget.mountTo(parent)
   const element = widget.element as unknown as TestElement
-  expect(element.attributes.get('hidden')).toBe('')
+  expect(element.attributes.get('hidden')).toBe('true')
   expect(element.dataset.count).toBe('0')
   state.value = false
-  expect(element.attributes.has('hidden')).toBe(false)
+  expect(element.attributes.get('hidden')).toBe('false')
   state.value = 'until-found'
   expect(element.attributes.get('hidden')).toBe('until-found')
   state.value = null
@@ -496,7 +496,7 @@ test('updates attributes and removes event handlers from current and future moun
   state.value = true
   expect(element.attributes.has('hidden')).toBe(false)
   widget.mountTo(parent)
-  expect(element.attributes.get('hidden')).toBe('')
+  expect(element.attributes.get('hidden')).toBe('true')
   element.dispatchEvent(new Event('click'))
   expect(clicks).toBe(1)
   widget.unmount()
@@ -705,7 +705,7 @@ test('skips redundant attribute and CSS writes while applying changed values', (
     }
     expect(writes).toBe(3)
     expect(element.getAttribute('title')).toBe('b')
-    expect(element.getAttribute('hidden')).toBe(null)
+    expect(element.getAttribute('hidden')).toBe('false')
     expect(element.style.gap).toBe('16px')
     expect(element.style.getPropertyValue('--accent')).toBe('purple')
   } finally {

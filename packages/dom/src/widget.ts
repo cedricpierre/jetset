@@ -1,8 +1,9 @@
 import type { Value } from '../../core/src/index.js'
-import { writeAttribute, writeDataset } from './attributes.js'
+import { writeAttribute } from './attributes.js'
 import { BoundElement } from './binding.js'
 import { addStaticClasses, type ClassValue, dynamicClasses, isDynamicClass } from './classes.js'
 import { type Content, createRenderer, isText, type MountedChild } from './content.js'
+import { writeDataset } from './dataset.js'
 import { ensureScope, inScope, stopWidgetWatchers } from './scope.js'
 import { type StyleDeclaration, type StyleInput, writeStyle } from './style.js'
 

@@ -82,30 +82,34 @@ function classWriter(el: Element): (next?: Set<string>) => void {
   classOwners.set(el, classes)
   let previous: Set<string> | undefined
   return (next) => {
-    if (previous)
-      for (const name of previous) {
-        if (next?.has(name)) continue
-        const owner = classes.get(name)
-        if (!owner) continue
-        owner.count--
+    const updateOwner = (name: string, delta: -1 | 1) => {
+      const owner = classes.get(name)
+      if (owner) {
+        owner.count += delta
         if (owner.count === 0) {
           if (owner.added) el.classList.remove(name)
           classes.delete(name)
         }
+        return
+      }
+      if (delta < 0) return
+
+      const added = !el.classList.contains(name)
+      if (added) el.classList.add(name)
+      classes.set(name, {
+        count: 1,
+        added,
+      })
+    }
+    if (previous)
+      for (const name of previous) {
+        if (next?.has(name)) continue
+        updateOwner(name, -1)
       }
     if (next)
       for (const name of next) {
         if (previous?.has(name)) continue
-        const owner = classes.get(name)
-        if (owner) owner.count++
-        else {
-          const added = !el.classList.contains(name)
-          if (added) el.classList.add(name)
-          classes.set(name, {
-            count: 1,
-            added,
-          })
-        }
+        updateOwner(name, 1)
       }
     previous = next
   }
