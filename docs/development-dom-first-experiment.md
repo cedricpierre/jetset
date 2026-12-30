@@ -106,3 +106,32 @@ For the five-fixed-classes scenario, a separate measurement using five fresh Chr
 | phase 2 |                           3.56 |
 
 Phase 2 retains approximately 72% less JS heap than main, and 3% less than phase 1. This metric excludes native DOM memory and process memory, and is not directly comparable with browser total memory readings. Reproduce with `node scripts/benchmark-widget-memory.mjs ../baseline.js ../phase1.js ../candidate.js`.
+
+## Phase 3: one root and one binding registry
+
+This follow-up builds on phase 2 (`63604b6`). Native and composite widgets now store one root reference (`node`) plus an explicit `mounted` flag. The same detached root is used on the first mount, `element` still exposes only mounted roots, and unmount releases the reference. Retagging and remount preserve configured modifiers.
+
+`class()`, `style()`, `attr()` and custom property bindings all register through `bind()`. There are no separate class, style or attribute arrays or a modifier-specific `applyModifiers()` pass. The registry preserves class/style/attribute/property precedence, drops overridden style declarations, retains one-way/two-way binding behavior, and merges successive fixed class strings into one replayable entry. Literal bindings do not subscribe. Safe static metadata is prepared eagerly and replays only when an earlier binding can overwrite the same attribute. Class getter descriptors are recognized as dynamic without evaluating them during registration. Shared dynamic classes continue to use reference counting; independently registered dynamic class inputs can have independent subscriptions.
+
+Plain style declarations are collected at registration rather than mount; use reactive references/getters for values that change afterward. The internal registry requires ordering, replay and replacement metadata, so this is a simplification of widget state and execution paths, not a reduction in total source lines. The known conditional remount-on-unchanged-predicate and exception rollback issues from the audit are not addressed in this phase.
+
+The full check passes with 189 tests, five more than phase 2. New regressions cover the single-root and single-registry state, accessor classes, style override and attribute order on remount, shared dynamic class ownership and coalescing of fixed class bindings.
+
+### Browser benchmark, phase 3
+
+Final build compared against phase 2 (`63604b6`) in the same Chromium configuration. Medians in milliseconds:
+
+| Scenario | Construction | Mount | Total | Change | With layout | Unmount |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| static | 2.80 → 3.50 | 1.35 → 1.60 | 4.30 → 5.70 | +33% | 20.65 → 18.95 | 3.35 → 3.85 |
+| decorated | 11.90 → 12.65 | 1.60 → 1.75 | 13.95 → 14.85 | +6% | 28.75 → 27.50 | 4.65 → 5.65 |
+| five-fixed-classes | 52.75 → 67.00 | 7.05 → 7.25 | 62.15 → 75.85 | +22% | 124.05 → 136.50 | 17.95 → 19.20 |
+| nested | 13.20 → 13.50 | 5.05 → 6.40 | 19.00 → 18.85 | -1% | 66.95 → 75.00 | 16.05 → 18.75 |
+| reactive-keyed | 0.45 → 0.95 | 61.65 → 57.00 | 65.40 → 60.30 | -8% | 87.65 → 83.20 | 8.65 → 9.00 |
+| conditional | 0.35 → 0.30 | 8.45 → 8.05 | 9.20 → 8.25 | -10% | 22.45 → 21.65 | 6.15 → 7.65 |
+| conditional-hidden | 0.50 → 0.45 | 2.90 → 3.50 | 3.55 → 4.20 | +18% | 3.95 → 4.55 | 1.25 → 1.50 |
+| composite | 1.65 → 1.20 | 12.95 → 16.95 | 15.05 → 18.30 | +22% | 33.35 → 33.25 | 6.80 → 8.05 |
+
+Several scenarios fluctuate between runs. The previous run with the same registry but a different static-text cleanup path measured five fixed classes at 67.85 → 68.00 ms; the final run is 62.15 → 75.85 ms. This phase is an architectural experiment, not a confirmed across-the-board speedup. Fixed-class bindings still have zero subscriptions, but the replayable generic registry has a nonzero cost.
+
+The separate retained JavaScript heap measurement for 10,000 widgets with five fixed classes was 3.56 → 4.28 MB (+20% compared with phase 2; still approximately 67% below the earlier main measurement of 12.80 MB). An initial one-closure-per-binding implementation retained 8.23 MB, so the final registry uses compact descriptors, coalesces fixed classes and allocates its first entry directly. Native DOM and process memory are not included.

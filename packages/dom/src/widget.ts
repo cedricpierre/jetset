@@ -154,10 +154,20 @@ const classOwners = new WeakMap<
 
 function isDynamicClass(value: ClassValue): boolean {
   if (typeof value === 'function' || isReactive(value) || isReactiveProxy(value)) return true
-  if (Array.isArray(value)) return value.some(isDynamicClass)
+  if (Array.isArray(value)) {
+    for (const key of Object.keys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (descriptor && ('get' in descriptor || isDynamicClass(descriptor.value))) return true
+    }
+    return false
+  }
   if (value && typeof value === 'object')
-    return Object.values(value).some(
-      (condition) => typeof condition === 'function' || isReactive(condition),
+    return Object.values(Object.getOwnPropertyDescriptors(value)).some(
+      (descriptor) =>
+        descriptor.enumerable &&
+        ('get' in descriptor ||
+          typeof descriptor.value === 'function' ||
+          isReactive(descriptor.value)),
     )
   return false
 }
@@ -257,8 +267,8 @@ function canPrepareAttribute(
 
 function writeAttribute(
   el: Element,
-  name: string,
   value: string | number | boolean | null | undefined,
+  name: string,
 ): void {
   const serialized = value === false || value == null ? null : value === true ? '' : String(value)
   if (el.getAttribute(name) === serialized) return
@@ -266,16 +276,53 @@ function writeAttribute(
   else el.setAttribute(name, serialized)
 }
 
-function collectStyles(input: StyleInput, declarations: Map<string, StyleDeclaration>): void {
-  if (Array.isArray(input)) {
-    for (const entry of input) collectStyles(entry, declarations)
-    return
+function writeStyle(
+  el: HTMLElement,
+  value: string | number | null | undefined,
+  property: string,
+): void {
+  const serialized = value == null ? '' : String(value)
+  if (property.startsWith('--')) {
+    if (el.style.getPropertyValue(property) === serialized) return
+    if (value == null) el.style.removeProperty(property)
+    else el.style.setProperty(property, serialized)
+  } else if (Reflect.get(el.style, property) !== serialized) {
+    Reflect.set(el.style, property, serialized)
   }
-  for (const [property, value] of Object.entries(input)) {
-    // Keep the last declaration in order, including relative to CSS shorthands.
-    declarations.delete(property)
-    declarations.set(property, value)
-  }
+}
+
+// Binding order preserves class/style/attribute/property precedence on the same DOM root.
+const BindingOrder = {
+  Class: 0,
+  Style: 1,
+  Attribute: 2,
+  Property: 3,
+} as const
+type BindingOrder = (typeof BindingOrder)[keyof typeof BindingOrder]
+type BindingOptions = {
+  order: BindingOrder
+  key?: string
+  replace?: boolean
+  eager?: 'once' | 'replay' | undefined
+  merge?: (previous: unknown, next: unknown) => unknown
+}
+type BindingMode = 'prepare' | 'mount' | 'prepared'
+const classBinding: BindingOptions = {
+  order: BindingOrder.Class,
+}
+const fixedClassBinding: BindingOptions = {
+  order: BindingOrder.Class,
+  eager: 'once',
+  merge: (previous, next) => `${previous} ${next}`,
+}
+// One erased descriptor per binding; bind() checks the value/writer types together.
+type Binding = {
+  value: unknown
+  write: (element: HTMLElement, value: unknown, key: string) => void
+  options: BindingOptions | undefined
+}
+function bindingOrder(binding: Binding): BindingOrder {
+  return binding.options?.order ?? BindingOrder.Property
 }
 
 function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
@@ -420,25 +467,15 @@ function mountContent(
 
 /** Persistent widget with native DOM ownership and explicit lifecycle. */
 export abstract class Widget<E extends HTMLElement = HTMLElement> {
-  private content: Content
+  private readonly content: Content
   private tagName: string | undefined
-  private classes?: ClassValue[]
-  private styles?: StyleInput[]
-  private attributes?: Array<
-    [
-      string,
-      Value<string | number | boolean | null | undefined>,
-    ]
-  >
   private handlers: Map<string, Map<EventListener, EventListener>> | undefined
-  private bindings?: Array<() => void>
+  private bindings?: Binding[]
   private cleanups: Array<() => void> | undefined
   private child: Mounted | undefined
   private rootWidget: Widget | undefined
   private node: E | undefined
-  // Native widgets prepare a detached root; public element still means mounted.
-  private prepared: E | undefined
-  private staticText: Text | undefined
+  private mounted = false
 
   constructor(
     ...[content, tagName]: HTMLElement extends E
@@ -463,50 +500,83 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this.content
   }
   get element(): E | undefined {
-    return this.node
+    return this.mounted ? this.node : undefined
   }
   id(value?: Value<string>): this {
     return this.attr('id', value ?? crypto.randomUUID())
   }
   tag(name: WidgetTag<E>): this {
-    if (this.node) throw new Error('Cannot change a widget tag after mounting')
+    if (this.mounted) throw new Error('Cannot change a widget tag after mounting')
     const tag = name.toLowerCase()
     if (this.tagName !== tag) {
       this.tagName = tag
       this.prepareNative()
-      if (this.prepared) {
-        this.applyStaticAttributes(this.prepared)
-        if (this.classes)
-          for (const value of this.classes)
-            if (typeof value === 'string') addStaticClasses(this.prepared, value)
-      }
     }
     return this
   }
   class(value: ClassValue): this {
-    this.classes ??= []
-    this.classes.push(value)
-    if (this.prepared && typeof value === 'string') {
-      addStaticClasses(this.prepared, value)
-    }
-    return this
+    if (!isDynamicClass(value))
+      return this.bind(
+        value,
+        addStaticClasses,
+        undefined,
+        typeof value === 'string' ? fixedClassBinding : classBinding,
+      )
+
+    let write: ((names: Set<string>) => void) | undefined
+    return this.bind(
+      () => {
+        const names = new Set<string>()
+        visitClasses(value, (name) => names.add(name))
+        return names
+      },
+      (el, names) => {
+        if (!write) {
+          write = classWriter(el)
+          this.addCleanup(() => {
+            write = undefined
+          })
+        }
+        write(names)
+      },
+      undefined,
+      classBinding,
+    )
   }
   style(value: StyleInput): this {
-    this.styles ??= []
-    this.styles.push(value)
+    if (Array.isArray(value)) {
+      for (const entry of value) this.style(entry)
+    } else {
+      for (const [property, declaration] of Object.entries(value)) {
+        this.bind(declaration as StyleDeclaration, writeStyle, undefined, {
+          order: BindingOrder.Style,
+          key: property,
+          replace: true,
+        })
+      }
+    }
     return this
   }
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    this.attributes ??= []
-    this.attributes.push([
-      name,
-      value,
-    ])
-    if (this.prepared && canPrepareAttribute(name, value)) {
-      writeAttribute(this.prepared, name, value)
+    let eager: BindingOptions['eager']
+    if (canPrepareAttribute(name, value)) {
+      // A prepared static attribute must replay only if an earlier binding can
+      // overwrite the same attribute while mounting.
+      const overlapping = this.bindings?.some(
+        (binding) =>
+          binding.options?.order === BindingOrder.Attribute &&
+          binding.options.key?.toLowerCase() === name.toLowerCase() &&
+          binding.options.eager !== 'once',
+      )
+      eager = overlapping ? 'replay' : 'once'
     }
-    return this
+    return this.bind(value, writeAttribute, undefined, {
+      order: BindingOrder.Attribute,
+      key: name,
+      eager,
+    })
   }
+
   data(name: string, value: Value<string | number | boolean | null | undefined>): this {
     return this.attr(`data-${name}`, value)
   }
@@ -546,32 +616,67 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       this.handlers?.delete(name)
       if (!this.handlers?.size) this.handlers = undefined
     }
-    this.node?.removeEventListener(name, listener)
+    this.element?.removeEventListener(name, listener)
     return this
   }
   onMount(): void {}
   onUnmount(): void {}
 
-  /** Write to the mounted element and optionally update a reactive value on a DOM event. */
+  /** Register a DOM binding and optionally write back to a reactive value on an event. */
   protected bind<T>(
     value: Value<T>,
-    write: (element: E, value: T) => void,
+    write: (element: E, value: T, key: string) => void,
     update?: {
       event: string
       read: (element: E) => NoInfer<T>
       shouldRead?: (element: E) => boolean
     },
+    options?: BindingOptions,
   ): this {
-    this.bindings ??= []
-    this.bindings.push(() => {
-      const element = this.node
-      if (!element) throw new Error('Cannot bind a property before mounting a widget')
-      this.applyBinding(value, (next) => write(element, next))
-    })
+    const order = options?.order ?? BindingOrder.Property
+    const bindings = this.bindings
+    const writer = write as Binding['write']
+    if (!bindings)
+      this.bindings = [
+        {
+          value,
+          write: writer,
+          options,
+        },
+      ]
+    else {
+      // Keep only the winning style declaration, in declaration order.
+      if (options?.replace && options.key !== undefined) {
+        const previous = bindings.findIndex(
+          (entry) => bindingOrder(entry) === order && entry.options?.key === options.key,
+        )
+        if (previous !== -1) bindings.splice(previous, 1)
+      }
+      let index = bindings.length
+      while (index > 0) {
+        const entry = bindings[index - 1]
+        if (!entry || bindingOrder(entry) <= order) break
+        index--
+      }
+      const previous = bindings[index - 1]
+      if (options?.merge && previous?.options === options && previous.write === writer) {
+        previous.value = options.merge(previous.value, value)
+      } else {
+        const binding: Binding = {
+          value,
+          write: writer,
+          options,
+        }
+        if (index === bindings.length) bindings.push(binding)
+        else bindings.splice(index, 0, binding)
+      }
+    }
+    if (!this.mounted && this.node && options?.eager)
+      write(this.node, value as T, options.key ?? '')
 
     if (update && isWritableReactive(value)) {
       this.on(update.event, () => {
-        const element = this.node
+        const element = this.element
         if (element && (update.shouldRead?.(element) ?? true)) value.value = update.read(element)
       })
     }
@@ -585,9 +690,23 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
   }
 
+  private runBinding(binding: Binding, mode: BindingMode): void {
+    const element = this.node
+    if (!element) return
+    const { value, write, options } = binding
+    const key = options?.key ?? ''
+    if (mode === 'prepare') {
+      if (options?.eager) write(element, value, key)
+      return
+    }
+    if (mode === 'prepared' && options?.eager === 'once') return
+    if (typeof value === 'function' || isReactive(value))
+      this.addCleanup(watchValue(value, (next) => write(element, next, key)))
+    else write(element, value, key)
+  }
+
   private prepareNative(): void {
-    this.prepared = undefined
-    this.staticText = undefined
+    this.node = undefined
     if (
       this.render !== Widget.prototype.render ||
       typeof document === 'undefined' ||
@@ -595,85 +714,18 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     )
       return
     const el = document.createElement(this.tagName ?? 'div') as E
-    if (typeof this.content === 'string' || typeof this.content === 'number') {
-      this.staticText = document.createTextNode(String(this.content))
-      el.insertBefore(this.staticText, null)
-    }
-    this.prepared = el
+    if (typeof this.content === 'string' || typeof this.content === 'number')
+      el.insertBefore(document.createTextNode(String(this.content)), null)
+    this.node = el
+    if (this.bindings) for (const binding of this.bindings) this.runBinding(binding, 'prepare')
   }
 
-  private applyStaticAttributes(el: E): void {
-    if (!this.attributes) return
-    for (const [name, value] of this.attributes) {
-      if (canPrepareAttribute(name, value)) writeAttribute(el, name, value)
-    }
-  }
-
-  // The same binding path serves modifiers and protected bind(), with no cleanup
-  // or observer allocation for literal values.
-  private applyBinding<T>(value: Value<T>, write: (next: T) => void): void {
-    this.addCleanup(watchValue(value, write))
-  }
-
-  private applyModifiers(el: E, prepared = false): void {
-    if (this.classes) {
-      let dynamic: ClassValue[] | undefined
-      for (const value of this.classes) {
-        if (isDynamicClass(value)) {
-          dynamic ??= []
-          dynamic.push(value)
-        } else if (!prepared || typeof value !== 'string') addStaticClasses(el, value)
-      }
-      if (dynamic) {
-        const values = dynamic
-        this.applyBinding(() => {
-          const names = new Set<string>()
-          for (const value of values) visitClasses(value, (name) => names.add(name))
-          return names
-        }, classWriter(el))
-      }
-    }
-    if (this.styles?.length) {
-      let declarations: Iterable<
-        [
-          string,
-          StyleDeclaration,
-        ]
-      >
-      const first = this.styles[0]
-      if (this.styles.length === 1 && first && !Array.isArray(first)) {
-        declarations = Object.entries(first)
-      } else {
-        const merged = new Map<string, StyleDeclaration>()
-        collectStyles(this.styles, merged)
-        declarations = merged
-      }
-      for (const [property, value] of declarations) {
-        this.applyBinding(value, (next) => {
-          const serialized = next == null ? '' : String(next)
-          if (property.startsWith('--')) {
-            if (el.style.getPropertyValue(property) === serialized) return
-            if (next == null) el.style.removeProperty(property)
-            else el.style.setProperty(property, serialized)
-          } else if (Reflect.get(el.style, property) !== serialized) {
-            Reflect.set(el.style, property, serialized)
-          }
-        })
-      }
-    }
-    if (this.attributes) {
-      // Preserve modifier order when a reactive and a static attribute overlap.
-      const replay =
-        !prepared || this.attributes.some(([name, value]) => !canPrepareAttribute(name, value))
-      if (replay)
-        for (const [name, value] of this.attributes)
-          this.applyBinding(value, (next) => writeAttribute(el, name, next))
-    }
-    if (this.bindings) for (const bind of this.bindings) bind()
+  private mountBindings(el: E, prepared = false): void {
+    if (this.bindings)
+      for (const binding of this.bindings) this.runBinding(binding, prepared ? 'prepared' : 'mount')
     if (this.handlers)
-      for (const [name, listeners] of this.handlers) {
+      for (const [name, listeners] of this.handlers)
         for (const listener of listeners.values()) el.addEventListener(name, listener)
-      }
   }
   private mountElement(parent: Node, before: Node | null): E {
     // Default render/onMount cannot register lifecycle watchers; event handlers can.
@@ -696,10 +748,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private mountRenderedContent(parent: Node, before: Node | null): E {
     const native = this.render === Widget.prototype.render
     const content = native ? this.content : this.runInWatchScope(() => this.render())
-    if (!native) {
-      this.prepared = undefined
-      this.staticText = undefined
-    }
+    if (!native) this.node = undefined
     if (!native && content instanceof Widget) {
       content.mountTo(parent, before)
       const el = content.element
@@ -713,21 +762,19 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
       this.rootWidget = content
       this.node = el as E
-      this.applyModifiers(this.node)
+      this.mounted = true
+      this.mountBindings(this.node)
       this.runInWatchScope(() => this.onMount())
       return this.node
     }
-    const prepared = native ? this.prepared : undefined
-    this.prepared = undefined
-    const el = prepared ?? (document.createElement(this.tagName ?? 'div') as E)
+    const prepared = native && this.node !== undefined
+    const el = this.node ?? (document.createElement(this.tagName ?? 'div') as E)
     this.node = el
+    this.mounted = true
     parent.insertBefore(el, before)
-    this.applyModifiers(el, !!prepared)
-    if (typeof content === 'string' || typeof content === 'number') {
-      if (!prepared) {
-        this.staticText = document.createTextNode(String(content))
-        el.insertBefore(this.staticText, null)
-      }
+    this.mountBindings(el, prepared)
+    if (native && (typeof content === 'string' || typeof content === 'number')) {
+      if (!prepared) el.insertBefore(document.createTextNode(String(content)), null)
     } else if (
       content != null &&
       typeof content !== 'boolean' &&
@@ -754,7 +801,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
   }
   private unmountElement(): void {
-    if (!this.node) return
+    if (!this.mounted || !this.node) return
     stopWidgetWatchers(this)
     this.onUnmount()
     this.clean()
@@ -764,13 +811,17 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
     this.child?.dispose()
     this.child = undefined
-    this.staticText?.remove()
-    this.staticText = undefined
+    if (
+      this.render === Widget.prototype.render &&
+      (typeof this.content === 'string' || typeof this.content === 'number')
+    )
+      this.node.firstChild?.remove()
     if (this.rootWidget) {
       this.rootWidget.unmount()
       this.rootWidget = undefined
     } else this.node.remove()
     this.node = undefined
+    this.mounted = false
   }
   /** @internal Whether mounting produces one persistent native root. */
   get hasStableRoot(): boolean {
@@ -779,7 +830,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
 
   /** Mount a widget's native or forwarded root. */
   mountTo(parent: Node, before: Node | null = null): Node {
-    if (this.node) throw new Error('Widget is already mounted')
+    if (this.mounted) throw new Error('Widget is already mounted')
     return this.mountElement(parent, before)
   }
   unmount(): void {

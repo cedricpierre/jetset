@@ -40,6 +40,9 @@ class TestNode {
     return document
   }
 
+  get firstChild(): TestNode | null {
+    return this.children[0] ?? null
+  }
   get childNodes(): readonly TestNode[] {
     return this.children
   }

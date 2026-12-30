@@ -27,6 +27,9 @@ class NodeDouble extends EventTarget {
   get nextSibling() {
     return this.parentNode?.children[this.parentNode.children.indexOf(this) + 1] ?? null
   }
+  get firstChild() {
+    return this.children[0] ?? null
+  }
   get textContent() {
     return this.data + this.children.map((node) => node.textContent).join('')
   }

@@ -79,6 +79,9 @@ class TestElement extends EventTarget {
   get nextSibling(): TestElement | null {
     return this.parentNode?.children[this.parentNode.children.indexOf(this) + 1] ?? null
   }
+  get firstChild(): TestElement | null {
+    return this.children[0] ?? null
+  }
   get textContent(): string {
     return this.data + this.children.map((node) => node.textContent).join('')
   }

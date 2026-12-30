@@ -637,7 +637,8 @@ test('allocates modifier collections only when used and releases empty handlers'
     expect(state[key]).toBeUndefined()
   }
   widget.attr('title', 'example')
-  expect(Array.isArray(state.attributes)).toBe(true)
+  expect(Array.isArray(state.bindings)).toBe(true)
+  expect(state.attributes).toBeUndefined()
   expect(state.classes).toBeUndefined()
   expect(state.handlers).toBeUndefined()
   widget.on('click', handler)
@@ -776,4 +777,122 @@ test('observes nested reactive class proxies passed directly', () => {
   classes.value.active = false
   expect(element.classes.has('active')).toBe(false)
   widget.unmount()
+})
+
+test('keeps one native root reference and one binding registry', () => {
+  const box = new Box()
+    .class('ready')
+    .style({
+      gap: '8px',
+    })
+    .attr('title', 'test')
+  const state = box as unknown as Record<string, unknown>
+  const detached = element
+  expect(state.node).toBe(detached as unknown as HTMLElement)
+  expect(state.mounted).toBe(false)
+  expect(state.prepared).toBeUndefined()
+  expect(state.staticText).toBeUndefined()
+  expect(state.classes).toBeUndefined()
+  expect(state.styles).toBeUndefined()
+  expect(state.attributes).toBeUndefined()
+  expect(Array.isArray(state.bindings)).toBe(true)
+  expect(box.element).toBeUndefined()
+  box.mountTo(parent)
+  expect(box.element).toBe(detached as unknown as HTMLElement)
+  expect(state.mounted).toBe(true)
+  expect(() => box.mountTo(parent)).toThrow('Widget is already mounted')
+  expect(() => box.tag('span')).toThrow('Cannot change a widget tag after mounting')
+  box.unmount()
+  expect(state.mounted).toBe(false)
+  expect(state.node).toBeUndefined()
+  box.mountTo(parent)
+  expect(box.element).not.toBe(detached as unknown as HTMLElement)
+  expect(element.classes.has('ready')).toBe(true)
+  expect(element.style.gap).toBe('8px')
+  expect(element.getAttribute('title')).toBe('test')
+  box.unmount()
+})
+
+test('tracks class record accessors without evaluating them at registration', () => {
+  const active = reactive(false)
+  let reads = 0
+  const widget = new Box().class({
+    get active() {
+      reads++
+      return active.value
+    },
+  })
+  expect(reads).toBe(0)
+  widget.mountTo(parent)
+  expect(reads).toBe(1)
+  active.value = true
+  expect(element.classes.has('active')).toBe(true)
+  active.value = false
+  expect(element.classes.has('active')).toBe(false)
+  widget.unmount()
+})
+
+test('does not subscribe to overridden styles and restores binding order on remount', () => {
+  let reads = 0
+  const gap = reactive('4px')
+  const title = reactive('dynamic')
+  const widget = new Box()
+    .style({
+      gap: () => {
+        reads++
+        return gap.value
+      },
+    })
+    .attr('title', title)
+    .style({
+      gap: '8px',
+    })
+    .attr('title', 'fixed')
+  widget.mountTo(parent)
+  expect(reads).toBe(0)
+  expect(element.style.gap).toBe('8px')
+  expect(element.getAttribute('title')).toBe('fixed')
+  title.value = 'changed'
+  expect(element.getAttribute('title')).toBe('changed')
+  widget.unmount()
+  widget.mountTo(parent)
+  expect(element.getAttribute('title')).toBe('fixed')
+  expect(reads).toBe(0)
+  widget.unmount()
+})
+
+test('keeps overlapping dynamic class bindings independent across remounts', () => {
+  const first = reactive(true)
+  const second = reactive(true)
+  const widget = new Box()
+    .class(() => first.value && 'shared')
+    .class(() => second.value && 'shared')
+  widget.mountTo(parent)
+  first.value = false
+  expect(element.classes.has('shared')).toBe(true)
+  second.value = false
+  expect(element.classes.has('shared')).toBe(false)
+  widget.unmount()
+  first.value = true
+  second.value = true
+  widget.mountTo(parent)
+  expect(element.classes.has('shared')).toBe(true)
+  first.value = false
+  second.value = false
+  expect(element.classes.has('shared')).toBe(false)
+  widget.unmount()
+})
+
+test('coalesces fixed class calls into a single replayable binding', () => {
+  const box = new Box().class('one').class('two').class('three').class('four').class('five')
+  const state = box as unknown as {
+    bindings: unknown[]
+  }
+  expect(state.bindings.length).toBe(1)
+  expect(element.classes.size).toBe(5)
+  box.mountTo(parent)
+  box.unmount()
+  box.mountTo(parent)
+  expect(element.classes.size).toBe(5)
+  box.unmount()
 })
