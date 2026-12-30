@@ -213,15 +213,44 @@ Verification: 194 tests passed, including rollback/retry and event watcher dispo
 
 Compared with phase 4 (`53747d2`), 8 measured alternating iterations, 2 warm-ups, on headless Chromium 140. The available browser did not provide valid text layout, so the local harness skipped the layout measurement; DOM counts and complete teardown were still asserted. These timings are preliminary (another benchmark process was active) and should not be used as evidence of a performance improvement.
 
-| Scenario | Construction (ms) | Mount (ms) | Total (ms) | Change | Unmount (ms) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| static | 5.45 → 5.00 | 1.50 → 3.30 | 7.30 → 8.70 | +19% | 1.05 → 1.20 |
-| decorated | 24.25 → 28.05 | 1.95 → 2.20 | 27.25 → 30.25 | +11% | 2.10 → 1.70 |
-| five-fixed-classes | 86.55 → 113.20 | 8.05 → 12.00 | 104.40 → 122.55 | +17% | 7.00 → 7.50 |
-| nested | 14.75 → 15.10 | 8.90 → 11.20 | 23.40 → 27.00 | +15% | 5.05 → 5.80 |
-| reactive-keyed | 0.50 → 0.85 | 138.35 → 106.40 | 138.90 → 112.50 | -19% | 10.25 → 9.60 |
-| conditional | 0.65 → 0.65 | 19.65 → 16.85 | 20.50 → 17.85 | -13% | 4.15 → 6.65 |
-| conditional-hidden | 0.60 → 0.55 | 4.80 → 6.50 | 5.50 → 7.80 | +42% | 1.75 → 2.05 |
-| composite | 3.90 → 3.55 | 25.75 → 38.45 | 29.00 → 43.50 | +50% | 5.65 → 10.85 |
+| Scenario           | Construction (ms) |      Mount (ms) |      Total (ms) | Change | Unmount (ms) |
+| ------------------ | ----------------: | --------------: | --------------: | -----: | -----------: |
+| static             |       5.45 → 5.00 |     1.50 → 3.30 |     7.30 → 8.70 |   +19% |  1.05 → 1.20 |
+| decorated          |     24.25 → 28.05 |     1.95 → 2.20 |   27.25 → 30.25 |   +11% |  2.10 → 1.70 |
+| five-fixed-classes |    86.55 → 113.20 |    8.05 → 12.00 | 104.40 → 122.55 |   +17% |  7.00 → 7.50 |
+| nested             |     14.75 → 15.10 |    8.90 → 11.20 |   23.40 → 27.00 |   +15% |  5.05 → 5.80 |
+| reactive-keyed     |       0.50 → 0.85 | 138.35 → 106.40 | 138.90 → 112.50 |   -19% | 10.25 → 9.60 |
+| conditional        |       0.65 → 0.65 |   19.65 → 16.85 |   20.50 → 17.85 |   -13% |  4.15 → 6.65 |
+| conditional-hidden |       0.60 → 0.55 |     4.80 → 6.50 |     5.50 → 7.80 |   +42% |  1.75 → 2.05 |
+| composite          |       3.90 → 3.55 |   25.75 → 38.45 |   29.00 → 43.50 |   +50% | 5.65 → 10.85 |
 
 The rewrite is a code-quality experiment and is not yet a validated performance optimization. Do not merge based on these results.
+
+## Phase 6 — Direct mounted children and binding activation
+
+Ordinary mounted widgets now serve directly as their own disposal handles. The internal `MountedChild` union is either a Widget or a disposable content fragment; only keyed rows need the range object. A composite retains its rendered widget directly, rather than a separate object plus an unmount closure. It does not remove a root that has already been detached. A child that unmounts its parent during initial mounting is also disposed.
+
+Binding activators receive the resolved element directly. Literal modifiers are written without passing through `watchValue`; existing native roots never retain a literal binding. Composite literals replay on the newly rendered root. Only bindings that produce a stop function are registered for cleanup. Lifecycle hooks are passed directly into the scope helper. Single-token fixed classes skip token splitting and visitor closure allocation, while maintaining shared class ownership and HTML whitespace semantics.
+
+No public or protected API changes relative to phase 5. The instance field count remains seven. The formatted file increases from 731 to 754 lines (+23); the class itself increases from 305 to 312 lines. This is a reduction in runtime allocations and lifecycle indirection, not a reduction in source lines. `when()` itself is unchanged.
+
+The full check passed: 198 tests, formatting, lint, type checking and build. Four additional tests cover direct composite ownership and exactly-once removal, parent unmount during child mounting, binding replacement/replay, and static class token handling.
+
+### Browser benchmark, phase 6
+
+Compared with phase 5 (`b080a7b`), using 24 alternating measurements and 6 warm-ups on Chromium 140, 3,000 rows per scenario except 10,000 rows with five fixed classes each. The benchmark now supports `JETSET_BENCH_LAYOUT=0`, used here because the available headless browser cannot lay out text reliably. The DOM node count and complete teardown are still checked; no layout metric is reported. Times are medians, in milliseconds.
+
+| Scenario           |    Construction |           Mount |           Total | Change |       Unmount |
+| ------------------ | --------------: | --------------: | --------------: | -----: | ------------: |
+| static             |     7.30 → 7.25 |     1.85 → 1.30 |    10.20 → 8.90 |   -13% |   0.80 → 0.80 |
+| decorated          |   19.95 → 17.30 |     2.00 → 1.95 |   22.50 → 19.20 |   -15% |   1.60 → 2.35 |
+| five-fixed-classes | 201.25 → 142.80 |   11.60 → 13.55 | 232.80 → 156.60 |   -33% | 15.70 → 11.00 |
+| nested             |   23.85 → 21.25 |    12.00 → 8.50 |   36.25 → 31.00 |   -14% |   8.95 → 8.45 |
+| reactive-keyed     |     0.55 → 0.70 | 168.40 → 120.85 | 169.70 → 121.40 |   -28% |   6.35 → 9.95 |
+| conditional        |     0.50 → 0.45 |    9.70 → 12.10 |   10.30 → 12.45 |   +21% |   3.65 → 3.65 |
+| conditional-hidden |     0.40 → 0.40 |     3.95 → 4.20 |     4.35 → 4.70 |    +8% |   2.15 → 2.10 |
+| composite          |     3.65 → 2.80 |   38.40 → 26.00 |   41.25 → 28.90 |   -30% |   9.70 → 7.05 |
+
+Six of eight construction + mounting scenarios improved in this run. Visible/hidden conditional rendering worsened and reactive-keyed teardown also increased. These synthetic timings do not establish end-to-end rendering or cross-framework superiority.
+
+The retained JS heap benchmark timed out during explicit garbage collection in this Chromium environment; no memory figure is claimed for phase 6.

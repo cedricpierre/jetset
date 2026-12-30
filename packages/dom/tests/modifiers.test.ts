@@ -1000,3 +1000,45 @@ test('late event handlers remain unique and their watchers are disposed on unmou
   count.value = 2
   expect(observed).toBe(1)
 })
+
+test('applies composite literal bindings to each new root and stops replaced reactive bindings', () => {
+  const title = reactive('first')
+  class Wrapper extends Widget {
+    override render() {
+      return new Box().class('root')
+    }
+  }
+  const widget = new Wrapper().class('fixed').attr('title', title)
+  widget.mountTo(parent)
+  const first = element
+  expect(first.getAttribute('title')).toBe('first')
+  widget.attr('title', 'fixed')
+  title.value = 'ignored'
+  expect(first.getAttribute('title')).toBe('fixed')
+  widget.unmount()
+  widget.mountTo(parent)
+  expect(element).not.toBe(first)
+  expect(element.getAttribute('title')).toBe('fixed')
+  expect(element.classes.has('root')).toBe(true)
+  expect(element.classes.has('fixed')).toBe(true)
+  widget.unmount()
+})
+
+test('fixed classes accept HTML whitespace and preserve a single unusual token', () => {
+  const widget = new Box()
+    .class('one')
+    .class(' two\tthree\nfour\rfive\fsix ')
+    .class('a\u00a0b')
+    .class('')
+  expect(Array.from(element.classes)).toEqual([
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'a\u00a0b',
+  ])
+  widget.mountTo(parent)
+  widget.unmount()
+})

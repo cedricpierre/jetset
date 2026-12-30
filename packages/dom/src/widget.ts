@@ -144,7 +144,9 @@ type ClassOwner = {
 const classOwners = new WeakMap<Element, Map<string, ClassOwner>>()
 
 function isDynamicClass(value: ClassValue): boolean {
-  if (typeof value === 'function' || isReactive(value) || isReactiveProxy(value)) return true
+  if (typeof value === 'function') return true
+  if (!value || typeof value !== 'object') return false
+  if (isReactive(value) || isReactiveProxy(value)) return true
   if (Array.isArray(value)) {
     for (const key of Object.keys(value)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key)
@@ -152,15 +154,13 @@ function isDynamicClass(value: ClassValue): boolean {
     }
     return false
   }
-  if (value && typeof value === 'object')
-    return Object.values(Object.getOwnPropertyDescriptors(value)).some(
-      (descriptor) =>
-        descriptor.enumerable &&
-        ('get' in descriptor ||
-          typeof descriptor.value === 'function' ||
-          isReactive(descriptor.value)),
-    )
-  return false
+  return Object.values(Object.getOwnPropertyDescriptors(value)).some(
+    (descriptor) =>
+      descriptor.enumerable &&
+      ('get' in descriptor ||
+        typeof descriptor.value === 'function' ||
+        isReactive(descriptor.value)),
+  )
 }
 
 function visitClasses(value: ClassValue, add: (name: string) => void): void {
@@ -188,14 +188,17 @@ function visitClasses(value: ClassValue, add: (name: string) => void): void {
   }
 }
 
+function addStaticClass(el: Element, name: string): void {
+  // A permanent class can be added after a forwarded root's reactive binding.
+  const owner = classOwners.get(el)?.get(name)
+  if (owner) owner.added = false
+  el.classList.add(name)
+}
+
 function addStaticClasses(el: Element, value: ClassValue): void {
-  const owners = classOwners.get(el)
-  visitClasses(value, (name) => {
-    // A permanent class can be added after a forwarded root's reactive binding.
-    const owner = owners?.get(name)
-    if (owner) owner.added = false
-    el.classList.add(name)
-  })
+  if (typeof value === 'string' && !/[\t\n\f\r ]/.test(value)) {
+    if (value) addStaticClass(el, value)
+  } else visitClasses(value, (name) => addStaticClass(el, name))
 }
 
 function classWriter(el: Element): (next?: Set<string>) => void {
@@ -259,11 +262,18 @@ function writeStyle(
   }
 }
 
-type Binding = {
+type Binding<E extends HTMLElement> = {
   key: string | undefined
-  start: () => (() => void) | undefined
+  start(element: E): (() => void) | undefined
   stop?: (() => void) | undefined
   once?: boolean
+}
+
+type MountedChild = Widget | Mounted
+
+function disposeChild(child: MountedChild | undefined): void {
+  if (child instanceof Widget) child.unmount()
+  else child?.dispose()
 }
 
 function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
@@ -284,13 +294,18 @@ function mountContent(
   before: Node | null,
   mode: 'row',
 ): MountedRange
-function mountContent(content: Content, parent: Node, before: Node | null, mode?: boolean): Mounted
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  mode?: boolean,
+): MountedChild
 function mountContent(
   content: Content,
   parent: Node,
   before: Node | null,
   mode: boolean | 'row' = false,
-): Mounted | MountedRange {
+): MountedChild | MountedRange {
   const soleContent = mode === true
   if (
     mode === 'row' &&
@@ -308,7 +323,7 @@ function mountContent(
         first,
         last,
         dispose() {
-          child.dispose()
+          disposeChild(child)
           first.remove()
           last.remove()
         },
@@ -321,6 +336,7 @@ function mountContent(
   }
   if (content instanceof Widget) {
     const node = content.mountTo(parent, before)
+    if (mode !== 'row') return content
     return {
       first: node,
       last: node,
@@ -333,13 +349,13 @@ function mountContent(
     // persistent text node is enough. Fragments retain a trailing insertion anchor.
     let end = soleContent ? undefined : document.createComment('jetset:end')
     if (end) parent.insertBefore(end, before)
-    let child: Mounted | undefined
+    let child: MountedChild | undefined
     let current: Content
     let textNode: Text | undefined
     let stop: (() => void) | undefined
     function dispose() {
       stop?.()
-      child?.dispose()
+      disposeChild(child)
       textNode?.remove()
       end?.remove()
     }
@@ -348,7 +364,7 @@ function mountContent(
         if (child && next === current && (next instanceof Widget || isMapped(next))) return
         current = next
         if (typeof next === 'string' || typeof next === 'number') {
-          child?.dispose()
+          disposeChild(child)
           child = undefined
           const text = String(next)
           if (textNode) {
@@ -371,7 +387,7 @@ function mountContent(
         }
         textNode?.remove()
         textNode = undefined
-        child?.dispose()
+        disposeChild(child)
         child = undefined
         child = mountContent(next, parent, end)
       })
@@ -386,9 +402,9 @@ function mountContent(
   if (Array.isArray(content)) {
     const items: Content[] = []
     collectItems(content, items, new Set())
-    const children: Mounted[] = []
+    const children: MountedChild[] = []
     const dispose = () => {
-      for (const child of children) child.dispose()
+      for (const child of children) disposeChild(child)
     }
     try {
       for (const item of items) children.push(mountContent(item, parent, before))
@@ -429,8 +445,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private readonly tagName: string | undefined
   private node: E | undefined
   private mounted = false
-  private child: Mounted | undefined
-  private bindings: Binding[] | undefined
+  private child: MountedChild | undefined
+  private bindings: Binding<E>[] | undefined
   private handlers: Handler[] | undefined
 
   constructor(
@@ -580,27 +596,29 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     }
 
     const literal = typeof value !== 'function' && !isReactive(value)
-    if (literal && this.hasStableRoot && this.node) write(this.node, value as T)
-    else {
-      const binding: Binding = {
-        key,
-        once: literal && this.hasStableRoot,
-        start: () => {
-          const el = this.node
-          if (!el) return
-          const stop = watchValue(value, (next) => write(el, next))
-          return reset
-            ? () => {
-                stop?.()
-                reset()
-              }
-            : stop
-        },
-      }
-      this.bindings ??= []
-      this.bindings.push(binding)
-      if (this.mounted) this.activate(binding)
+    const once = literal && this.hasStableRoot
+    if (once && this.node) {
+      write(this.node, value as T)
+      return this
     }
+
+    const binding: Binding<E> = {
+      key,
+      once,
+      start: (el) => {
+        if (literal) write(el, value as T)
+        const stop = literal ? undefined : watchValue(value, (next) => write(el, next))
+        return stop && reset
+          ? () => {
+              stop()
+              reset()
+            }
+          : (stop ?? reset)
+      },
+    }
+    this.bindings ??= []
+    this.bindings.push(binding)
+    if (this.mounted) this.activate(binding)
     if (update && isWritableReactive(value))
       this.on(update.event, () => {
         const el = this.element
@@ -609,11 +627,13 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     return this
   }
 
-  private activate(binding: Binding): void {
-    if (!this.mounted || binding.stop) return
-    const stop = binding.start()
+  private activate(binding: Binding<E>): void {
+    const el = this.element
+    if (!el || binding.stop) return
+    const stop = binding.start(el)
+    if (!stop) return
     if (this.mounted && this.bindings?.includes(binding)) binding.stop = stop
-    else stop?.()
+    else stop()
   }
 
   private createElement(): E {
@@ -627,7 +647,7 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     const previous = activeWatchScope
     activeWatchScope = widgetWatchers.get(this)
     try {
-      return callback()
+      return callback.call(this)
     } finally {
       activeWatchScope = previous
     }
@@ -641,13 +661,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
 
     let hookStarted = false
     try {
-      const content = native ? this.content : this.inScope(() => this.render())
+      const content = native ? this.content : this.inScope(this.render)
       const forwarded = !native && content instanceof Widget
       if (forwarded) {
         content.mountTo(parent, before)
-        this.child = {
-          dispose: () => content.unmount(),
-        }
+        this.child = content
         const el = content.element
         if (!el || (this.tagName !== undefined && el.localName !== this.tagName))
           throw new Error(
@@ -662,10 +680,12 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       const el = this.node
       this.mounted = true
       if (!forwarded) parent.insertBefore(el, before)
-      if (this.bindings) for (const binding of this.bindings) this.activate(binding)
-      if (this.bindings?.some((binding) => binding.once) && this.mounted) {
-        this.bindings = this.bindings.filter((binding) => !binding.once)
-        if (!this.bindings.length) this.bindings = undefined
+      if (this.bindings) {
+        for (const binding of this.bindings) this.activate(binding)
+        if (native && this.mounted && this.bindings?.some((binding) => binding.once)) {
+          this.bindings = this.bindings.filter((binding) => !binding.once)
+          if (!this.bindings.length) this.bindings = undefined
+        }
       }
       if (!this.mounted) return el
       if (this.handlers)
@@ -676,11 +696,14 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
         content != null &&
         typeof content !== 'boolean' &&
         !(Array.isArray(content) && content.length === 0)
-      )
-        this.child = mountContent(content, el, null, true)
+      ) {
+        const child = mountContent(content, el, null, true)
+        if (this.mounted) this.child = child
+        else disposeChild(child)
+      }
       if (this.mounted && this.onMount !== Widget.prototype.onMount) {
         hookStarted = true
-        this.inScope(() => this.onMount())
+        this.inScope(this.onMount)
       }
       return el
     } catch (error) {
@@ -720,10 +743,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       this.clean()
       if (el && this.handlers)
         for (const { name, listener } of this.handlers) el.removeEventListener(name, listener)
-      this.child?.dispose()
+      disposeChild(this.child)
     } finally {
       this.child = undefined
-      el?.remove()
+      if (el?.parentNode) el.remove()
       this.mounted = false
       if (!this.hasStableRoot) this.node = undefined
     }

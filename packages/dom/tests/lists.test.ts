@@ -1015,3 +1015,59 @@ test('rolls back a failed mount and allows retry with the same widgets', () => {
   expect(parent.textContent).toBe('nextB')
   root.unmount()
 })
+
+test('retains the actual forwarded widget and removes its DOM root only once', () => {
+  const child = new Text('root')
+  class Composite extends Widget {
+    override render() {
+      return child
+    }
+  }
+  const widget = new Composite()
+  widget.mountTo(parent)
+  const el = child.element
+  if (!el) throw new Error('Expected mounted child')
+  expect(widget.element).toBe(el)
+  expect(
+    (
+      widget as unknown as {
+        child: unknown
+      }
+    ).child,
+  ).toBe(child)
+  let removals = 0
+  const remove = el.remove.bind(el)
+  el.remove = () => {
+    removals++
+    remove()
+  }
+  widget.unmount()
+  expect(removals).toBe(1)
+  expect(parent.childNodes.length).toBe(0)
+  expect(child.element).toBeUndefined()
+  widget.mountTo(parent)
+  expect(widget.element).toBe(el)
+  removals = 0 // The test DOM calls remove during insertion as well.
+  widget.unmount()
+  expect(removals).toBe(1)
+})
+
+test('releases a child that unmounts its parent during mounting', () => {
+  let root: Box
+  let unmounts = 0
+  class Child extends Text {
+    override onMount() {
+      root.unmount()
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const child = new Child('child')
+  root = new Box(child)
+  root.mountTo(parent)
+  expect(parent.childNodes.length).toBe(0)
+  expect(root.element).toBeUndefined()
+  expect(child.element).toBeUndefined()
+  expect(unmounts).toBe(1)
+})
