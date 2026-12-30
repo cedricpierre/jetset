@@ -646,7 +646,7 @@ test('allocates modifier collections only when used and releases empty handlers'
   expect(state.classes).toBeUndefined()
   expect(state.handlers).toBeUndefined()
   widget.on('click', handler)
-  expect(state.handlers).toBeInstanceOf(Map)
+  expect(Array.isArray(state.handlers)).toBe(true)
   widget.off('click', handler)
   expect(state.handlers).toBeUndefined()
   widget.mountTo(parent)
@@ -981,4 +981,22 @@ test('replacing a mounted reactive modifier stops the old watcher immediately', 
   box.mountTo(parent)
   expect(element.getAttribute('title')).toBe('hidden')
   box.unmount()
+})
+
+test('late event handlers remain unique and their watchers are disposed on unmount', () => {
+  const count = reactive(0)
+  let observed = 0
+  const box = new Box()
+  box.mountTo(parent)
+  const handler = () => {
+    watch(count, () => observed++)
+  }
+  box.on('click', handler).on('click', handler)
+  element.dispatchEvent(new Event('click'))
+  count.value = 1
+  expect(observed).toBe(1)
+  box.off('click', handler)
+  box.unmount()
+  count.value = 2
+  expect(observed).toBe(1)
 })

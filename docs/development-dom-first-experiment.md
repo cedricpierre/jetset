@@ -194,3 +194,34 @@ Five fresh Chromium pages per bundle, explicit garbage collection, 10,000 rows w
 Phase 4 retains about 47% less JS heap than phase 3 and 82% less than main. This measurement excludes native DOM and total browser process memory. The native widget's binding list is absent in this scenario.
 
 A second phase 3 comparison measured five literal classes at 56.40 → 47.50 ms (−16%), nested widgets at 13.90 → 9.45 ms (−32%), and reactive keyed lists at 57.80 → 57.10 ms (−1%, versus +62% in the first run). Bare text changed from 4.80 to 7.70 ms (+60%), visible conditions from 7.95 to 10.10 ms (+27%), hidden conditions from 5.00 to 6.40 ms (+28%), and composites from 15.15 to 15.50 ms (+2%). These synthetic runs have substantial JIT/GC variance; the literal-heavy memory improvement is reproducible and the timing gains on fixed-class and nested workloads recur, but the condition and bare-text regressions against phase 3 remain. No claims are made about React or Solid performance.
+
+## Phase 5 — Rewrite the Widget class
+
+Replaced the full class implementation on the existing experimental branch. The class now has seven instance fields: content, tag name, one DOM reference, a mounted flag, a mounted child, and two lazily allocated arrays for bindings and events. A forwarded composite root uses the same mounted-child disposal contract as native content; there is no separate root-widget field.
+
+- One mount path handles native and composite roots. One release path handles normal teardown and failed initial mounts.
+- All class, style and attribute modifiers continue to use `bind()`. Native literals are applied directly and retained neither as bindings nor as subscriptions. Shared dynamic classes still use ownership counts.
+- Event handlers use one lazy array instead of nested maps. Callback identity, duplicate registration, native event context and lifecycle-scoped watchers are preserved.
+- Watch scopes track whether they have been closed, without allocating a wrapper object when entering a managed callback.
+- If a child or mount hook fails, mounted siblings and the failed root are disposed, and the same widgets can be mounted again. This is intentionally different from phase 4's partially mounted parent on failure.
+
+The complete `widget.ts` decreases from 753 to 731 formatted lines (22 fewer); the class itself decreases from 327 to 305 lines, without moving class methods into another file. No public API changes relative to phase 4. The standalone `when()` factory is unchanged; redundant branch factory reevaluation remains separate work.
+
+Verification: 194 tests passed, including rollback/retry and event watcher disposal regressions. Formatting, linting, TypeScript checking and build all passed.
+
+### Preliminary browser benchmark, phase 5
+
+Compared with phase 4 (`53747d2`), 8 measured alternating iterations, 2 warm-ups, on headless Chromium 140. The available browser did not provide valid text layout, so the local harness skipped the layout measurement; DOM counts and complete teardown were still asserted. These timings are preliminary (another benchmark process was active) and should not be used as evidence of a performance improvement.
+
+| Scenario | Construction (ms) | Mount (ms) | Total (ms) | Change | Unmount (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| static | 5.45 → 5.00 | 1.50 → 3.30 | 7.30 → 8.70 | +19% | 1.05 → 1.20 |
+| decorated | 24.25 → 28.05 | 1.95 → 2.20 | 27.25 → 30.25 | +11% | 2.10 → 1.70 |
+| five-fixed-classes | 86.55 → 113.20 | 8.05 → 12.00 | 104.40 → 122.55 | +17% | 7.00 → 7.50 |
+| nested | 14.75 → 15.10 | 8.90 → 11.20 | 23.40 → 27.00 | +15% | 5.05 → 5.80 |
+| reactive-keyed | 0.50 → 0.85 | 138.35 → 106.40 | 138.90 → 112.50 | -19% | 10.25 → 9.60 |
+| conditional | 0.65 → 0.65 | 19.65 → 16.85 | 20.50 → 17.85 | -13% | 4.15 → 6.65 |
+| conditional-hidden | 0.60 → 0.55 | 4.80 → 6.50 | 5.50 → 7.80 | +42% | 1.75 → 2.05 |
+| composite | 3.90 → 3.55 | 25.75 → 38.45 | 29.00 → 43.50 | +50% | 5.65 → 10.85 |
+
+The rewrite is a code-quality experiment and is not yet a validated performance optimization. Do not merge based on these results.

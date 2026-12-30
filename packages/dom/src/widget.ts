@@ -99,15 +99,11 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
 
 type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
 type WatchScope = {
+  closed?: boolean
   watchers?: Set<() => void>
 }
 const widgetWatchers = new WeakMap<WidgetLifecycle, WatchScope>()
-let activeWatchScope:
-  | {
-      widget: WidgetLifecycle
-      scope: WatchScope
-    }
-  | undefined
+let activeWatchScope: WatchScope | undefined
 
 /** Watch a reactive value, with automatic disposal inside managed widget callbacks. */
 export const watch: typeof watchEffect = <T>(
@@ -121,16 +117,15 @@ export const watch: typeof watchEffect = <T>(
     : watchEffect(source as () => void)
   if (!scope) return stop
 
-  const { widget, scope: lifecycle } = scope
   const dispose = () => {
-    lifecycle.watchers?.delete(dispose)
+    scope.watchers?.delete(dispose)
     stop()
   }
-  // An immediate callback can unmount the widget before watchEffect returns.
-  if (widgetWatchers.get(widget) === lifecycle) {
-    lifecycle.watchers ??= new Set()
-    lifecycle.watchers.add(dispose)
-  } else dispose()
+  if (scope.closed) dispose()
+  else {
+    scope.watchers ??= new Set()
+    scope.watchers.add(dispose)
+  }
   return dispose
 }
 
@@ -138,19 +133,15 @@ function stopWidgetWatchers(widget: WidgetLifecycle): void {
   const scope = widgetWatchers.get(widget)
   if (!scope) return
   widgetWatchers.delete(widget)
+  scope.closed = true
   if (scope.watchers) for (const stop of scope.watchers) stop()
 }
 
-const classOwners = new WeakMap<
-  Element,
-  Map<
-    string,
-    {
-      count: number
-      added: boolean
-    }
-  >
->()
+type ClassOwner = {
+  count: number
+  added: boolean
+}
+const classOwners = new WeakMap<Element, Map<string, ClassOwner>>()
 
 function isDynamicClass(value: ClassValue): boolean {
   if (typeof value === 'function' || isReactive(value) || isReactiveProxy(value)) return true
@@ -209,15 +200,7 @@ function addStaticClasses(el: Element, value: ClassValue): void {
 
 function classWriter(el: Element): (next?: Set<string>) => void {
   // Only reactive classes require ownership counts on a shared root.
-  const classes =
-    classOwners.get(el) ??
-    new Map<
-      string,
-      {
-        count: number
-        added: boolean
-      }
-    >()
+  const classes = classOwners.get(el) ?? new Map<string, ClassOwner>()
   classOwners.set(el, classes)
   let previous: Set<string> | undefined
   return (next) => {
@@ -403,11 +386,18 @@ function mountContent(
   if (Array.isArray(content)) {
     const items: Content[] = []
     collectItems(content, items, new Set())
-    const children = items.map((item) => mountContent(item, parent, before))
-    return {
-      dispose: () => {
-        for (const item of children) item.dispose()
-      },
+    const children: Mounted[] = []
+    const dispose = () => {
+      for (const child of children) child.dispose()
+    }
+    try {
+      for (const item of items) children.push(mountContent(item, parent, before))
+      return {
+        dispose,
+      }
+    } catch (error) {
+      dispose()
+      throw error
     }
   }
   if (content === null || content === undefined || typeof content === 'boolean')
@@ -423,16 +413,25 @@ function mountContent(
   } satisfies MountedRange
 }
 
-/** Persistent widget with native DOM ownership and explicit lifecycle. */
+type Handler = {
+  name: string
+  callback: EventListener
+  listener: EventListener
+}
+
+function isText(content: Content): content is string | number {
+  return typeof content === 'string' || typeof content === 'number'
+}
+
+/** A persistent native root, or a component forwarding a rendered widget. */
 export abstract class Widget<E extends HTMLElement = HTMLElement> {
   private readonly content: Content
   private readonly tagName: string | undefined
-  private handlers: Map<string, Map<EventListener, EventListener>> | undefined
-  private bindings: Binding[] | undefined
-  private child: Mounted | undefined
-  private rootWidget: Widget | undefined
   private node: E | undefined
   private mounted = false
+  private child: Mounted | undefined
+  private bindings: Binding[] | undefined
+  private handlers: Handler[] | undefined
 
   constructor(
     ...[content, tagName]: HTMLElement extends E
@@ -448,25 +447,58 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (new.target === Widget)
       throw new TypeError('Widget is abstract; use a concrete widget class')
     this.content = content
-
     this.tagName = tagName?.toLowerCase()
-    if (this.hasStableRoot && typeof document !== 'undefined') this.node = this.createNative()
+    if (this.hasStableRoot && typeof document !== 'undefined') this.node = this.createElement()
   }
 
-  /** Override to compose widgets; the returned root has no additional wrapper. */
   render(): Content {
     return this.content
   }
+
   get element(): E | undefined {
     return this.mounted ? this.node : undefined
   }
+
+  /** @internal Native roots keep their identity across mounts. */
+  get hasStableRoot(): boolean {
+    return this.render === Widget.prototype.render
+  }
+
   id(value?: Value<string>): this {
     return this.attr('id', value ?? crypto.randomUUID())
   }
+
+  attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
+    return this.bind(
+      value,
+      (el, next) => writeAttribute(el, next, name),
+      undefined,
+      `attr:${name.toLowerCase()}`,
+    )
+  }
+
+  data(name: string, value: Value<string | number | boolean | null | undefined>): this {
+    return this.attr(`data-${name}`, value)
+  }
+
+  style(value: StyleInput): this {
+    if (Array.isArray(value)) {
+      for (const entry of value) this.style(entry)
+    } else {
+      for (const [property, declaration] of Object.entries(value))
+        this.bind(
+          declaration as StyleDeclaration,
+          (el, next) => writeStyle(el, next, property),
+          undefined,
+          `style:${property}`,
+        )
+    }
+    return this
+  }
+
   class(value: ClassValue): this {
     if (!isDynamicClass(value)) return this.bind(value, addStaticClasses)
-
-    let write: ((names?: Set<string>) => void) | undefined
+    let write: ReturnType<typeof classWriter> | undefined
     return this.bind(
       () => {
         const names = new Set<string>()
@@ -485,79 +517,51 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       },
     )
   }
-  style(value: StyleInput): this {
-    if (Array.isArray(value)) {
-      for (const entry of value) this.style(entry)
-    } else {
-      for (const [property, declaration] of Object.entries(value))
-        this.bind(
-          declaration as StyleDeclaration,
-          (el, next) => writeStyle(el, next, property),
-          undefined,
-          `style:${property}`,
-        )
-    }
-    return this
-  }
-  attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    return this.bind(
-      value,
-      (el, next) => writeAttribute(el, next, name),
-      undefined,
-      `attr:${name.toLowerCase()}`,
-    )
-  }
-  data(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    return this.attr(`data-${name}`, value)
-  }
+
   on<K extends keyof HTMLElementEventMap>(
     name: K,
     handler: (event: HTMLElementEventMap[K]) => void,
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    this.handlers ??= new Map()
-    const handlers = this.handlers
-    let listeners = handlers.get(name)
-    if (!listeners) {
-      listeners = new Map<EventListener, EventListener>()
-      handlers.set(name, listeners)
+    if (this.handlers?.some((entry) => entry.name === name && entry.callback === handler))
+      return this
+    const widget = this
+    const listener = function (this: EventTarget, event: Event) {
+      widget.inScope(() => handler.call(this, event))
     }
-    if (!listeners.has(handler)) {
-      const widget = this
-      const listener = function (this: EventTarget, event: Event) {
-        widget.runInWatchScope(() => handler.call(this, event))
-      }
-      listeners.set(handler, listener)
-      if (this.mounted) {
-        if (!widgetWatchers.has(this)) widgetWatchers.set(this, {})
-        this.node?.addEventListener(name, listener)
-      }
+    this.handlers ??= []
+    this.handlers.push({
+      name,
+      callback: handler,
+      listener,
+    })
+    if (this.mounted) {
+      if (!widgetWatchers.has(this)) widgetWatchers.set(this, {})
+      this.node?.addEventListener(name, listener)
     }
     return this
   }
-  /** Remove a listener from the current element and future mounts. */
+
   off<K extends keyof HTMLElementEventMap>(
     name: K,
     handler: (event: HTMLElementEventMap[K]) => void,
   ): this
   off(name: string, handler: EventListener): this
   off(name: string, handler: EventListener): this {
-    const listeners = this.handlers?.get(name)
-    const listener = listeners?.get(handler)
-    if (!listeners || !listener) return this
-    listeners.delete(handler)
-    if (!listeners.size) {
-      this.handlers?.delete(name)
-      if (!this.handlers?.size) this.handlers = undefined
-    }
-    this.element?.removeEventListener(name, listener)
+    const index =
+      this.handlers?.findIndex((entry) => entry.name === name && entry.callback === handler) ?? -1
+    if (index < 0 || !this.handlers) return this
+    const [entry] = this.handlers.splice(index, 1)
+    if (entry) this.element?.removeEventListener(name, entry.listener)
+    if (!this.handlers.length) this.handlers = undefined
     return this
   }
+
   onMount(): void {}
   onUnmount(): void {}
 
-  /** Apply literals directly; subscribe to reactive values only while mounted. */
+  /** Literals need no retained binding when a native element already exists. */
   protected bind<T>(
     value: Value<T>,
     write: (element: E, value: T) => void,
@@ -571,24 +575,20 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
   ): this {
     if (key !== undefined && this.bindings) {
       const index = this.bindings.findIndex((binding) => binding.key === key)
-      if (index !== -1) {
-        this.bindings[index]?.stop?.()
-        this.bindings.splice(index, 1)
-        if (!this.bindings.length) this.bindings = undefined
-      }
+      if (index >= 0) this.bindings.splice(index, 1)[0]?.stop?.()
+      if (!this.bindings.length) this.bindings = undefined
     }
 
-    const dynamic = typeof value === 'function' || isReactive(value)
-    if (!dynamic && this.hasStableRoot && this.node) write(this.node, value as T)
+    const literal = typeof value !== 'function' && !isReactive(value)
+    if (literal && this.hasStableRoot && this.node) write(this.node, value as T)
     else {
       const binding: Binding = {
         key,
-        // A native widget created without a document only needs its deferred literals once.
-        once: !dynamic && this.hasStableRoot,
+        once: literal && this.hasStableRoot,
         start: () => {
-          const element = this.node
-          if (!element) return undefined
-          const stop = watchValue(value, (next) => write(element, next))
+          const el = this.node
+          if (!el) return
+          const stop = watchValue(value, (next) => write(el, next))
           return reset
             ? () => {
                 stop?.()
@@ -599,155 +599,133 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       }
       this.bindings ??= []
       this.bindings.push(binding)
-      if (this.mounted) this.startBinding(binding)
+      if (this.mounted) this.activate(binding)
     }
-    if (update && isWritableReactive(value)) {
+    if (update && isWritableReactive(value))
       this.on(update.event, () => {
-        const element = this.element
-        if (element && (update.shouldRead?.(element) ?? true)) value.value = update.read(element)
+        const el = this.element
+        if (el && (update.shouldRead?.(el) ?? true)) value.value = update.read(el)
       })
-    }
     return this
   }
 
-  private startBinding(binding: Binding): void {
-    if (binding.stop || !this.mounted) return
+  private activate(binding: Binding): void {
+    if (!this.mounted || binding.stop) return
     const stop = binding.start()
     if (this.mounted && this.bindings?.includes(binding)) binding.stop = stop
     else stop?.()
   }
 
-  private createNative(): E {
+  private createElement(): E {
     const el = document.createElement(this.tagName ?? 'div') as E
-    if (
-      this.hasStableRoot &&
-      (typeof this.content === 'string' || typeof this.content === 'number')
-    )
+    if (this.hasStableRoot && isText(this.content))
       el.insertBefore(document.createTextNode(String(this.content)), null)
     return el
   }
 
-  private mountBindings(el: E): void {
-    if (this.bindings) {
-      for (const binding of this.bindings) this.startBinding(binding)
-      if (this.bindings?.some((binding) => binding.once)) {
-        this.bindings = this.bindings.filter((binding) => !binding.once)
-        if (!this.bindings.length) this.bindings = undefined
-      }
-    }
-    if (this.mounted && this.handlers)
-      for (const [name, listeners] of this.handlers)
-        for (const listener of listeners.values()) el.addEventListener(name, listener)
-  }
-  private mountElement(parent: Node, before: Node | null): E {
-    // Default render/onMount cannot register lifecycle watchers; event handlers can.
-    if (
-      this.render === Widget.prototype.render &&
-      this.onMount === Widget.prototype.onMount &&
-      !this.handlers
-    ) {
-      return this.mountRenderedContent(parent, before)
-    }
-    const scope: WatchScope = {}
-    widgetWatchers.set(this, scope)
-    try {
-      return this.mountRenderedContent(parent, before)
-    } catch (error) {
-      if (widgetWatchers.get(this) === scope) stopWidgetWatchers(this)
-      throw error
-    }
-  }
-  private mountRenderedContent(parent: Node, before: Node | null): E {
-    const native = this.render === Widget.prototype.render
-    const content = native ? this.content : this.runInWatchScope(() => this.render())
-    if (!native) this.node = undefined
-    if (!native && content instanceof Widget) {
-      content.mountTo(parent, before)
-      const el = content.element
-      if (!el || (this.tagName !== undefined && el.localName !== this.tagName)) {
-        content.unmount()
-        throw new Error(
-          this.tagName === undefined
-            ? 'A custom widget root must produce an element'
-            : `A custom widget root must produce a <${this.tagName}> element`,
-        )
-      }
-      this.rootWidget = content
-      this.node = el as E
-      this.mounted = true
-      this.mountBindings(this.node)
-      if (this.mounted) this.runInWatchScope(() => this.onMount())
-      return el as E
-    }
-    const el = this.node ?? this.createNative()
-    this.node = el
-    this.mounted = true
-    parent.insertBefore(el, before)
-    this.mountBindings(el)
-    if (!this.mounted) return el
-    if (
-      !(native && (typeof content === 'string' || typeof content === 'number')) &&
-      content != null &&
-      typeof content !== 'boolean' &&
-      !(Array.isArray(content) && content.length === 0)
-    ) {
-      this.child = mountContent(content, el, null, true)
-    }
-    if (this.onMount !== Widget.prototype.onMount) this.runInWatchScope(() => this.onMount())
-    return el
-  }
-  private runInWatchScope<T>(callback: () => T): T {
+  private inScope<T>(callback: () => T): T {
     const previous = activeWatchScope
-    const scope = widgetWatchers.get(this)
-    activeWatchScope = scope
-      ? {
-          widget: this,
-          scope,
-        }
-      : undefined
+    activeWatchScope = widgetWatchers.get(this)
     try {
       return callback()
     } finally {
       activeWatchScope = previous
     }
   }
-  private unmountElement(): void {
-    if (!this.mounted || !this.node) return
-    stopWidgetWatchers(this)
-    this.onUnmount()
-    this.clean()
-    if (this.handlers)
-      for (const [name, listeners] of this.handlers) {
-        for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
-      }
-    this.child?.dispose()
-    this.child = undefined
-    if (this.rootWidget) {
-      this.rootWidget.unmount()
-      this.rootWidget = undefined
-    } else this.node.remove()
-    if (!this.hasStableRoot) this.node = undefined
-    this.mounted = false
-  }
-  /** @internal Whether mounting produces one persistent native root. */
-  get hasStableRoot(): boolean {
-    return this.render === Widget.prototype.render
-  }
 
-  /** Mount a widget's native or forwarded root. */
   mountTo(parent: Node, before: Node | null = null): Node {
     if (this.mounted) throw new Error('Widget is already mounted')
-    return this.mountElement(parent, before)
-  }
-  unmount(): void {
-    this.unmountElement()
+    const native = this.hasStableRoot
+    if (!native || this.handlers || this.onMount !== Widget.prototype.onMount)
+      widgetWatchers.set(this, {})
+
+    let hookStarted = false
+    try {
+      const content = native ? this.content : this.inScope(() => this.render())
+      const forwarded = !native && content instanceof Widget
+      if (forwarded) {
+        content.mountTo(parent, before)
+        this.child = {
+          dispose: () => content.unmount(),
+        }
+        const el = content.element
+        if (!el || (this.tagName !== undefined && el.localName !== this.tagName))
+          throw new Error(
+            this.tagName === undefined
+              ? 'A custom widget root must produce an element'
+              : `A custom widget root must produce a <${this.tagName}> element`,
+          )
+        this.node = el as E
+      } else {
+        this.node = (native && this.node) || this.createElement()
+      }
+      const el = this.node
+      this.mounted = true
+      if (!forwarded) parent.insertBefore(el, before)
+      if (this.bindings) for (const binding of this.bindings) this.activate(binding)
+      if (this.bindings?.some((binding) => binding.once) && this.mounted) {
+        this.bindings = this.bindings.filter((binding) => !binding.once)
+        if (!this.bindings.length) this.bindings = undefined
+      }
+      if (!this.mounted) return el
+      if (this.handlers)
+        for (const { name, listener } of this.handlers) el.addEventListener(name, listener)
+      if (
+        !forwarded &&
+        !(native && isText(content)) &&
+        content != null &&
+        typeof content !== 'boolean' &&
+        !(Array.isArray(content) && content.length === 0)
+      )
+        this.child = mountContent(content, el, null, true)
+      if (this.mounted && this.onMount !== Widget.prototype.onMount) {
+        hookStarted = true
+        this.inScope(() => this.onMount())
+      }
+      return el
+    } catch (error) {
+      try {
+        if (hookStarted && this.mounted) this.unmount()
+        else this.release()
+      } catch {
+        // Preserve the original mounting error.
+      }
+      throw error
+    }
   }
 
-  clean() {
+  clean(): void {
     if (this.bindings)
       for (const binding of this.bindings) {
-        binding.stop?.()
+        const stop = binding.stop
         binding.stop = undefined
+        stop?.()
       }
+  }
+
+  unmount(): void {
+    if (!this.mounted) return
+    stopWidgetWatchers(this)
+    try {
+      this.onUnmount()
+    } finally {
+      this.release()
+    }
+  }
+
+  private release(): void {
+    stopWidgetWatchers(this)
+    const el = this.node
+    try {
+      this.clean()
+      if (el && this.handlers)
+        for (const { name, listener } of this.handlers) el.removeEventListener(name, listener)
+      this.child?.dispose()
+    } finally {
+      this.child = undefined
+      el?.remove()
+      this.mounted = false
+      if (!this.hasStableRoot) this.node = undefined
+    }
   }
 }

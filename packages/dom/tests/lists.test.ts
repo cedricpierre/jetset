@@ -507,7 +507,8 @@ test('removes row and mapping anchors when an initial row fails to mount', () =>
   const box = new Box(rows.map((row) => row))
 
   expect(() => box.mountTo(parent)).toThrow('row failed')
-  expect(box.element?.childNodes.length).toBe(0)
+  expect(box.element).toBeUndefined()
+  expect(parent.childNodes.length).toBe(0)
   expect(first.element).toBeUndefined()
   rows.value.pop()
   expect(first.element).toBeUndefined()
@@ -982,4 +983,35 @@ test('when constructs only selected widget branches and disposes their lifecycle
   box.unmount()
   expect(unmounted).toBe(2)
   expect(parent.textContent).toBe('')
+})
+
+test('rolls back a failed mount and allows retry with the same widgets', () => {
+  const label = reactive('a')
+  let fail = true
+  let unmounts = 0
+  class Broken extends Text {
+    override onMount() {
+      if (fail) throw new Error('failed hook')
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const first = new Text(label)
+  const broken = new Broken('B')
+  const root = new Box([
+    first,
+    broken,
+  ])
+  expect(() => root.mountTo(parent)).toThrow('failed hook')
+  expect(parent.childNodes.length).toBe(0)
+  expect(root.element).toBeUndefined()
+  expect(first.element).toBeUndefined()
+  expect(broken.element).toBeUndefined()
+  expect(unmounts).toBe(1)
+  label.value = 'next'
+  fail = false
+  root.mountTo(parent)
+  expect(parent.textContent).toBe('nextB')
+  root.unmount()
 })
