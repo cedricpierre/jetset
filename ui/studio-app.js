@@ -102,17 +102,24 @@ export class StudioApp extends Widget {
         new Box(
           [
             new UIButton('Primary action', {
-              variant: 'primary',
+              color: 'primary',
+              variant: 'solid',
             }),
             new UIButton('Secondary', {
-              variant: 'secondary',
+              color: 'secondary',
+              variant: 'solid',
             }),
-            new UIButton('Outline'),
+            new UIButton('Outline', {
+              color: 'neutral',
+              variant: 'outline',
+            }),
             new UIButton('Quiet', {
+              color: 'neutral',
               variant: 'ghost',
             }),
             new UIButton('Delete', {
-              variant: 'danger',
+              color: 'error',
+              variant: 'solid',
             }),
           ],
           'div',
@@ -375,7 +382,7 @@ export class StudioApp extends Widget {
             ),
             new ProseBlockquote('Good defaults make consistent interfaces easier to build.'),
             new Tooltip('Design tokens', 'Shared values for color, spacing, typography and shape.'),
-            new ProseCode('ui.button.variants.primary'),
+            new ProseCode('ui.button.colors.primary.solid'),
           ]),
         ),
         new Separator(),
@@ -412,7 +419,8 @@ export class StudioApp extends Widget {
                 'Composable hero content and actions for product pages.',
                 [
                   new UIButton('Get started', {
-                    variant: 'primary',
+                    color: 'primary',
+                    variant: 'solid',
                   }),
                 ],
               ),
@@ -443,7 +451,8 @@ export class StudioApp extends Widget {
                   'Priority support',
                 ],
                 new UIButton('Choose Pro', {
-                  variant: 'primary',
+                  color: 'primary',
+                  variant: 'solid',
                 }),
               ),
             ],

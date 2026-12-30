@@ -36,6 +36,7 @@ const router = new Router(
   ],
   {
     mode: 'hash',
+    basePath: '/ui',
   },
 )
 

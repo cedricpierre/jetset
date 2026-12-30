@@ -7,16 +7,16 @@ export class FooterColumns extends Box {
       columns.map(({ title, links }) =>
         new Box(
           [
-            new Box(title, 'strong').style(ui.text.label),
+            new Box(title, 'strong').class(ui.tw.text.label),
             ...links.map((link) =>
-              new Box(link.label, 'a').attr('href', link.href).style(ui.text.body),
+              new Box(link.label, 'a').attr('href', link.href).class(ui.tw.text.body),
             ),
           ],
           'section',
-        ).style(ui.layout.stack),
+        ).class(ui.tw.layout.stack),
       ),
       'footer',
     )
-    this.style(ui.layout.grid)
+    this.class(ui.tw.layout.grid)
   }
 }

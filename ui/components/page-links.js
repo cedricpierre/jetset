@@ -8,6 +8,6 @@ export class PageLinks extends Box {
       items.map((item) => new Link(item.label, item.href)),
       'nav',
     )
-    this.style(ui.layout.stack)
+    this.class(ui.tw.page.links)
   }
 }

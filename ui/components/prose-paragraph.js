@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class ProseParagraph extends Box {
   constructor(content) {
     super(content, 'p')
-    this.style(ui.typography.p)
+    this.class(ui.tw.typography.p)
   }
 }

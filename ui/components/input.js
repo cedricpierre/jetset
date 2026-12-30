@@ -1,20 +1,32 @@
 import { Input as NativeInput } from '../../dist/index.js'
-import { ui } from './theme.js'
+import { styleField } from './field-style.js'
 
 export class TextInput extends NativeInput {
-  constructor(name, value, { type = 'text', placeholder = '', invalid = false } = {}) {
+  constructor(
+    name,
+    value,
+    {
+      type = 'text',
+      placeholder = '',
+      invalid = false,
+      color = 'primary',
+      variant = 'outline',
+      size = 'md',
+      disabled = false,
+      readOnly = false,
+      highlight = false,
+    } = {},
+  ) {
     super(name, value, type)
     this.placeholder(placeholder)
-    this.style({
-      ...ui.field.base,
-      ...(invalid ? ui.field.invalid : {}),
+    styleField(this, {
+      color,
+      variant,
+      size,
+      invalid,
+      disabled,
+      highlight,
     })
-    this.on('focus', () => this.style(ui.field.focus))
-    this.on('blur', () =>
-      this.style({
-        ...ui.field.base,
-        ...(invalid ? ui.field.invalid : {}),
-      }),
-    )
+    this.readOnly(readOnly)
   }
 }

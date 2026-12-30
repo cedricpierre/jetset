@@ -11,18 +11,14 @@ export class User extends Box {
         }),
         new Box(
           [
-            new Box(name, 'strong').style(ui.text.label),
-            new Box(description, 'small').style(ui.text.body),
+            new Box(name, 'strong').class(ui.tw.text.label),
+            new Box(description, 'small').class(ui.tw.text.body),
           ],
           'span',
-        ),
+        ).class(ui.tw.user.identity),
       ],
       'div',
     )
-    this.style({
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.75rem',
-    })
+    this.class(ui.tw.user.base)
   }
 }

@@ -5,17 +5,18 @@ export class PageHero extends Box {
   constructor(title, description, actions = []) {
     super(
       [
-        new Box(title, 'h1').style(ui.typography.h1),
-        new Box(description, 'p').style(ui.typography.p),
-        new Box(actions, 'div').style(ui.layout.row),
+        new Box(title, 'h1').class([
+          ui.tw.text.heading,
+          'text-5xl tracking-tight',
+        ]),
+        new Box(description, 'p').class([
+          ui.tw.text.body,
+          'max-w-3xl text-lg',
+        ]),
+        new Box(actions, 'div').class(ui.tw.layout.row),
       ],
       'section',
     )
-    this.style({
-      display: 'grid',
-      justifyItems: 'start',
-      gap: '1.25rem',
-      paddingBlock: '4rem',
-    })
+    this.class(ui.tw.page.hero)
   }
 }

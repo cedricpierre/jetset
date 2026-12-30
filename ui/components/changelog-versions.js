@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class ChangelogVersions extends Box {
   constructor(versions) {
     super(versions, 'section')
-    this.style(ui.layout.stack)
+    this.class(ui.tw.layout.stack)
   }
 }

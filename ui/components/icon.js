@@ -1,5 +1,5 @@
 import { Box } from '../../dist/index.js'
-import { designTokens } from './theme.js'
+import { ui } from './theme.js'
 
 const icons = {
   check: '✓',
@@ -10,6 +10,7 @@ const icons = {
   sparkle: '✦',
   info: 'i',
   warning: '!',
+  loading: '◌',
 }
 
 export class Icon extends Box {
@@ -17,14 +18,9 @@ export class Icon extends Box {
     super(icons[name] ?? name, 'span')
     this.attr('aria-hidden', label ? 'false' : 'true')
     if (label) this.attr('aria-label', label)
-    this.style({
-      display: 'inline-grid',
-      placeItems: 'center',
-      width: size,
-      height: size,
-      color: designTokens.color.primary,
-      fontWeight: '700',
-      lineHeight: '1',
-    })
+    this.class([
+      ui.tw.icon.base,
+      size === '1em' ? '' : (ui.tw.icon.sizes[size] ?? ''),
+    ])
   }
 }

@@ -5,15 +5,12 @@ export class AccordionItem extends Box {
   constructor(title, content, { open = false } = {}) {
     super(
       [
-        new Box(title, 'summary').style(ui.text.label),
-        new Box(content, 'div').style(ui.typography.p),
+        new Box(title, 'summary').class(ui.tw.accordion.trigger),
+        new Box(content, 'div').class(ui.tw.accordion.content),
       ],
       'details',
     )
     if (open) this.attr('open', '')
-    this.style({
-      padding: '1rem',
-      borderBottom: `1px solid ${ui.surface.base.borderColor}`,
-    })
+    this.class(ui.tw.accordion.item)
   }
 }

@@ -5,16 +5,19 @@ export class PageSection extends Box {
   constructor(title, content, description = '') {
     super(
       [
-        new Box(title, 'h2').style(ui.typography.h2),
+        new Box(title, 'h2').class([
+          ui.tw.text.heading,
+          'text-2xl',
+        ]),
         ...(description
           ? [
-              new Box(description, 'p').style(ui.typography.p),
+              new Box(description, 'p').class(ui.tw.text.body),
             ]
           : []),
         content,
       ],
       'section',
     )
-    this.style(ui.layout.stack)
+    this.class(ui.tw.page.section)
   }
 }

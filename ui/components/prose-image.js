@@ -1,22 +1,21 @@
 import { Box } from '../../dist/index.js'
-import { designTokens } from './theme.js'
 
 export class ProseImage extends Box {
   constructor(src, alt, { caption = '' } = {}) {
     super(
       [
-        new Box('', 'img').attr('src', src).attr('alt', alt),
+        new Box('', 'img')
+          .attr('src', src)
+          .attr('alt', alt)
+          .class('h-auto max-w-full rounded-card'),
         ...(caption
           ? [
-              new Box(caption, 'figcaption'),
+              new Box(caption, 'figcaption').class('mt-2 text-center text-sm text-muted'),
             ]
           : []),
       ],
       'figure',
     )
-    this.style({
-      margin: '1.5rem 0',
-      color: designTokens.color.muted,
-    })
+    this.class('my-6 text-muted')
   }
 }

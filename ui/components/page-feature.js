@@ -5,17 +5,15 @@ export class PageFeature extends Box {
   constructor(title, description, icon) {
     super(
       [
-        new Box(icon ?? '✦', 'span').style(ui.badge.primary),
-        new Box(title, 'h3').style(ui.typography.h3),
-        new Box(description, 'p').style(ui.typography.p),
+        new Box(icon ?? '✦', 'span').class(ui.tw.badge.base),
+        new Box(title, 'h3').class([
+          ui.tw.text.heading,
+          'text-lg',
+        ]),
+        new Box(description, 'p').class(ui.tw.text.body),
       ],
       'article',
     )
-    this.style({
-      ...ui.surface.base,
-      display: 'grid',
-      gap: '0.75rem',
-      padding: '1.25rem',
-    })
+    this.class(ui.tw.page.feature)
   }
 }

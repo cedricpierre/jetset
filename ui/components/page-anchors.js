@@ -9,6 +9,6 @@ export class PageAnchors extends Box {
       'nav',
     )
     this.attr('aria-label', 'On this page')
-    this.style(ui.layout.stack)
+    this.class(ui.tw.layout.stack)
   }
 }

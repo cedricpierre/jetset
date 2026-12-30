@@ -5,16 +5,18 @@ export class PageHeader extends Box {
   constructor(title, description = '', actions = []) {
     super(
       [
-        new Box(title, 'h1').style(ui.typography.h1),
-        new Box(description, 'p').style(ui.typography.p),
+        new Box(title, 'h1').class([
+          ui.tw.text.heading,
+          'text-4xl tracking-tight',
+        ]),
+        new Box(description, 'p').class([
+          ui.tw.text.body,
+          'max-w-3xl',
+        ]),
         ...actions,
       ],
       'header',
     )
-    this.style({
-      display: 'grid',
-      gap: '0.75rem',
-      justifyItems: 'start',
-    })
+    this.class(ui.tw.page.header)
   }
 }

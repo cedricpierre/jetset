@@ -15,17 +15,12 @@ export class EditorEmojiMenu extends Box {
       emoji.map((item) =>
         new Button(item)
           .attr('aria-label', item)
-          .style(ui.navigation.item)
+          .class(ui.tw.navigation.item)
           .on('click', () => onSelect?.(item)),
       ),
       'div',
     )
     this.attr('aria-label', 'Emoji picker')
-    this.style({
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '0.25rem',
-      maxWidth: '14rem',
-    })
+    this.class('flex max-w-56 flex-wrap gap-1')
   }
 }

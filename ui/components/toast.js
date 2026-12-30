@@ -5,10 +5,10 @@ export class Toast extends Box {
   constructor(title, description = '') {
     super(
       [
-        new Box(title, 'strong').style(ui.text.label),
+        new Box(title, 'strong').class(ui.tw.text.label),
         ...(description
           ? [
-              new Box(description, 'p').style(ui.typography.p),
+              new Box(description, 'p').class(ui.tw.typography.p),
             ]
           : []),
       ],
@@ -16,6 +16,6 @@ export class Toast extends Box {
     )
     this.attr('role', 'status')
     this.attr('aria-live', 'polite')
-    this.style(ui.toast.base)
+    this.class(ui.tw.toast.base)
   }
 }

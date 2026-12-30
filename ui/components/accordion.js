@@ -1,28 +1,30 @@
 import { Box } from '../../dist/index.js'
-import { designTokens, ui } from './theme.js'
+import { ui } from './theme.js'
 
 export class Accordion extends Box {
-  constructor(items = []) {
+  constructor(items = [], { multiple = true, label = 'Accordion' } = {}) {
     super(
       items.map(({ title, content, open = false }) =>
         new Box(
           [
-            new Box(title, 'summary').style(ui.text.label),
-            new Box(content, 'div').style({
-              ...ui.text.body,
-              paddingTop: designTokens.space.small,
-            }),
+            new Box(title, 'summary').class(ui.tw.accordion.trigger),
+            new Box(content, 'div').class(ui.tw.accordion.content),
           ],
           'details',
         )
           .attr('open', open ? '' : null)
-          .style({
-            padding: designTokens.space.medium,
-            borderBottom: `1px solid ${designTokens.color.line}`,
+          .class(ui.tw.accordion.item)
+          .on('toggle', (event) => {
+            if (!multiple && event.currentTarget.open) {
+              for (const sibling of event.currentTarget.parentElement.children) {
+                if (sibling !== event.currentTarget) sibling.open = false
+              }
+            }
           }),
       ),
       'div',
     )
-    this.style(ui.surface.base)
+    this.attr('aria-label', label).attr('data-multiple', multiple ? 'true' : 'false')
+    this.class(ui.tw.accordion.base)
   }
 }

@@ -7,7 +7,8 @@ export class InputDocsPage extends ComponentDocsPage {
     super({
       name: 'Input',
       category: 'Forms',
-      description: 'A native input control with shared focus, validation and typography tokens.',
+      description:
+        'A native input control with Nuxt UI-style color, variant, size, focus and validation states.',
       preview: new Box([
         new FormField(
           'Email address',
@@ -17,6 +18,19 @@ export class InputDocsPage extends ComponentDocsPage {
           }),
           {
             hint: 'Use the address associated with your account.',
+          },
+        ),
+        new FormField(
+          'Subtle search',
+          new TextInput('search', '', {
+            type: 'search',
+            placeholder: 'Search components...',
+            color: 'neutral',
+            variant: 'subtle',
+            size: 'lg',
+          }),
+          {
+            hint: 'Color, surface and dimensions are independent options.',
           },
         ),
         new FormField(
@@ -54,7 +68,27 @@ export class InputDocsPage extends ComponentDocsPage {
         [
           'invalid',
           'boolean',
-          'Applies the shared invalid token.',
+          'Applies the shared invalid border and focus ring.',
+        ],
+        [
+          'color',
+          'primary | secondary | success | info | warning | error | neutral',
+          'Focus-ring color family.',
+        ],
+        [
+          'variant',
+          'outline | subtle | none',
+          'Field surface and border treatment.',
+        ],
+        [
+          'size',
+          'xs | sm | md | lg | xl',
+          'Field height, spacing and text size.',
+        ],
+        [
+          'disabled / readOnly / highlight',
+          'boolean',
+          'Native field states and forced focus highlighting.',
         ],
       ],
     })

@@ -1,5 +1,5 @@
 import { Box } from '../../dist/index.js'
-import { designTokens } from './theme.js'
+import { ui } from './theme.js'
 
 export class Table extends Box {
   constructor(columns, rows) {
@@ -7,28 +7,36 @@ export class Table extends Box {
       [
         new Box(
           new Box(
-            columns.map((column) => new Box(column, 'th')),
+            columns.map((column) =>
+              new Box(column, 'th').attr('scope', 'col').class(ui.tw.table.headerCell),
+            ),
             'tr',
           ),
           'thead',
-        ),
+        ).class(ui.tw.table.head),
         new Box(
-          rows.map(
-            (row) =>
-              new Box(
-                row.map((cell) => new Box(cell, 'td')),
-                'tr',
+          rows.map((row, rowIndex) => {
+            const isLastRow = rowIndex === rows.length - 1
+            const tableRow = new Box(
+              row.map((cell) =>
+                new Box(cell, 'td').class([
+                  ui.tw.table.cell,
+                  isLastRow ? ui.tw.table.lastCell : '',
+                ]),
               ),
-          ),
+              'tr',
+            ).class([
+              rowIndex % 2 === 0 ? ui.tw.table.row : ui.tw.table.alternateRow,
+              'transition-colors hover:bg-raised',
+            ])
+
+            return tableRow
+          }),
           'tbody',
         ),
       ],
       'table',
     )
-    this.style({
-      width: '100%',
-      borderCollapse: 'collapse',
-      color: designTokens.color.text,
-    })
+    this.class(ui.tw.table.base)
   }
 }

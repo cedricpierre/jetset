@@ -8,20 +8,30 @@ export class ButtonDocsPage extends ComponentDocsPage {
       name: 'Button',
       category: 'Elements',
       description:
-        'A clear action control with theme-backed variants, sizes and native disabled behavior.',
+        'An action control with Nuxt UI-style color, variant, size, loading and disabled states, built as a native Jetset button.',
       preview: new Box([
         new Button('Primary', {
-          variant: 'primary',
+          color: 'primary',
+          variant: 'solid',
         }),
-        new Button('Secondary', {
-          variant: 'secondary',
+        new Button('Outline', {
+          color: 'neutral',
+          variant: 'outline',
         }),
-        new Button('Outline'),
-        new Button('Quiet', {
+        new Button('Soft success', {
+          color: 'success',
+          variant: 'soft',
+        }),
+        new Button('Ghost', {
+          color: 'neutral',
           variant: 'ghost',
         }),
-        new Button('Danger', {
-          variant: 'danger',
+        new Button('Launch', {
+          icon: 'sparkle',
+          trailingIcon: 'arrow',
+        }),
+        new Button('Loading', {
+          loading: true,
         }),
         new Button('Disabled', {
           disabled: true,
@@ -32,17 +42,32 @@ export class ButtonDocsPage extends ComponentDocsPage {
         gap: designTokens.space.small,
       }),
       source:
-        "import { Button } from './components/index.js'\n\nnew Button('Save changes', {\n  variant: 'primary',\n  onClick: saveChanges,\n})",
+        "import { Button } from './components/index.js'\n\nnew Button('Save changes', {\n  color: 'primary',\n  variant: 'solid',\n  size: 'md',\n  onClick: saveChanges,\n})",
       api: [
         [
+          'color',
+          'primary | secondary | success | info | warning | error | neutral',
+          'Semantic color family.',
+        ],
+        [
           'variant',
-          'primary | secondary | outline | ghost | danger',
-          'Visual intent from the shared theme.',
+          'solid | outline | soft | subtle | ghost | link',
+          'Visual treatment for the selected color.',
         ],
         [
           'size',
-          'small | medium | large',
-          'Control dimensions.',
+          'xs | sm | md | lg | xl',
+          'Control dimensions and spacing.',
+        ],
+        [
+          'icon / leadingIcon / trailingIcon',
+          'string | Widget',
+          'Optional leading, trailing or icon-only content.',
+        ],
+        [
+          'loading',
+          'boolean',
+          'Shows a loading marker and disables the button.',
         ],
         [
           'disabled',

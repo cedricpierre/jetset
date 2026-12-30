@@ -6,6 +6,6 @@ export class Separator extends Box {
     super('', 'div')
     this.attr('role', 'separator')
     this.attr('aria-orientation', orientation)
-    this.style(ui.separator[orientation] ?? ui.separator.horizontal)
+    this.class(ui.tw.separator[orientation] ?? ui.tw.separator.horizontal)
   }
 }

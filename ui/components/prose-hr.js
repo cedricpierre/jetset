@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class ProseHr extends Box {
   constructor() {
     super('', 'hr')
-    this.style(ui.separator.horizontal)
+    this.class(ui.tw.separator.horizontal)
   }
 }

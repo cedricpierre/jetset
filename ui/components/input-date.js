@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class InputDate extends Input {
   constructor(name, value) {
     super(name, value, 'date')
-    this.style(ui.field.base)
+    this.class(ui.tw.field.base)
   }
 }

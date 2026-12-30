@@ -5,6 +5,6 @@ export class EditorDragHandle extends Box {
   constructor() {
     super('⋮⋮', 'button')
     this.attr('aria-label', 'Move block').attr('draggable', 'true')
-    this.style(ui.navigation.item)
+    this.class(ui.tw.navigation.item)
   }
 }

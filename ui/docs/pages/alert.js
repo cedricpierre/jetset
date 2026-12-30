@@ -14,9 +14,11 @@ export class AlertDocsPage extends ComponentDocsPage {
         }),
         new Alert('Success', 'Your changes have been saved.', {
           color: 'success',
+          variant: 'solid',
         }),
         new Alert('Attention', 'Review the highlighted fields.', {
           color: 'warning',
+          variant: 'outline',
         }),
         new Alert('Error', 'The request could not be completed.', {
           color: 'error',
@@ -39,6 +41,16 @@ export class AlertDocsPage extends ComponentDocsPage {
           'color',
           'info | success | warning | error | primary',
           'Semantic tone.',
+        ],
+        [
+          'variant',
+          'soft | subtle | outline | solid',
+          'Surface and border treatment.',
+        ],
+        [
+          'icon / action / onClose',
+          'Widget | string | (event) => void',
+          'Optional icon, action content and dismiss callback.',
         ],
       ],
     })

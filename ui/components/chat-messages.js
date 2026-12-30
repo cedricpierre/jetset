@@ -7,6 +7,6 @@ export class ChatMessages extends ScrollArea {
       maxHeight: '32rem',
     })
     this.attr('aria-live', 'polite').attr('aria-relevant', 'additions')
-    this.style(ui.layout.stack)
+    this.class(ui.tw.layout.stack)
   }
 }

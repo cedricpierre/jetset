@@ -4,9 +4,6 @@ import { ui } from './theme.js'
 export class PageAside extends Box {
   constructor(content) {
     super(content, 'aside')
-    this.style({
-      ...ui.surface.base,
-      padding: '1rem',
-    })
+    this.class(ui.tw.page.aside)
   }
 }

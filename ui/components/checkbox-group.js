@@ -11,13 +11,13 @@ export class CheckboxGroup extends Box {
             new Checkbox(selected.includes(text), {
               label: text,
             }),
-            new Box(text, 'span').style(ui.text.label),
+            new Box(text, 'span').class(ui.tw.text.label),
           ],
           'label',
-        ).style(ui.layout.row),
+        ).class(ui.tw.layout.row),
       ),
       'fieldset',
     )
-    this.attr('aria-label', label).style(ui.fieldGroup.base)
+    this.attr('aria-label', label).class(ui.tw.fieldGroup.base)
   }
 }

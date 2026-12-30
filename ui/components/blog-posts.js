@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class BlogPosts extends Box {
   constructor(posts) {
     super(posts)
-    this.style(ui.layout.grid)
+    this.class(ui.tw.layout.grid)
   }
 }

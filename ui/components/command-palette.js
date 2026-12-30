@@ -11,17 +11,13 @@ export class CommandPalette extends Box {
         }),
         ...commands.map((command) =>
           new Box(command.label, 'button')
-            .style(ui.navigation.item)
+            .class(ui.tw.navigation.item)
             .on('click', () => onSelect?.(command)),
         ),
       ],
       'section',
     )
     this.attr('role', 'dialog').attr('aria-label', 'Command palette')
-    this.style({
-      ...ui.overlay.panel,
-      display: 'grid',
-      gap: '0.4rem',
-    })
+    this.class(ui.tw.commandPalette)
   }
 }

@@ -4,7 +4,7 @@ import { ui } from './theme.js'
 export class FieldGroup extends Box {
   constructor(fields, { direction = 'vertical' } = {}) {
     super(fields)
-    this.style(direction === 'horizontal' ? ui.layout.row : ui.fieldGroup.base)
+    this.class(direction === 'horizontal' ? ui.tw.layout.row : ui.tw.fieldGroup.base)
     this.attr('role', 'group')
   }
 }

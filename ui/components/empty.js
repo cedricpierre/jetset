@@ -2,11 +2,16 @@ import { Box } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Empty extends Box {
-  constructor(title, description, action) {
+  constructor(title, description, action, { icon } = {}) {
     super(
       [
-        new Box(title, 'h3').style(ui.typography.h3),
-        new Box(description, 'p').style(ui.typography.p),
+        ...(icon
+          ? [
+              icon,
+            ]
+          : []),
+        new Box(title, 'h3').class(ui.tw.empty.title),
+        new Box(description, 'p').class(ui.tw.empty.description),
         ...(action
           ? [
               action,
@@ -15,12 +20,7 @@ export class Empty extends Box {
       ],
       'section',
     )
-    this.style({
-      ...ui.surface.base,
-      display: 'grid',
-      justifyItems: 'center',
-      textAlign: 'center',
-      padding: '2.5rem',
-    })
+    this.class(ui.tw.empty.base)
+    this.attr('aria-live', 'polite')
   }
 }

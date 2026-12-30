@@ -4,9 +4,6 @@ import { ui } from './theme.js'
 export class Main extends Box {
   constructor(content) {
     super(content, 'main')
-    this.style({
-      ...ui.layout.page,
-      minWidth: '0',
-    })
+    this.class(ui.tw.page.main)
   }
 }

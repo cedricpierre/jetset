@@ -5,8 +5,8 @@ export class Skeleton extends Box {
   constructor({ width = '100%', height = '1rem', radius = designTokens.radius.small } = {}) {
     super('', 'div')
     this.attr('aria-hidden', 'true')
+    this.class(ui.tw.skeleton)
     this.style({
-      ...ui.skeleton.base,
       width,
       height,
       borderRadius: radius,

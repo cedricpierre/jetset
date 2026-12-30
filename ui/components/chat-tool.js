@@ -9,10 +9,6 @@ export class ChatTool extends Card {
       status,
     ])
     this.attr('aria-label', `Tool ${name}: ${status}`)
-    this.style({
-      ...ui.surface.card,
-      display: 'grid',
-      gap: '0.5rem',
-    })
+    this.class(ui.tw.chatTool)
   }
 }

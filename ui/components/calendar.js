@@ -1,10 +1,10 @@
 import { Box } from '../../dist/index.js'
-import { designTokens, ui } from './theme.js'
+import { ui } from './theme.js'
 
 export class Calendar extends Box {
   constructor({ month = 'June 2026', days = 30, selected = 18, onSelect } = {}) {
     super([
-      new Box(month, 'h3').style(ui.text.label),
+      new Box(month, 'h3').class(ui.tw.text.label),
       new Box(
         Array.from(
           {
@@ -13,27 +13,16 @@ export class Calendar extends Box {
           (_, index) =>
             new Box(String(index + 1), 'button')
               .attr('aria-pressed', String(index + 1 === selected))
-              .style({
-                ...ui.navigation.item,
-                justifyContent: 'center',
-                ...(index + 1 === selected ? ui.navigation.active : {}),
-              })
+              .class([
+                ui.tw.calendar.day,
+                index + 1 === selected ? ui.tw.calendar.selected : '',
+              ])
               .on('click', () => onSelect?.(index + 1)),
         ),
         'div',
-      ).style({
-        display: 'grid',
-        gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-        gap: '0.25rem',
-      }),
+      ).class(ui.tw.calendar.grid),
     ])
     this.attr('role', 'group').attr('aria-label', 'Calendar')
-    this.style({
-      ...ui.surface.base,
-      padding: designTokens.space.medium,
-      display: 'grid',
-      gap: designTokens.space.medium,
-      width: 'min(100%, 22rem)',
-    })
+    this.class(ui.tw.calendar.base)
   }
 }

@@ -6,6 +6,6 @@ export class InputNumber extends Input {
     super(name, value, 'number')
     if (min !== undefined) this.attr('min', String(min))
     if (max !== undefined) this.attr('max', String(max))
-    this.attr('step', String(step)).placeholder(placeholder).style(ui.field.base)
+    this.attr('step', String(step)).placeholder(placeholder).class(ui.tw.field.base)
   }
 }

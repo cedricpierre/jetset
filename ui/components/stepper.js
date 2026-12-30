@@ -1,40 +1,33 @@
 import { Box } from '../../dist/index.js'
-import { designTokens, ui } from './theme.js'
+import { ui } from './theme.js'
 
 export class Stepper extends Box {
-  constructor(steps, active = 0) {
+  constructor(steps, active = 0, { orientation = 'horizontal', label = 'Progress steps' } = {}) {
     super(
       steps.map((step, index) =>
         new Box(
           [
-            new Box(String(index + 1), 'span').style({
-              display: 'grid',
-              placeItems: 'center',
-              width: '1.75rem',
-              height: '1.75rem',
-              borderRadius: designTokens.radius.pill,
-              backgroundColor:
-                index <= active ? designTokens.color.primary : designTokens.color.raised,
-              color: index <= active ? designTokens.color.black : designTokens.color.muted,
-            }),
-            new Box(step, 'span').style(ui.text.label),
+            new Box(index < active ? '✓' : String(index + 1), 'span').class([
+              ui.tw.stepper.indicator,
+              index <= active ? ui.tw.stepper.active : '',
+            ]),
+            new Box(step, 'span').class(ui.tw.text.label),
           ],
           'li',
-        ).style({
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.6rem',
-          color: index === active ? designTokens.color.text : designTokens.color.muted,
-        }),
+        )
+          .attr('aria-current', index === active ? 'step' : null)
+          .class([
+            ui.tw.stepper.item,
+            index === active ? ui.tw.stepper.current : '',
+          ]),
       ),
       'ol',
     )
-    this.style({
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '1rem',
-      padding: '0',
-      listStyle: 'none',
-    })
+    this.attr('aria-label', label)
+    this.attr('aria-orientation', orientation)
+    this.class([
+      ui.tw.stepper.base,
+      orientation === 'vertical' ? 'flex-col' : 'flex-row',
+    ])
   }
 }

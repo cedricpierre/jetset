@@ -5,19 +5,15 @@ export class ChatMessage extends Box {
   constructor(content, { role = 'assistant', name = role } = {}) {
     super(
       [
-        new Box(name, 'strong').style(ui.text.label),
-        new Box(content, 'div').style(ui.typography.p),
+        new Box(name, 'strong').class(ui.tw.text.label),
+        new Box(content, 'div').class(ui.tw.typography.p),
       ],
       'article',
     )
     this.attr('aria-label', `${name} message`)
-    this.style({
-      ...ui.surface.base,
-      display: 'grid',
-      gap: '0.4rem',
-      padding: '0.9rem',
-      justifySelf: role === 'user' ? 'end' : 'start',
-      maxWidth: 'min(90%, 42rem)',
-    })
+    this.class([
+      ui.tw.chatMessage.base,
+      role === 'user' ? ui.tw.chatMessage.user : ui.tw.chatMessage.assistant,
+    ])
   }
 }

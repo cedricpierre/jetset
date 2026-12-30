@@ -8,21 +8,6 @@ export class Splitter extends Box {
       end,
     ])
     this.attr('role', 'group').attr('aria-orientation', orientation)
-    this.style(
-      orientation === 'horizontal'
-        ? {
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-            gap: '1rem',
-          }
-        : {
-            display: 'grid',
-            gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)',
-            gap: '1rem',
-          },
-    )
-    this.style({
-      color: ui.text.body.color,
-    })
+    this.class(orientation === 'horizontal' ? ui.tw.splitter.horizontal : ui.tw.splitter.vertical)
   }
 }

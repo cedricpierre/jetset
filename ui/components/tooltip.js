@@ -1,18 +1,32 @@
-import { Box } from '../../dist/index.js'
-import { designTokens } from './theme.js'
+import { Box, reactive } from '../../dist/index.js'
+import { ui } from './theme.js'
+
+let nextTooltipId = 0
 
 export class Tooltip extends Box {
-  constructor(content, label) {
-    super(content, 'span')
-    this.attr('title', label)
-    this.attr('aria-label', label)
-    this.style({
-      position: 'relative',
-      display: 'inline-flex',
-      cursor: 'help',
-      textDecoration: 'underline dotted',
-      textUnderlineOffset: '0.2em',
-      textDecorationColor: designTokens.color.faint,
-    })
+  constructor(content, label, { placement = 'top' } = {}) {
+    const visible = reactive(false)
+    const id = `jetset-tooltip-${++nextTooltipId}`
+    super(
+      [
+        content,
+        new Box(label, 'span')
+          .attr('id', id)
+          .attr('role', 'tooltip')
+          .class([
+            ui.tw.tooltip.content,
+            placement === 'bottom' ? 'bottom-auto top-[calc(100%+0.5rem)]' : '',
+            () => (visible.value ? 'visible opacity-100' : 'invisible opacity-0'),
+            'pointer-events-none transition-opacity',
+          ]),
+      ],
+      'span',
+    )
+    this.attr('aria-describedby', id)
+    this.class(ui.tw.tooltip.base)
+    this.on('mouseenter', () => (visible.value = true))
+    this.on('mouseleave', () => (visible.value = false))
+    this.on('focusin', () => (visible.value = true))
+    this.on('focusout', () => (visible.value = false))
   }
 }

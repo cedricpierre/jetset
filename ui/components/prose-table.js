@@ -7,7 +7,7 @@ export class ProseTable extends Box {
       [
         new Box(
           new Box(
-            columns.map((value) => new Box(value, 'th').style(ui.table.cell)),
+            columns.map((value) => new Box(value, 'th').class(ui.tw.table.cell)),
             'tr',
           ),
           'thead',
@@ -16,7 +16,7 @@ export class ProseTable extends Box {
           rows.map(
             (row) =>
               new Box(
-                row.map((value) => new Box(value, 'td').style(ui.table.cell)),
+                row.map((value) => new Box(value, 'td').class(ui.tw.table.cell)),
                 'tr',
               ),
           ),
@@ -25,6 +25,6 @@ export class ProseTable extends Box {
       ],
       'table',
     )
-    this.style(ui.table.base)
+    this.class(ui.tw.table.base)
   }
 }

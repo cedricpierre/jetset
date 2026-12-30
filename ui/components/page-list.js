@@ -4,13 +4,9 @@ import { ui } from './theme.js'
 export class PageList extends Box {
   constructor(items) {
     super(
-      items.map((item) => new Box(item, 'li').style(ui.text.body)),
+      items.map((item) => new Box(item, 'li').class(ui.tw.text.body)),
       'ul',
     )
-    this.style({
-      display: 'grid',
-      gap: '0.6rem',
-      paddingInlineStart: '1.4rem',
-    })
+    this.class(ui.tw.page.list)
   }
 }

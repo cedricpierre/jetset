@@ -5,10 +5,6 @@ export class DashboardToolbar extends Box {
   constructor(content) {
     super(content, 'div')
     this.attr('role', 'toolbar')
-    this.style({
-      ...ui.layout.row,
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-    })
+    this.class(ui.tw.dashboard.toolbar)
   }
 }

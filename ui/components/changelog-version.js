@@ -7,16 +7,11 @@ export class ChangelogVersion extends Box {
     super(
       [
         new Badge(version),
-        new Box(date, 'time').style(ui.text.body),
+        new Box(date, 'time').class(ui.tw.text.body),
         content,
       ],
       'article',
     )
-    this.style({
-      display: 'grid',
-      gap: '0.75rem',
-      paddingBlock: '1.25rem',
-      borderBottom: `1px solid ${ui.surface.base.borderColor}`,
-    })
+    this.class(ui.tw.changelogVersion)
   }
 }

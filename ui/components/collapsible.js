@@ -5,15 +5,12 @@ export class Collapsible extends Box {
   constructor(label, content, { open = false } = {}) {
     super(
       [
-        new Box(label, 'summary').style(ui.text.label),
+        new Box(label, 'summary').class(ui.tw.text.label),
         content,
       ],
       'details',
     )
     if (open) this.attr('open', '')
-    this.style({
-      ...ui.surface.base,
-      padding: '1rem',
-    })
+    this.class(ui.tw.collapsible)
   }
 }

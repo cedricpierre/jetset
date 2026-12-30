@@ -1,32 +1,32 @@
 import { Box } from '../../dist/index.js'
-import { designTokens, ui } from './theme.js'
+import { ui } from './theme.js'
 
 export class Breadcrumb extends Box {
-  constructor(items = []) {
+  constructor(items = [], { label = 'Breadcrumb', separator = '/', separatorIcon } = {}) {
     super(
       items.flatMap((item, index) => [
         ...(index
           ? [
-              new Box('/', 'span').style({
-                color: designTokens.color.faint,
-              }),
+              separatorIcon ??
+                new Box(separator, 'span')
+                  .attr('aria-hidden', 'true')
+                  .class(ui.tw.breadcrumb.separator),
             ]
           : []),
         new Box(item.label, item.href && index < items.length - 1 ? 'a' : 'span')
-          .attr(item.href ? 'href' : 'aria-current', item.href ?? 'page')
-          .style({
-            ...ui.navigation.item,
-            padding: '0.25rem 0.4rem',
-          }),
+          .attr(
+            item.href && index < items.length - 1 ? 'href' : 'aria-current',
+            item.href && index < items.length - 1 ? item.href : 'page',
+          )
+          .attr('aria-current', index === items.length - 1 ? 'page' : null)
+          .class([
+            ui.tw.breadcrumb.item,
+            index === items.length - 1 ? ui.tw.breadcrumb.current : '',
+          ]),
       ]),
       'nav',
     )
-    this.attr('aria-label', 'Breadcrumb')
-    this.style({
-      display: 'flex',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: '0.25rem',
-    })
+    this.attr('aria-label', label)
+    this.class(ui.tw.breadcrumb.base)
   }
 }

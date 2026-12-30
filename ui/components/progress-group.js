@@ -8,13 +8,13 @@ export class ProgressGroup extends Box {
       items.map(({ label, value }) =>
         new Box(
           [
-            new Box(label, 'span').style(ui.text.label),
+            new Box(label, 'span').class(ui.tw.text.label),
             new Progress(value),
           ],
           'div',
-        ).style(ui.fieldGroup.base),
+        ).class(ui.tw.fieldGroup.base),
       ),
     )
-    this.style(ui.layout.stack)
+    this.class(ui.tw.layout.stack)
   }
 }

@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class ProsePre extends Box {
   constructor(content) {
     super(content, 'pre')
-    this.style(ui.typography.pre)
+    this.class(ui.tw.typography.pre)
   }
 }

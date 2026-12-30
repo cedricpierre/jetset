@@ -4,6 +4,6 @@ import { ui } from './theme.js'
 export class Container extends Box {
   constructor(content) {
     super(content, 'div')
-    this.style(ui.layout.page)
+    this.class(ui.tw.layout.page)
   }
 }

@@ -16,12 +16,6 @@ export class InputTags extends Box {
         }
       }),
     ])
-    this.style({
-      ...ui.field.base,
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      gap: '0.4rem',
-    })
+    this.class(ui.tw.inputTags)
   }
 }

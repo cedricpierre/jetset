@@ -8,7 +8,7 @@ export class AuthForm extends Form {
   constructor(onSubmit) {
     super(
       [
-        new Box('Sign in', 'h1').style(ui.typography.h2),
+        new Box('Sign in', 'h1').class(ui.tw.typography.h2),
         new TextInput('email', '', {
           type: 'email',
           placeholder: 'you@example.com',
@@ -18,17 +18,17 @@ export class AuthForm extends Form {
           placeholder: 'Password',
         }),
         new UIButton('Continue', {
-          variant: 'primary',
+          color: 'primary',
+          variant: 'solid',
           onClick: onSubmit,
         }),
       ],
       onSubmit,
     )
     this.attr('aria-label', 'Sign in')
-    this.style({
-      ...ui.surface.base,
-      padding: '1.5rem',
-      width: 'min(100%, 24rem)',
-    })
+    this.class([
+      ui.tw.surface.base,
+      'grid w-full max-w-sm gap-4 p-6',
+    ])
   }
 }

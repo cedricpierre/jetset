@@ -5,18 +5,13 @@ export class PricingPlan extends Box {
   constructor(name, price, features, action) {
     super(
       [
-        new Box(name, 'h3').style(ui.typography.h3),
-        new Box(price, 'strong').style(ui.typography.h1),
+        new Box(name, 'h3').class(ui.tw.typography.h3),
+        new Box(price, 'strong').class(ui.tw.typography.h1),
         ...features.map((feature) => new Box(feature, 'li')),
         action,
       ],
       'article',
     )
-    this.style({
-      ...ui.surface.base,
-      display: 'grid',
-      gap: '1rem',
-      padding: '1.5rem',
-    })
+    this.class(ui.tw.pricingPlan)
   }
 }

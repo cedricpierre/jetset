@@ -5,18 +5,15 @@ export class PageCTA extends Box {
   constructor(title, description, action) {
     super(
       [
-        new Box(title, 'h2').style(ui.typography.h2),
-        new Box(description, 'p').style(ui.typography.p),
+        new Box(title, 'h2').class([
+          ui.tw.text.heading,
+          'text-2xl',
+        ]),
+        new Box(description, 'p').class(ui.tw.text.body),
         action,
       ],
       'section',
     )
-    this.style({
-      ...ui.surface.base,
-      display: 'grid',
-      justifyItems: 'start',
-      gap: '0.75rem',
-      padding: '2rem',
-    })
+    this.class(ui.tw.page.cta)
   }
 }
