@@ -1,15 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Build an interface visually, inspect its live native DOM preview and export real Jetset code." />
-    <title>Jetset Builder — Visual playground</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <meta name="theme-color" content="#101113" />
+    <meta name="description" content="Jetset UI — une bibliothèque de composants native, pilotée par des tokens de design." />
+    <title>Jetset UI — Component Studio</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-primary: var(--ui-color-primary);
+        --color-secondary: var(--ui-color-secondary);
+        --color-success: var(--ui-color-success);
+        --color-info: var(--ui-color-info);
+        --color-warning: var(--ui-color-warning);
+        --color-error: var(--ui-color-error);
+        --font-sans: var(--ui-font-sans);
+        --font-mono: var(--ui-font-mono);
+        --radius-control: var(--ui-radius-control);
+        --radius-card: var(--ui-radius-card);
+      }
+    </style>
     <script type="module" src="./main.js"></script>
   </head>
   <body>
     <div id="app"></div>
-    <noscript>Jetset Builder requires JavaScript.</noscript>
+    <noscript>Jetset UI nécessite JavaScript.</noscript>
   </body>
 </html>
