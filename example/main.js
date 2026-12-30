@@ -9,6 +9,7 @@ import {
   RouterView,
   Text,
   watch,
+  when,
 } from '../dist/index.js'
 import router from './router.js'
 import { Sidebar } from './views.js'
@@ -37,10 +38,14 @@ new Application(
         new Text('DEMO').class('demo-badge'),
       ]).class('page-header'),
       new RouterView(),
-      new Box([
-        new Paragraph('This route is unavailable.'),
-        new RouterLink('Return to overview').to('dashboard').class('primary'),
-      ]).when(() => router.current.value.matched.length === 0),
+      when(
+        () => router.current.value.matched.length === 0,
+        () =>
+          new Box([
+            new Paragraph('This route is unavailable.'),
+            new RouterLink('Return to overview').to('dashboard').class('primary'),
+          ]),
+      ),
     ]).class('workspace-main'),
   ]).class('workspace'),
 ).mount('#app')

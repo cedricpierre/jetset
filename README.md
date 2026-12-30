@@ -71,7 +71,7 @@ circular updates throw rather than looping forever.
 
 Construct widgets with `new`, for example `new Button('Save')`.
 
-`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. `Box` is the generic native primitive: it defaults to a div, accepts any tag via `.tag()`, and adds no classes, styles, or layout. Jetset defines structure and behavior; applications own layout and visual styling via CSS, utility classes or custom widget subclasses.
+`Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. `Box` is the generic native primitive: it defaults to a div, accepts any tag as its second constructor argument (`new Box(content, tag)`), and adds no classes, styles, or layout. Jetset defines structure and behavior; applications own layout and visual styling via CSS, utility classes or custom widget subclasses.
 
 `Text` and `Output` accept strings and numbers, including reactive values and getters. `Heading(content, level)` renders h1 through h6 (level 1 by default), and `Heading`, `Paragraph`, `Legend`, and `Label` accept composable content. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
 
@@ -198,11 +198,11 @@ new Box([
 })
 ```
 
-Without a fallback, the false branch has no content. The existing widget `.when()` modifier remains available for controlling a single widget. Conditional content adds no HTML wrapper.
+Without a fallback, the false branch has no content. Use a factory to avoid constructing the widget until the condition is true. Conditional content adds no HTML wrapper.
 
-The read-only `.element` getter returns `E | undefined`: no DOM is created until mount, and unmounting clears the getter. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
+The read-only `.element` getter returns `E | undefined`: native widgets create a detached DOM element during construction when a document is available and retain it across unmount/remount; the getter exposes it only while mounted. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
-Built-in and custom widgets share `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
+Built-in and custom widgets share `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
@@ -245,7 +245,9 @@ class Canvas extends Widget<HTMLCanvasElement> {
 }
 ```
 
-When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. `.tag()` remains available before mounting, with the same type constraint. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
+When a widget narrows its native element type, supply a compatible tag to `super(content, tag)`. The tag is fixed at construction. When a composing widget explicitly declares a tag, a forwarded root must match it. To implement a custom reactive property modifier, subclasses can use the protected `.bind(value, (element, next) => …)` method; it uses the same mount and cleanup lifecycle as built-in modifiers.
+
+Literal modifiers are written directly to native elements (including resource attributes), and are not replayed on remount. Reactive bindings subscribe only while mounted; for duplicate attribute or style declarations, the last declaration replaces the previous binding. Composites apply modifiers when their rendered root becomes available.
 
 For two-way bindings, pass `{ event, read }` as the third argument. On that event, `read(element)` updates the source if it is a reactive ref.
 
@@ -401,7 +403,7 @@ const view = new Box([
 
 The router synchronizes `current.value` with browser history. Use `navigate(path)` or a named destination, pass `{ replace: true }` to replace the current entry, and use `href()` to generate a same-origin URL. Nested routes expose their parent-to-child chain through `matched`. Optional route `meta` values are exposed as `router.current.value.meta`, shallow-merged from parent to child. Paths support literal segments and `:param` segments; unmatched paths return an empty chain. Use widget composition to render that chain or any fallback. Call `dispose()` when the router is no longer needed. History mode is the default; set `basePath` for a subdirectory and `mode: 'hash'` for static hosts that cannot rewrite nested paths. See the [deployment and URL modes guide](docs/guide/router.md#deployment-and-url-modes).
 
-Create the router before mounting widgets. `RouterLink` belongs to the router module and uses the active router for `.to(name, { params, search, hash, replace })`. Named links have a real href, preserving modified clicks, copy-link and open-in-new-tab. Use native buttons with `router.back()` or `router.forward()` for history actions. External links can be ordinary anchors: `new Box('Website').tag('a').attr('href', 'https://example.com')`.
+Create the router before mounting widgets. `RouterLink` belongs to the router module and uses the active router for `.to(name, { params, search, hash, replace })`. Named links have a real href, preserving modified clicks, copy-link and open-in-new-tab. Use native buttons with `router.back()` or `router.forward()` for history actions. External links can be ordinary anchors: `new Box('Website', 'a').attr('href', 'https://example.com')`.
 
 ## Library modules
 
@@ -470,7 +472,7 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 - [x] Deep proxy tracking, lazy derived references, `watch()`, `batch()` and effect disposal
 - [x] `Widget`, `Application` and explicit mount/unmount lifecycle
 - [x] Native widgets for text, semantic structure, lists, forms, tables, navigation, and media
-- [x] Fluent `.tag()`, `.class()`, `.style()`, `.attr()`, `.data()`, `.on()`, and `.when()`
+- [x] Fluent `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`
 - [x] Two-way input and checkbox bindings
 - [x] Conditional **unmount/remount**, not CSS hiding
 - [x] Reactive array mappings that reuse content and DOM nodes by item identity or optional keys
@@ -483,4 +485,4 @@ Biome handles formatting, linting, and import organization. Bun builds JavaScrip
 
 ## Design boundaries
 
-A normal `Widget` wraps its content in one element (a `div` by default). When forwarding a root, attach `.when()` to the composing widget or to a nested child: the forwarded widget must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount calls `render()` again. DOM events are passed through as native events.
+A normal `Widget` wraps its content in one element (a `div` by default). Use standalone `when(condition, () => new MyWidget())` as content to conditionally mount a widget. A forwarded root must produce an element when mounted. Reactive changes update the DOM directly without rerunning `render()`; a remount of a composing widget calls `render()` again, while native widgets retain their own DOM elements. DOM events are passed through as native events.

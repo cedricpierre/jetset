@@ -9,6 +9,7 @@ import {
   watch as watchEffect,
   watchValue,
 } from '../../core/src/index.js'
+import { isReactiveProxy, untracked } from '../../core/src/reactivity.js'
 import { mountMapped } from './mapping.js'
 
 export type { Value } from '../../core/src/index.js'
@@ -98,15 +99,11 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
 
 type WidgetLifecycle = Pick<Widget, 'onMount' | 'onUnmount'>
 type WatchScope = {
+  closed?: boolean
   watchers?: Set<() => void>
 }
 const widgetWatchers = new WeakMap<WidgetLifecycle, WatchScope>()
-let activeWatchScope:
-  | {
-      widget: WidgetLifecycle
-      scope: WatchScope
-    }
-  | undefined
+let activeWatchScope: WatchScope | undefined
 
 /** Watch a reactive value, with automatic disposal inside managed widget callbacks. */
 export const watch: typeof watchEffect = <T>(
@@ -120,16 +117,15 @@ export const watch: typeof watchEffect = <T>(
     : watchEffect(source as () => void)
   if (!scope) return stop
 
-  const { widget, scope: lifecycle } = scope
   const dispose = () => {
-    lifecycle.watchers?.delete(dispose)
+    scope.watchers?.delete(dispose)
     stop()
   }
-  // An immediate callback can unmount the widget before watchEffect returns.
-  if (widgetWatchers.get(widget) === lifecycle) {
-    lifecycle.watchers ??= new Set()
-    lifecycle.watchers.add(dispose)
-  } else dispose()
+  if (scope.closed) dispose()
+  else {
+    scope.watchers ??= new Set()
+    scope.watchers.add(dispose)
+  }
   return dispose
 }
 
@@ -137,31 +133,47 @@ function stopWidgetWatchers(widget: WidgetLifecycle): void {
   const scope = widgetWatchers.get(widget)
   if (!scope) return
   widgetWatchers.delete(widget)
+  scope.closed = true
   if (scope.watchers) for (const stop of scope.watchers) stop()
 }
 
-const classOwners = new WeakMap<
-  Element,
-  Map<
-    string,
-    {
-      count: number
-      added: boolean
-    }
-  >
->()
+type ClassOwner = {
+  count: number
+  added: boolean
+}
+const classOwners = new WeakMap<Element, Map<string, ClassOwner>>()
 
-function collectClasses(value: ClassValue, names: Set<string>): void {
+function isDynamicClass(value: ClassValue): boolean {
+  if (typeof value === 'function') return true
+  if (!value || typeof value !== 'object') return false
+  if (isReactive(value) || isReactiveProxy(value)) return true
+  if (Array.isArray(value)) {
+    for (const key of Object.keys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (descriptor && ('get' in descriptor || isDynamicClass(descriptor.value))) return true
+    }
+    return false
+  }
+  return Object.values(Object.getOwnPropertyDescriptors(value)).some(
+    (descriptor) =>
+      descriptor.enumerable &&
+      ('get' in descriptor ||
+        typeof descriptor.value === 'function' ||
+        isReactive(descriptor.value)),
+  )
+}
+
+function visitClasses(value: ClassValue, add: (name: string) => void): void {
   if (typeof value === 'string') {
     for (const name of value.split(/[\t\n\f\r ]+/)) {
-      if (name) names.add(name)
+      if (name) add(name)
     }
   } else if (isReactive(value)) {
-    collectClasses(value.value as ClassInput, names)
+    visitClasses(value.value as ClassInput, add)
   } else if (typeof value === 'function') {
-    collectClasses(value(), names)
+    visitClasses(value(), add)
   } else if (Array.isArray(value)) {
-    for (const entry of value) collectClasses(entry, names)
+    for (const entry of value) visitClasses(entry, add)
   } else if (value && typeof value === 'object') {
     for (const [name, condition] of Object.entries(
       value as Readonly<Record<string, ClassCondition>>,
@@ -171,64 +183,97 @@ function collectClasses(value: ClassValue, names: Set<string>): void {
         : typeof condition === 'function'
           ? condition()
           : condition
-      if (enabled) collectClasses(name, names)
+      if (enabled) visitClasses(name, add)
     }
   }
 }
 
-function watchClasses(el: Element, values: readonly ClassValue[]): () => void {
-  // A composing widget and its forwarded root can both own the same class.
-  const classes =
-    classOwners.get(el) ??
-    new Map<
-      string,
-      {
-        count: number
-        added: boolean
-      }
-    >()
+function addStaticClass(el: Element, name: string): void {
+  // A permanent class can be added after a forwarded root's reactive binding.
+  const owner = classOwners.get(el)?.get(name)
+  if (owner) owner.added = false
+  el.classList.add(name)
+}
+
+function addStaticClasses(el: Element, value: ClassValue): void {
+  if (typeof value === 'string' && !/[\t\n\f\r ]/.test(value)) {
+    if (value) addStaticClass(el, value)
+  } else visitClasses(value, (name) => addStaticClass(el, name))
+}
+
+function classWriter(el: Element): (next?: Set<string>) => void {
+  // Only reactive classes require ownership counts on a shared root.
+  const classes = classOwners.get(el) ?? new Map<string, ClassOwner>()
   classOwners.set(el, classes)
-  let previous = new Set<string>()
-  return watchEffect(() => {
-    const next = new Set<string>()
-    for (const value of values) collectClasses(value, next)
-    for (const name of previous) {
-      if (next.has(name)) continue
-      const owner = classes.get(name)
-      if (!owner) continue
-      owner.count--
-      if (owner.count === 0) {
-        if (owner.added) el.classList.remove(name)
-        classes.delete(name)
+  let previous: Set<string> | undefined
+  return (next) => {
+    if (previous)
+      for (const name of previous) {
+        if (next?.has(name)) continue
+        const owner = classes.get(name)
+        if (!owner) continue
+        owner.count--
+        if (owner.count === 0) {
+          if (owner.added) el.classList.remove(name)
+          classes.delete(name)
+        }
       }
-    }
-    for (const name of next) {
-      if (previous.has(name)) continue
-      const owner = classes.get(name)
-      if (owner) owner.count++
-      else {
-        const added = !el.classList.contains(name)
-        if (added) el.classList.add(name)
-        classes.set(name, {
-          count: 1,
-          added,
-        })
+    if (next)
+      for (const name of next) {
+        if (previous?.has(name)) continue
+        const owner = classes.get(name)
+        if (owner) owner.count++
+        else {
+          const added = !el.classList.contains(name)
+          if (added) el.classList.add(name)
+          classes.set(name, {
+            count: 1,
+            added,
+          })
+        }
       }
-    }
     previous = next
-  })
+  }
 }
 
-function collectStyles(input: StyleInput, declarations: Map<string, StyleDeclaration>): void {
-  if (Array.isArray(input)) {
-    for (const entry of input) collectStyles(entry, declarations)
-    return
+function writeAttribute(
+  el: Element,
+  value: string | number | boolean | null | undefined,
+  name: string,
+): void {
+  const serialized = value === false || value == null ? null : value === true ? '' : String(value)
+  if (el.getAttribute(name) === serialized) return
+  if (serialized === null) el.removeAttribute(name)
+  else el.setAttribute(name, serialized)
+}
+
+function writeStyle(
+  el: HTMLElement,
+  value: string | number | null | undefined,
+  property: string,
+): void {
+  const serialized = value == null ? '' : String(value)
+  if (property.startsWith('--')) {
+    if (el.style.getPropertyValue(property) === serialized) return
+    if (value == null) el.style.removeProperty(property)
+    else el.style.setProperty(property, serialized)
+  } else if (Reflect.get(el.style, property) !== serialized) {
+    Reflect.set(el.style, property, serialized)
   }
-  for (const [property, value] of Object.entries(input)) {
-    // Keep the last declaration in order, including relative to CSS shorthands.
-    declarations.delete(property)
-    declarations.set(property, value)
-  }
+}
+
+type Binding<E extends HTMLElement> = {
+  key: string | undefined
+  start(element: E): (() => void) | undefined
+  stop?: (() => void) | undefined
+  once?: boolean
+}
+
+type MountedChild = Widget | Mounted
+
+function disposeChild(child: MountedChild | undefined): void {
+  if (child instanceof Widget) child.unmount()
+  else child?.dispose()
 }
 
 function collectItems(content: Content, items: Content[], widgets: Set<Widget>): void {
@@ -243,19 +288,46 @@ function collectItems(content: Content, items: Content[], widgets: Set<Widget>):
   items.push(content)
 }
 
+function flattenItems(content: readonly Content[]): Content[] {
+  const items: Content[] = []
+  collectItems(content, items, new Set())
+  return items
+}
+
+function mountItems(items: readonly Content[], parent: Node, before: Node | null): Mounted {
+  const children: MountedChild[] = []
+  const dispose = () => {
+    for (const child of children) disposeChild(child)
+  }
+  try {
+    for (const item of items) children.push(mountContent(item, parent, before))
+    return {
+      dispose,
+    }
+  } catch (error) {
+    dispose()
+    throw error
+  }
+}
+
 function mountContent(
   content: Content,
   parent: Node,
   before: Node | null,
   mode: 'row',
 ): MountedRange
-function mountContent(content: Content, parent: Node, before: Node | null, mode?: boolean): Mounted
+function mountContent(
+  content: Content,
+  parent: Node,
+  before: Node | null,
+  mode?: boolean,
+): MountedChild
 function mountContent(
   content: Content,
   parent: Node,
   before: Node | null,
   mode: boolean | 'row' = false,
-): Mounted | MountedRange {
+): MountedChild | MountedRange {
   const soleContent = mode === true
   if (
     mode === 'row' &&
@@ -273,7 +345,7 @@ function mountContent(
         first,
         last,
         dispose() {
-          child.dispose()
+          disposeChild(child)
           first.remove()
           last.remove()
         },
@@ -286,6 +358,7 @@ function mountContent(
   }
   if (content instanceof Widget) {
     const node = content.mountTo(parent, before)
+    if (mode !== 'row') return content
     return {
       first: node,
       last: node,
@@ -295,53 +368,58 @@ function mountContent(
   if (isMapped(content)) return mountMapped(content, parent, before, mountContent)
   if (isReactive(content) || typeof content === 'function') {
     // When the expression is the sole content of a widget (e.g. Text), a
-    // persistent text node is enough. Fragments retain comment boundaries.
-    const start = soleContent ? undefined : document.createComment('jetset:start')
+    // persistent text node is enough. Fragments retain a trailing insertion anchor.
     let end = soleContent ? undefined : document.createComment('jetset:end')
-    if (start) parent.insertBefore(start, before)
     if (end) parent.insertBefore(end, before)
-    let child: Mounted | undefined
+    let child: MountedChild | undefined
     let current: Content
     let textNode: Text | undefined
     let stop: (() => void) | undefined
     function dispose() {
       stop?.()
-      child?.dispose()
+      disposeChild(child)
       textNode?.remove()
-      start?.remove()
       end?.remove()
     }
+    function clearChild() {
+      disposeChild(child)
+      child = undefined
+    }
+    function replace() {
+      clearChild()
+      const next = current
+      if (!end) {
+        end = document.createComment('jetset:end')
+        parent.insertBefore(end, textNode ?? before)
+      }
+      textNode?.remove()
+      textNode = undefined
+      if (next == null || typeof next === 'boolean') return
+      child = Array.isArray(next) ? mountItems(next, parent, end) : mountContent(next, parent, end)
+    }
     try {
-      stop = watchValue(content as Value<Content>, (next) => {
-        if (child && next === current && (next instanceof Widget || isMapped(next))) return
-        current = next
-        if (typeof next === 'string' || typeof next === 'number') {
-          child?.dispose()
-          child = undefined
+      stop = watchEffect(() => {
+        const next = typeof content === 'function' ? content() : (content.value as Content)
+        if (isText(next)) {
           const text = String(next)
           if (textNode) {
             if (textNode.data !== text) textNode.data = text
-          } else {
-            textNode = document.createTextNode(text)
-            parent.insertBefore(textNode, end ?? before)
+            return
           }
+          if (child) untracked(clearChild)
+          current = undefined
+          textNode = document.createTextNode(text)
+          parent.insertBefore(textNode, end ?? before)
           if (soleContent && end) {
             end.remove()
             end = undefined
           }
           return
         }
-        if (!end) {
-          // Promote a text-only expression to an anchored fragment at its
-          // current position, rather than relying on an old insertion point.
-          end = document.createComment('jetset:end')
-          parent.insertBefore(end, textNode ?? before)
-        }
-        textNode?.remove()
-        textNode = undefined
-        child?.dispose()
-        child = undefined
-        child = mountContent(next, parent, end)
+        if (child && next === current && (next instanceof Widget || isMapped(next))) return
+        // Read array structure in the effect, but keep child hooks outside it.
+        current = Array.isArray(next) ? flattenItems(next) : next
+        untracked(replace)
       })
     } catch (error) {
       dispose()
@@ -351,16 +429,7 @@ function mountContent(
       dispose,
     }
   }
-  if (Array.isArray(content)) {
-    const items: Content[] = []
-    collectItems(content, items, new Set())
-    const children = items.map((item) => mountContent(item, parent, before))
-    return {
-      dispose: () => {
-        for (const item of children) item.dispose()
-      },
-    }
-  }
+  if (Array.isArray(content)) return mountItems(flattenItems(content), parent, before)
   if (content === null || content === undefined || typeof content === 'boolean')
     return {
       dispose: () => {},
@@ -374,27 +443,25 @@ function mountContent(
   } satisfies MountedRange
 }
 
-/** Persistent widget with native DOM ownership and explicit lifecycle. */
+type Handler = {
+  name: string
+  callback: EventListener
+  listener: EventListener
+}
+
+function isText(content: Content): content is string | number {
+  return typeof content === 'string' || typeof content === 'number'
+}
+
+/** A persistent native root, or a component forwarding a rendered widget. */
 export abstract class Widget<E extends HTMLElement = HTMLElement> {
-  private content: Content
-  private tagName: string | undefined
-  private classes?: ClassValue[]
-  private styles?: StyleInput[]
-  private attributes?: Array<
-    [
-      string,
-      Value<string | number | boolean | null | undefined>,
-    ]
-  >
-  private handlers: Map<string, Map<EventListener, EventListener>> | undefined
-  private bindings?: Array<() => (() => void) | undefined>
-  private condition: Value<boolean> | undefined
-  private cleanups: Array<() => void> | undefined
-  private child: Mounted | undefined
-  private rootWidget: Widget | undefined
+  private readonly content: Content
+  private readonly tagName: string | undefined
   private node: E | undefined
-  private anchor: Comment | undefined
-  private stopCondition: (() => void) | undefined
+  private mounted = false
+  private child: MountedChild | undefined
+  private bindings: Binding<E>[] | undefined
+  private handlers: Handler[] | undefined
 
   constructor(
     ...[content, tagName]: HTMLElement extends E
@@ -410,92 +477,121 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
     if (new.target === Widget)
       throw new TypeError('Widget is abstract; use a concrete widget class')
     this.content = content
-
-    if (tagName !== undefined) this.tag(tagName)
+    this.tagName = tagName?.toLowerCase()
+    if (this.hasStableRoot && typeof document !== 'undefined') this.node = this.createElement()
   }
-  /** Override to compose widgets; the returned root has no additional wrapper. */
+
   render(): Content {
     return this.content
   }
+
   get element(): E | undefined {
-    return this.node
+    return this.mounted ? this.node : undefined
   }
+
+  /** @internal Native roots keep their identity across mounts. */
+  get hasStableRoot(): boolean {
+    return this.render === Widget.prototype.render
+  }
+
   id(value?: Value<string>): this {
     return this.attr('id', value ?? crypto.randomUUID())
   }
-  tag(name: WidgetTag<E>): this {
-    if (this.node || this.anchor) throw new Error('Cannot change a widget tag after mounting')
-    this.tagName = name.toLowerCase()
-    return this
-  }
-  class(value: ClassValue): this {
-    this.classes ??= []
-    this.classes.push(value)
-    return this
-  }
-  style(value: StyleInput): this {
-    this.styles ??= []
-    this.styles.push(value)
-    return this
-  }
+
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
-    this.attributes ??= []
-    this.attributes.push([
-      name,
+    return this.bind(
       value,
-    ])
-    return this
+      (el, next) => writeAttribute(el, next, name),
+      undefined,
+      `attr:${name.toLowerCase()}`,
+    )
   }
+
   data(name: string, value: Value<string | number | boolean | null | undefined>): this {
     return this.attr(`data-${name}`, value)
   }
+
+  style(value: StyleInput): this {
+    if (Array.isArray(value)) {
+      for (const entry of value) this.style(entry)
+    } else {
+      for (const [property, declaration] of Object.entries(value))
+        this.bind(
+          declaration as StyleDeclaration,
+          (el, next) => writeStyle(el, next, property),
+          undefined,
+          `style:${property}`,
+        )
+    }
+    return this
+  }
+
+  class(value: ClassValue): this {
+    if (!isDynamicClass(value)) return this.bind(value, addStaticClasses)
+    let write: ReturnType<typeof classWriter> | undefined
+    return this.bind(
+      () => {
+        const names = new Set<string>()
+        visitClasses(value, (name) => names.add(name))
+        return names
+      },
+      (el, names) => {
+        write ??= classWriter(el)
+        write(names)
+      },
+      undefined,
+      undefined,
+      () => {
+        write?.()
+        write = undefined
+      },
+    )
+  }
+
   on<K extends keyof HTMLElementEventMap>(
     name: K,
     handler: (event: HTMLElementEventMap[K]) => void,
   ): this
   on(name: string, handler: EventListener): this
   on(name: string, handler: EventListener): this {
-    this.handlers ??= new Map()
-    const handlers = this.handlers
-    let listeners = handlers.get(name)
-    if (!listeners) {
-      listeners = new Map<EventListener, EventListener>()
-      handlers.set(name, listeners)
+    if (this.handlers?.some((entry) => entry.name === name && entry.callback === handler))
+      return this
+    const widget = this
+    const listener = function (this: EventTarget, event: Event) {
+      widget.inScope(() => handler.call(this, event))
     }
-    if (!listeners.has(handler)) {
-      const widget = this
-      listeners.set(handler, function (this: EventTarget, event: Event) {
-        widget.runInWatchScope(() => handler.call(this, event))
-      })
+    this.handlers ??= []
+    this.handlers.push({
+      name,
+      callback: handler,
+      listener,
+    })
+    if (this.mounted) {
+      if (!widgetWatchers.has(this)) widgetWatchers.set(this, {})
+      this.node?.addEventListener(name, listener)
     }
     return this
   }
-  /** Remove a listener from the current element and future mounts. */
+
   off<K extends keyof HTMLElementEventMap>(
     name: K,
     handler: (event: HTMLElementEventMap[K]) => void,
   ): this
   off(name: string, handler: EventListener): this
   off(name: string, handler: EventListener): this {
-    const listeners = this.handlers?.get(name)
-    const listener = listeners?.get(handler)
-    if (!listeners || !listener) return this
-    listeners.delete(handler)
-    if (!listeners.size) {
-      this.handlers?.delete(name)
-      if (!this.handlers?.size) this.handlers = undefined
-    }
-    this.node?.removeEventListener(name, listener)
+    const index =
+      this.handlers?.findIndex((entry) => entry.name === name && entry.callback === handler) ?? -1
+    if (index < 0 || !this.handlers) return this
+    const [entry] = this.handlers.splice(index, 1)
+    if (entry) this.element?.removeEventListener(name, entry.listener)
+    if (!this.handlers.length) this.handlers = undefined
     return this
   }
-  when(condition: Value<boolean>): this {
-    this.condition = condition
-    return this
-  }
+
   onMount(): void {}
   onUnmount(): void {}
 
-  /** Write to the mounted element and optionally update a reactive value on a DOM event. */
+  /** Literals need no retained binding when a native element already exists. */
   protected bind<T>(
     value: Value<T>,
     write: (element: E, value: T) => void,
@@ -504,170 +600,169 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> {
       read: (element: E) => NoInfer<T>
       shouldRead?: (element: E) => boolean
     },
+    key?: string,
+    reset?: () => void,
   ): this {
-    this.bindings ??= []
-    this.bindings.push(() => {
-      const element = this.node
-      if (!element) throw new Error('Cannot bind a property before mounting a widget')
-      return watchValue(value, (next) => write(element, next))
-    })
-
-    if (update && isWritableReactive(value)) {
-      this.on(update.event, () => {
-        const element = this.node
-        if (element && (update.shouldRead?.(element) ?? true)) value.value = update.read(element)
-      })
+    if (key !== undefined && this.bindings) {
+      const index = this.bindings.findIndex((binding) => binding.key === key)
+      if (index >= 0) this.bindings.splice(index, 1)[0]?.stop?.()
+      if (!this.bindings.length) this.bindings = undefined
     }
+
+    const literal = typeof value !== 'function' && !isReactive(value)
+    const once = literal && this.hasStableRoot
+    if (once && this.node) {
+      write(this.node, value as T)
+      return this
+    }
+
+    const binding: Binding<E> = {
+      key,
+      once,
+      start: (el) => {
+        if (literal) write(el, value as T)
+        const stop = literal ? undefined : watchValue(value, (next) => write(el, next))
+        return stop && reset
+          ? () => {
+              stop()
+              reset()
+            }
+          : (stop ?? reset)
+      },
+    }
+    this.bindings ??= []
+    this.bindings.push(binding)
+    if (this.mounted) this.activate(binding)
+    if (update && isWritableReactive(value))
+      this.on(update.event, () => {
+        const el = this.element
+        if (el && (update.shouldRead?.(el) ?? true)) value.value = update.read(el)
+      })
     return this
   }
 
-  private addCleanup(cleanup: (() => void) | undefined): void {
-    if (cleanup) {
-      this.cleanups ??= []
-      this.cleanups.push(cleanup)
-    }
+  private activate(binding: Binding<E>): void {
+    const el = this.element
+    if (!el || binding.stop) return
+    const stop = binding.start(el)
+    if (!stop) return
+    if (this.mounted && this.bindings?.includes(binding)) binding.stop = stop
+    else stop()
   }
 
-  private applyModifiers(el: E): void {
-    if (this.classes?.length) this.addCleanup(watchClasses(el, this.classes.slice()))
-    if (this.styles?.length) {
-      const declarations = new Map<string, StyleDeclaration>()
-      collectStyles(this.styles, declarations)
-      for (const [property, value] of declarations) {
-        this.addCleanup(
-          watchValue(value, (next) => {
-            const serialized = next == null ? '' : String(next)
-            if (property.startsWith('--')) {
-              if (el.style.getPropertyValue(property) === serialized) return
-              if (next == null) el.style.removeProperty(property)
-              else el.style.setProperty(property, serialized)
-            } else if (Reflect.get(el.style, property) !== serialized) {
-              Reflect.set(el.style, property, serialized)
-            }
-          }),
-        )
-      }
-    }
-    if (this.attributes)
-      for (const [name, value] of this.attributes) {
-        this.addCleanup(
-          watchValue(value, (next) => {
-            const serialized =
-              next === false || next == null ? null : next === true ? '' : String(next)
-            if (el.getAttribute(name) === serialized) return
-            if (serialized === null) el.removeAttribute(name)
-            else el.setAttribute(name, serialized)
-          }),
-        )
-      }
-    if (this.bindings) for (const bind of this.bindings) this.addCleanup(bind())
-    if (this.handlers)
-      for (const [name, listeners] of this.handlers) {
-        for (const listener of listeners.values()) el.addEventListener(name, listener)
-      }
-  }
-  private mountElement(parent: Node, before: Node | null): E {
-    const scope: WatchScope = {}
-    widgetWatchers.set(this, scope)
-    try {
-      return this.mountRenderedContent(parent, before)
-    } catch (error) {
-      if (widgetWatchers.get(this) === scope) stopWidgetWatchers(this)
-      throw error
-    }
-  }
-  private mountRenderedContent(parent: Node, before: Node | null): E {
-    const content = this.runInWatchScope(() => this.render())
-    if (this.render !== Widget.prototype.render && content instanceof Widget) {
-      content.mountTo(parent, before)
-      const el = content.element
-      if (!el || (this.tagName !== undefined && el.localName !== this.tagName)) {
-        content.unmount()
-        throw new Error(
-          this.tagName === undefined
-            ? 'A custom widget root must produce an element'
-            : `A custom widget root must produce a <${this.tagName}> element`,
-        )
-      }
-      this.rootWidget = content
-      this.node = el as E
-      this.applyModifiers(this.node)
-      this.runInWatchScope(() => this.onMount())
-      return this.node
-    }
+  private createElement(): E {
     const el = document.createElement(this.tagName ?? 'div') as E
-    this.node = el
-    parent.insertBefore(el, before)
-    this.applyModifiers(el)
-    this.child = mountContent(content, el, null, true)
-    this.runInWatchScope(() => this.onMount())
+    if (this.hasStableRoot && isText(this.content))
+      el.insertBefore(document.createTextNode(String(this.content)), null)
     return el
   }
-  private runInWatchScope<T>(callback: () => T): T {
+
+  private inScope<T>(callback: () => T): T {
     const previous = activeWatchScope
-    const scope = widgetWatchers.get(this)
-    activeWatchScope = scope
-      ? {
-          widget: this,
-          scope,
-        }
-      : undefined
+    activeWatchScope = widgetWatchers.get(this)
     try {
-      return callback()
+      return callback.call(this)
     } finally {
       activeWatchScope = previous
     }
   }
-  private unmountElement(): void {
-    if (!this.node) return
-    stopWidgetWatchers(this)
-    this.onUnmount()
-    this.clean()
-    if (this.handlers)
-      for (const [name, listeners] of this.handlers) {
-        for (const listener of listeners.values()) this.node.removeEventListener(name, listener)
-      }
-    this.child?.dispose()
-    this.child = undefined
-    if (this.rootWidget) {
-      this.rootWidget.unmount()
-      this.rootWidget = undefined
-    } else this.node.remove()
-    this.node = undefined
-  }
-  /** @internal Whether mounting produces one persistent native root. */
-  get hasStableRoot(): boolean {
-    return this.condition === undefined && this.render === Widget.prototype.render
-  }
 
-  /** Mount a widget. Conditions have a stable anchor and truly unmount their element. */
   mountTo(parent: Node, before: Node | null = null): Node {
-    if (this.node || this.anchor) throw new Error('Widget is already mounted')
-    if (this.condition === undefined) return this.mountElement(parent, before)
-    const anchor = document.createComment('jetset:when')
-    this.anchor = anchor
-    parent.insertBefore(anchor, before)
-    this.stopCondition = watchValue(this.condition, (visible) => {
-      if (visible && !this.node) this.mountElement(parent, anchor)
-      if (!visible && this.node) this.unmountElement()
-    })
-    return anchor
-  }
-  unmount(): void {
-    this.stopCondition?.()
-    this.stopCondition = undefined
-    this.unmountElement()
-    this.clean()
-    this.anchor?.remove()
-    this.anchor = undefined
+    if (this.mounted) throw new Error('Widget is already mounted')
+    const native = this.hasStableRoot
+    if (!native || this.handlers || this.onMount !== Widget.prototype.onMount)
+      widgetWatchers.set(this, {})
+
+    let hookStarted = false
+    try {
+      const content = native ? this.content : this.inScope(this.render)
+      const forwarded = !native && content instanceof Widget
+      if (forwarded) {
+        content.mountTo(parent, before)
+        this.child = content
+        const el = content.element
+        if (!el || (this.tagName !== undefined && el.localName !== this.tagName))
+          throw new Error(
+            this.tagName === undefined
+              ? 'A custom widget root must produce an element'
+              : `A custom widget root must produce a <${this.tagName}> element`,
+          )
+        this.node = el as E
+      } else {
+        this.node = (native && this.node) || this.createElement()
+      }
+      const el = this.node
+      this.mounted = true
+      if (!forwarded) parent.insertBefore(el, before)
+      if (this.bindings) {
+        for (const binding of this.bindings) this.activate(binding)
+        if (native && this.mounted && this.bindings?.some((binding) => binding.once)) {
+          this.bindings = this.bindings.filter((binding) => !binding.once)
+          if (!this.bindings.length) this.bindings = undefined
+        }
+      }
+      if (!this.mounted) return el
+      if (this.handlers)
+        for (const { name, listener } of this.handlers) el.addEventListener(name, listener)
+      if (
+        !forwarded &&
+        !(native && isText(content)) &&
+        content != null &&
+        typeof content !== 'boolean' &&
+        !(Array.isArray(content) && content.length === 0)
+      ) {
+        const child = mountContent(content, el, null, true)
+        if (this.mounted) this.child = child
+        else disposeChild(child)
+      }
+      if (this.mounted && this.onMount !== Widget.prototype.onMount) {
+        hookStarted = true
+        this.inScope(this.onMount)
+      }
+      return el
+    } catch (error) {
+      try {
+        if (hookStarted && this.mounted) this.unmount()
+        else this.release()
+      } catch {
+        // Preserve the original mounting error.
+      }
+      throw error
+    }
   }
 
-  clean() {
-    const cleanups = this.cleanups
-    this.cleanups = undefined
-    if (!cleanups) return
-    for (const cleanup of cleanups) {
-      cleanup()
+  clean(): void {
+    if (this.bindings)
+      for (const binding of this.bindings) {
+        const stop = binding.stop
+        binding.stop = undefined
+        stop?.()
+      }
+  }
+
+  unmount(): void {
+    if (!this.mounted) return
+    stopWidgetWatchers(this)
+    try {
+      this.onUnmount()
+    } finally {
+      this.release()
+    }
+  }
+
+  private release(): void {
+    stopWidgetWatchers(this)
+    const el = this.node
+    try {
+      this.clean()
+      if (el && this.handlers)
+        for (const { name, listener } of this.handlers) el.removeEventListener(name, listener)
+      disposeChild(this.child)
+    } finally {
+      this.child = undefined
+      if (el?.parentNode) el.remove()
+      this.mounted = false
+      if (!this.hasStableRoot) this.node = undefined
     }
   }
 }

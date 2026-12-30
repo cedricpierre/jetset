@@ -188,4 +188,4 @@ The condition can be a boolean, a reactive boolean or a predicate. Branches acce
 
 A branch factory runs when the conditional expression is evaluated and that branch is selected. Prefer a stable content instance when its identity must survive a condition that remains true.
 
-The widget `.when()` modifier controls the lifecycle of a single widget. The standalone `when()` can select arbitrary content, including arrays and mapped content.
+The standalone `when()` controls the lifecycle of its selected content, including widgets, arrays and mapped content. Prefer a factory such as `when(visible, () => new Text("Visible"))` so hidden widgets are not constructed. The former widget `.when()` modifier is no longer needed.

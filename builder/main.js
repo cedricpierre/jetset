@@ -162,7 +162,7 @@ function titleOf(row, doc) {
 }
 function field(label, value, options) {
   return new Box([
-    new Box(label).tag('label').class('field-label'),
+    new Box(label, 'label').class('field-label'),
     options
       ? new Select(
           label,
@@ -220,7 +220,7 @@ class PreviewNode extends Widget {
         })
         break
       case 'RouterLink':
-        widget = new Box(row.text).tag('a').class('design-link')
+        widget = new Box(row.text, 'a').class('design-link')
         break
       case 'RouterView':
         widget = new Box([
@@ -592,7 +592,7 @@ class Builder extends Widget {
   }
   inspectorField(node, key) {
     return new Box([
-      new Box(labels[key]).tag('label').attr('for', `style-${key}`).class('field-label'),
+      new Box(labels[key], 'label').attr('for', `style-${key}`).class('field-label'),
       new Input(key, () => node.style[key] ?? '')
         .id(`style-${key}`)
         .placeholder('Default')
@@ -648,8 +648,7 @@ class Builder extends Widget {
         ? []
         : [
             new Box([
-              new Box(node.type === 'Input' ? 'Placeholder' : 'Text')
-                .tag('label')
+              new Box(node.type === 'Input' ? 'Placeholder' : 'Text', 'label')
                 .attr('for', 'node-text')
                 .class('field-label'),
               new Input('nodeText', () => node.text)
@@ -895,7 +894,7 @@ class Builder extends Widget {
         ),
         action('Download ZIP', () => void this.downloadProject(), 'primary'),
       ]).class('code-actions'),
-      new Box(new Box(this.source).tag('code')).tag('pre').class('source'),
+      new Box(new Box(this.source, 'code'), 'pre').class('source'),
       new Paragraph(
         'The ZIP contains all generated ESM files and the Jetset browser bundle. Unzip and serve over HTTP. No build step.',
       ).class('help'),
@@ -946,8 +945,7 @@ class Builder extends Widget {
   previewCanvas() {
     this.canBack.value = false
     this.canForward.value = false
-    this.previewFrame = new Box()
-      .tag('iframe')
+    this.previewFrame = new Box(undefined, 'iframe')
       .attr('src', './preview/')
       .attr('title', 'Application preview with Jetset router')
       .class('preview-frame')
@@ -1051,7 +1049,7 @@ class Builder extends Widget {
     return new Box([
       new Box([
         new Box([
-          new Box('jetset.').tag('a').attr('href', '../').class('brand'),
+          new Box('jetset.', 'a').attr('href', '../').class('brand'),
           new Text('/').class('slash'),
           new Heading('Builder').class('app-title'),
         ]).class('identity'),
@@ -1087,7 +1085,7 @@ class Builder extends Widget {
             `${this.count.value} native widgets · ${this.adapter ? 'Local project' : 'In-memory project'}`,
         ),
         new Text(this.status).attr('aria-live', 'polite').class('status'),
-        new Box('GitHub').tag('a').attr('href', 'https://github.com/cedricpierre/jetset'),
+        new Box('GitHub', 'a').attr('href', 'https://github.com/cedricpierre/jetset'),
       ]).class('footer'),
     ]).class('builder')
   }

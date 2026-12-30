@@ -8,8 +8,8 @@ export class TableCaption extends Widget<HTMLTableCaptionElement> {
 }
 
 export class TableCell extends Widget<HTMLTableCellElement> {
-  constructor(content: Content = []) {
-    super(content, 'td')
+  constructor(content: Content = [], tag: 'td' | 'th' = 'td') {
+    super(content, tag)
   }
 
   colSpan(value: Value<number>): this {
@@ -22,8 +22,7 @@ export class TableCell extends Widget<HTMLTableCellElement> {
 
 export class TableHeaderCell extends TableCell {
   constructor(content: Content = []) {
-    super(content)
-    this.tag('th')
+    super(content, 'th')
   }
 
   scope(value: Value<'row' | 'col' | 'rowgroup' | 'colgroup'>): this {

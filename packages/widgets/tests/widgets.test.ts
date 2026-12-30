@@ -79,6 +79,9 @@ class TestElement extends EventTarget {
   get nextSibling(): TestElement | null {
     return this.parentNode?.children[this.parentNode.children.indexOf(this) + 1] ?? null
   }
+  get firstChild(): TestElement | null {
+    return this.children[0] ?? null
+  }
   get textContent(): string {
     return this.data + this.children.map((node) => node.textContent).join('')
   }
@@ -273,7 +276,7 @@ test('Box is a style-free native primitive with no extra wrapper or fixed div ty
     'span',
   ])
   box.unmount()
-  const anchor = new Box('External').tag('a').attr('href', 'https://example.test')
+  const anchor = new Box('External', 'a').attr('href', 'https://example.test')
   expect(mount(anchor).localName).toBe('a')
   expect(element(anchor).href).toBe('https://example.test')
   anchor.unmount()

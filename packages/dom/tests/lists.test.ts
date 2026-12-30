@@ -40,6 +40,9 @@ class TestNode {
     return document
   }
 
+  get firstChild(): TestNode | null {
+    return this.children[0] ?? null
+  }
   get childNodes(): readonly TestNode[] {
     return this.children
   }
@@ -244,14 +247,14 @@ test('renders fresh widgets for immutable replacements with the same data id', (
 test('moves conditional anchors and preserves widgets alongside mixed content', () => {
   const show = reactive(false)
   const label = reactive('-')
-  const a = new Text('A').when(show)
+  const a = when(show, () => new Text('A'))
   const b = new Text('B')
   const rows = reactive([
-    a,
-    b,
+    'A',
+    'B',
   ])
   const box = new Box([
-    rows.map((row) => row),
+    rows.map((row) => (row === 'A' ? a : b)),
     label,
     '!',
   ])
@@ -460,7 +463,7 @@ test('stops onMount watchers for the unmounted widget and recreates them on remo
     }
   }
 
-  const first = new Label('first').when(visible)
+  const first = new Box(when(visible, () => new Label('first')))
   const second = new Label('second')
   first.mountTo(parent)
   second.mountTo(parent)
@@ -504,7 +507,8 @@ test('removes row and mapping anchors when an initial row fails to mount', () =>
   const box = new Box(rows.map((row) => row))
 
   expect(() => box.mountTo(parent)).toThrow('row failed')
-  expect(box.element?.childNodes.length).toBe(0)
+  expect(box.element).toBeUndefined()
+  expect(parent.childNodes.length).toBe(0)
   expect(first.element).toBeUndefined()
   rows.value.pop()
   expect(first.element).toBeUndefined()
@@ -939,4 +943,204 @@ test('uses only mapping boundaries for stable widget and primitive rows', () => 
     box.unmount()
   }
   expect(parent.childNodes.length).toBe(0)
+})
+
+test('when constructs only selected widget branches and disposes their lifecycle', () => {
+  const visible = reactive(false)
+  let constructed = 0
+  let mounted = 0
+  let unmounted = 0
+  class Lazy extends Text {
+    constructor() {
+      super('A')
+      constructed++
+    }
+    override onMount() {
+      mounted++
+    }
+    override onUnmount() {
+      unmounted++
+    }
+  }
+  const box = new Box([
+    'before',
+    when(visible, () => new Lazy()),
+    'after',
+  ])
+  expect(constructed).toBe(0)
+  box.mountTo(parent)
+  expect(constructed).toBe(0)
+  expect(operations.comments).toBe(1)
+  expect(parent.textContent).toBe('beforeafter')
+  visible.value = true
+  expect(parent.textContent).toBe('beforeAafter')
+  expect(constructed).toBe(1)
+  expect(mounted).toBe(1)
+  visible.value = false
+  expect(unmounted).toBe(1)
+  visible.value = true
+  expect(constructed).toBe(2)
+  box.unmount()
+  expect(unmounted).toBe(2)
+  expect(parent.textContent).toBe('')
+})
+
+test('rolls back a failed mount and allows retry with the same widgets', () => {
+  const label = reactive('a')
+  let fail = true
+  let unmounts = 0
+  class Broken extends Text {
+    override onMount() {
+      if (fail) throw new Error('failed hook')
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const first = new Text(label)
+  const broken = new Broken('B')
+  const root = new Box([
+    first,
+    broken,
+  ])
+  expect(() => root.mountTo(parent)).toThrow('failed hook')
+  expect(parent.childNodes.length).toBe(0)
+  expect(root.element).toBeUndefined()
+  expect(first.element).toBeUndefined()
+  expect(broken.element).toBeUndefined()
+  expect(unmounts).toBe(1)
+  label.value = 'next'
+  fail = false
+  root.mountTo(parent)
+  expect(parent.textContent).toBe('nextB')
+  root.unmount()
+})
+
+test('retains the actual forwarded widget and removes its DOM root only once', () => {
+  const child = new Text('root')
+  class Composite extends Widget {
+    override render() {
+      return child
+    }
+  }
+  const widget = new Composite()
+  widget.mountTo(parent)
+  const el = child.element
+  if (!el) throw new Error('Expected mounted child')
+  expect(widget.element).toBe(el)
+  expect(
+    (
+      widget as unknown as {
+        child: unknown
+      }
+    ).child,
+  ).toBe(child)
+  let removals = 0
+  const remove = el.remove.bind(el)
+  el.remove = () => {
+    removals++
+    remove()
+  }
+  widget.unmount()
+  expect(removals).toBe(1)
+  expect(parent.childNodes.length).toBe(0)
+  expect(child.element).toBeUndefined()
+  widget.mountTo(parent)
+  expect(widget.element).toBe(el)
+  removals = 0 // The test DOM calls remove during insertion as well.
+  widget.unmount()
+  expect(removals).toBe(1)
+})
+
+test('releases a child that unmounts its parent during mounting', () => {
+  let root: Box
+  let unmounts = 0
+  class Child extends Text {
+    override onMount() {
+      root.unmount()
+    }
+    override onUnmount() {
+      unmounts++
+    }
+  }
+  const child = new Child('child')
+  root = new Box(child)
+  root.mountTo(parent)
+  expect(parent.childNodes.length).toBe(0)
+  expect(root.element).toBeUndefined()
+  expect(child.element).toBeUndefined()
+  expect(unmounts).toBe(1)
+})
+
+test('child lifecycle reads do not subscribe the parent expression', () => {
+  const unrelated = reactive(0)
+  const visible = reactive(true)
+  let evaluations = 0
+  class Child extends Text {
+    override onMount() {
+      void unrelated.value
+    }
+    override onUnmount() {
+      void unrelated.value
+    }
+  }
+  const box = new Box(() => {
+    evaluations++
+    return visible.value ? new Child('child') : undefined
+  })
+  box.mountTo(parent)
+  unrelated.value++
+  expect(evaluations).toBe(1)
+  visible.value = false
+  unrelated.value++
+  expect(evaluations).toBe(2)
+  box.unmount()
+})
+
+test('nested reactive arrays track structural changes without tracking child hooks', () => {
+  const items = reactive([
+    'a',
+  ])
+  const unrelated = reactive(0)
+  let mounts = 0
+  class Child extends Text {
+    override onMount() {
+      mounts++
+      void unrelated.value
+    }
+  }
+  const box = new Box(() => [
+    new Child('x'),
+    items.value,
+  ])
+  box.mountTo(parent)
+  unrelated.value++
+  expect(mounts).toBe(1)
+  items.value.push('b')
+  expect(parent.textContent).toBe('xab')
+  items.value[0] = 'c'
+  expect(parent.textContent).toBe('xcb')
+  box.unmount()
+  items.value.pop()
+  expect(parent.textContent).toBe('')
+})
+
+test('reactive text keeps one node and skips equivalent serialized values', () => {
+  const value = reactive<string | number>(1)
+  const label = new Text(value)
+  label.mountTo(parent)
+  const node = label.element?.firstChild
+  if (!node) throw new Error('Missing reactive text node')
+  expect(operations.comments).toBe(0)
+  value.value = '1'
+  expect(operations.textWrites).toBe(0)
+  value.value = 'two'
+  expect(label.element?.firstChild).toBe(node)
+  expect(operations.textWrites).toBe(1)
+  label.unmount()
+  value.value = 'three'
+  expect(operations.textWrites).toBe(1)
+  label.mountTo(parent)
+  expect(parent.textContent).toBe('three')
+  label.unmount()
 })

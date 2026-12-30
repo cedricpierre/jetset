@@ -89,15 +89,14 @@ export class Inventory extends Widget {
                 new TableCell(product.reorder).class('numeric'),
                 new TableCell(() => money(product.price.value)).class('numeric'),
                 new TableCell(
-                  new Box(() =>
-                    product.stock.value <= product.reorder.value ? 'Low stock' : 'In stock',
-                  )
-                    .tag('span')
-                    .class(() =>
-                      product.stock.value <= product.reorder.value
-                        ? 'badge status-low'
-                        : 'badge status-shipped',
-                    ),
+                  new Box(
+                    () => (product.stock.value <= product.reorder.value ? 'Low stock' : 'In stock'),
+                    'span',
+                  ).class(() =>
+                    product.stock.value <= product.reorder.value
+                      ? 'badge status-low'
+                      : 'badge status-shipped',
+                  ),
                 ),
               ]),
           ),
