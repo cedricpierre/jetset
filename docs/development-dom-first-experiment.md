@@ -288,3 +288,23 @@ Two isolated follow-up runs used the same sample counts. The second reversed the
 | conditional-hidden |        9.65 → 8.60 |    4.45 → 4.40 |
 
 A separate update test changed one shared reference ten times across 3,000 mounted text widgets and checked the final text and teardown. The median for all ten changes was 85.50 → 88.10 ms. The initial text improvement did not reproduce. Both targeted runs showed slower construction + mounting for text. The reliable result here is the removal of unintended lifecycle dependencies. Timings exclude layout and paint.
+
+## Phase 8 — Reactive effects and scheduling
+
+The scheduler drains the live pending Set in a single pass. Each effect stores the last flush ID and run count for cycle detection, replacing the per-flush Map. An array and cursor replace the effect's dependency Set. Each run retains the matching prefix of dependencies, disconnects the suffix on a mismatch and trims unused entries on exit, including exceptions. Subscriber sets still deduplicate repeated reads. The primitive Proxy path and public API are unchanged. The tradeoff is three numeric fields per effect. No heap savings were measured.
+
+The full check passed with 205 tests. New tests exercise reordered and shortened dependency lists, cleanup after exceptions, cancellation and rescheduling during a flush, and self-disposal.
+
+### Chromium 140 measurements against phase 7 (1ad4ced)
+
+For ten synchronous changes to one shared reference with 3,000 mounted Text widgets, the median time in milliseconds across 24 alternating samples after six warm-ups was 63.05 → 27.60, 56.20 → 23.70 and 61.90 → 21.60. Run `node scripts/benchmark-reactivity.mjs baseline.js candidate.js` with two browser bundles. The timer excludes construction, teardown, layout and paint. The script checks final text and teardown. Two separate propagation tests with 10,000 effects sharing one source and no DOM measured 33.50 → 3.80 and 25.50 → 2.30 ms per write (31 measured samples).
+
+Targeted construction + mount medians for 3,000 rows, in milliseconds, using the widget benchmark with layout disabled and bundle order reversed in the second run. Verification work overlapped part of the second run.
+
+| Scenario            |         Run 1 |         Run 2 |
+| ------------------- | ------------: | ------------: |
+| Reactive text       | 25.05 → 24.55 | 36.15 → 37.55 |
+| Conditional visible | 18.10 → 11.40 | 30.35 → 28.90 |
+| Conditional hidden  |   2.90 → 2.10 |   8.05 → 9.25 |
+
+The improvement is consistent for repeated updates. Initial reactive text mounting shows no reliable gain. Reactive text teardown took longer in both runs (1.90 → 2.85 and 4.85 → 5.85 ms).

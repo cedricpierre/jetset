@@ -53,7 +53,10 @@ type Dependency = Set<Subscription>
 type Effect = {
   active: boolean
   running: boolean
-  deps: Set<Dependency>
+  cursor: number
+  lastFlush: number
+  runs: number
+  deps: Dependency[]
   invalidate: (() => void) | undefined
   run(): void
 }
@@ -62,20 +65,24 @@ type Effect = {
 const weakSubscriptions = new WeakMap<Effect, WeakRef<Effect>>()
 const derivedFinalizer = new FinalizationRegistry<{
   subscription: WeakRef<Effect>
-  deps: Set<Dependency>
+  deps: Dependency[]
 }>(({ subscription, deps }) => {
   for (const dep of deps) dep.delete(subscription)
 })
 let active: Effect | undefined
 let batchDepth = 0
 let flushing = false
+let flushId = 0
 const pending = new Set<Effect>()
 const MAX_UPDATES_PER_FLUSH = 100
 
-function clear(effect: Effect): void {
+// Keep the prefix read in the same order. Only disconnect the unused suffix.
+function trim(effect: Effect, keep: number): void {
+  const { deps } = effect
+  if (deps.length <= keep) return
   const subscription = weakSubscriptions.get(effect) ?? effect
-  for (const dep of effect.deps) dep.delete(subscription)
-  effect.deps.clear()
+  for (let i = keep; i < deps.length; i++) deps[i]?.delete(subscription)
+  deps.length = keep
 }
 function track(target: object, key: PropertyKey): void {
   if (!active?.active) return
@@ -89,34 +96,39 @@ function track(target: object, key: PropertyKey): void {
     observers = new Set()
     keys.set(key, observers)
   }
-  const subscription = weakSubscriptions.get(active) ?? active
-  if (!observers.has(subscription)) {
-    observers.add(subscription)
-    active.deps.add(observers)
+  const { deps, cursor } = active
+  if (deps[cursor] === observers) {
+    active.cursor++
+    return
   }
+  if (cursor && deps[cursor - 1] === observers) return
+  trim(active, cursor)
+  const subscription = weakSubscriptions.get(active) ?? active
+  if (observers.has(subscription)) return
+  observers.add(subscription)
+  deps.push(observers)
+  active.cursor++
 }
 function flush(): void {
   if (batchDepth || flushing || !pending.size) return
   flushing = true
-  const updates = new Map<Effect, number>()
+  flushId++
   let failure:
     | {
         error: unknown
       }
     | undefined
   try {
-    while (pending.size) {
-      // Remove only the effect about to run, so cascading writes deduplicate pending effects.
-      const observer = pending.values().next().value
-      if (!observer) break
+    // A live Set iterator also visits effects enqueued by cascading writes.
+    for (const observer of pending) {
       pending.delete(observer)
       if (!observer.active) continue
-      const count = (updates.get(observer) ?? 0) + 1
-      if (count > MAX_UPDATES_PER_FLUSH) {
+      observer.runs = observer.lastFlush === flushId ? observer.runs + 1 : 1
+      observer.lastFlush = flushId
+      if (observer.runs > MAX_UPDATES_PER_FLUSH) {
         pending.clear()
         throw new Error('Reactive update cycle detected')
       }
-      updates.set(observer, count)
       try {
         observer.run()
       } catch (error) {
@@ -180,11 +192,14 @@ function createEffect(fn: () => void, invalidate?: () => void): Effect {
   const observer: Effect = {
     active: true,
     running: false,
-    deps: new Set(),
+    deps: [],
+    cursor: 0,
+    lastFlush: 0,
+    runs: 0,
     invalidate,
     run() {
       if (!observer.active || observer.running) return
-      clear(observer)
+      observer.cursor = 0
       observer.running = true
       const previous = active
       active = observer
@@ -193,6 +208,7 @@ function createEffect(fn: () => void, invalidate?: () => void): Effect {
       } finally {
         active = previous
         observer.running = false
+        trim(observer, observer.cursor)
       }
     },
   }
@@ -204,7 +220,7 @@ function observe(fn: () => void): () => void {
   const dispose = () => {
     observer.active = false
     pending.delete(observer)
-    clear(observer)
+    trim(observer, 0)
   }
   try {
     observer.run()

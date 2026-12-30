@@ -242,3 +242,111 @@ test('mapped rows preserve frozen fields and unwrap direct reactive assignments'
     stop()
   }
 })
+
+test('reuses dependencies across repeated reads, reordering and shorter branches', () => {
+  const mode = reactive(0)
+  const a = reactive(1)
+  const b = reactive(2)
+  const c = reactive(3)
+  let evaluations = 0
+  const total = reactive(() => {
+    evaluations++
+    if (mode.value === 0) return a.value + b.value + a.value + c.value
+    if (mode.value === 1) return c.value + a.value + a.value
+    return c.value
+  })
+  const seen: number[] = []
+  const stop = watch(() => seen.push(total.value))
+  try {
+    a.value = 2
+    mode.value = 1
+    b.value++
+    expect(evaluations).toBe(3)
+    a.value = 3
+    mode.value = 2
+    a.value++
+    expect(evaluations).toBe(5)
+    c.value++
+    expect(seen).toEqual([
+      7,
+      9,
+      7,
+      9,
+      3,
+      4,
+    ])
+  } finally {
+    stop()
+  }
+})
+
+test('drops stale dependencies even when a shorter effect throws', () => {
+  const fail = reactive(false)
+  const source = reactive(0)
+  let calls = 0
+  const stop = watch(() => {
+    calls++
+    if (fail.value) throw new Error('short branch')
+    void source.value
+  })
+  try {
+    expect(() => {
+      fail.value = true
+    }).toThrow('short branch')
+    source.value++
+    expect(calls).toBe(2)
+    fail.value = false
+    source.value++
+    expect(calls).toBe(4)
+  } finally {
+    stop()
+  }
+})
+
+test('a live flush skips cancelled effects and revisits a previously run effect', () => {
+  const a = reactive(0)
+  const b = reactive(0)
+  const seen: number[] = []
+  const stopA = watch(a, (value) => seen.push(value))
+  const stopB = watch(b, () => {
+    stopCancelled()
+    a.value++
+  })
+  const stopCancelled = watch(b, () => seen.push(-1))
+  try {
+    batch(() => {
+      a.value = 1
+      b.value = 1
+    })
+    expect(seen).toEqual([
+      1,
+      2,
+    ])
+    for (let i = 0; i < 150; i++) a.value++
+    expect(seen).toHaveLength(152)
+  } finally {
+    stopA()
+    stopB()
+    stopCancelled()
+  }
+})
+
+test('stopping an effect during its run releases both retained and new dependencies', () => {
+  const a = reactive(false)
+  const b = reactive(0)
+  const c = reactive(0)
+  let calls = 0
+  const stop = watch(() => {
+    calls++
+    if (a.value) {
+      void b.value
+      stop()
+    }
+    void c.value
+  })
+  a.value = true
+  b.value++
+  c.value++
+  a.value = false
+  expect(calls).toBe(2)
+})
