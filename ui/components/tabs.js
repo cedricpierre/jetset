@@ -1,4 +1,4 @@
-import { Box, Button, reactive } from '../../dist/index.js'
+import { Box, Button, isReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Tabs extends Box {
@@ -73,11 +73,16 @@ export class Tabs extends Box {
     content,
     { id = 'jetset-tab-panel', labelledBy = 'jetset-tab-1', hidden = false } = {},
   ) {
+    const hiddenAttribute = (value) => (typeof value === 'boolean' ? (value ? '' : null) : value)
+    const visibility =
+      isReactive(hidden) || typeof hidden === 'function'
+        ? () => hiddenAttribute(toValue(hidden))
+        : hiddenAttribute(hidden)
     return new Box(content, 'div')
       .attr('id', id)
       .attr('role', 'tabpanel')
       .attr('aria-labelledby', labelledBy)
-      .attr('hidden', hidden)
+      .attr('hidden', visibility)
       .class(ui.tw.tabs.panel)
   }
 }

@@ -44,7 +44,7 @@ export class Textarea extends NativeTextarea {
     this.#disabled = reactive(disabled)
     this.#readOnly = reactive(readOnly)
     this.#highlight = reactive(highlight)
-    this.placeholder(this.#placeholder).rows(this.#rows)
+    this.attr('placeholder', this.#placeholder).attr('rows', this.#rows)
     styleField(this, {
       color: this.#color,
       variant: this.#variant,
@@ -53,7 +53,7 @@ export class Textarea extends NativeTextarea {
       disabled: this.#disabled,
       highlight: this.#highlight,
     })
-    this.readOnly(this.#readOnly)
+    this.attr('readonly', this.#readOnly)
     this.class('min-h-28 resize-y')
   }
 }

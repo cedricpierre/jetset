@@ -11,7 +11,7 @@ export class Carousel extends Box {
             .attr('role', 'group')
             .attr('aria-roledescription', 'slide')
             .attr('aria-label', `${index + 1} of ${items.length}`)
-            .attr('hidden', () => index !== selection.value)
+            .attr('hidden', () => (index !== selection.value ? '' : null))
             .class(ui.tw.carousel.slide),
         ),
         'div',

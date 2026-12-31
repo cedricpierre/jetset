@@ -36,7 +36,7 @@ export class Select extends Field<HTMLSelectElement> {
     },
   ) {
     super(options, 'select')
-    this.name(name)
+    this.attr('name', name)
     this.multiple = config?.multiple ?? false
     if (this.multiple) this.attr('multiple', true)
     if (value === undefined) return
@@ -66,10 +66,6 @@ export class Select extends Field<HTMLSelectElement> {
         },
       )
     }
-  }
-
-  autocomplete(value: Value<string>): this {
-    return this.attr('autocomplete', value)
   }
 
   private applySelection(element: HTMLSelectElement): void {

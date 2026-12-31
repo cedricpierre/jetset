@@ -9,7 +9,7 @@ Apply these rules to all changes in this repository. Read [architecture](docs/ar
 - Preserve the Proxy-based primitive path and the single `reactive()` API. A getter creates a lazy, cached, read-only reference, not a second reactive system.
 - Keep native roots persistent, one DOM reference per widget and explicit mount state. Route modifiers and control bindings through `this.bind()` rather than separate registries or observers.
 - Allocate collections, watchers, listeners and anchors only where necessary. Use weak ownership for object-lifetime metadata, not as a substitute for explicit cleanup.
-- Preserve reactive list identity, native browser semantics, and lifecycle cleanup. Use standalone `when()` and reactive `.map(factory, key?)`; do not recreate retired APIs.
+- Follow HTML semantics and native attribute names; prefer `attr()` over redundant attribute modifier aliases. Preserve reactive list identity, native browser semantics, and lifecycle cleanup. Use standalone `when()` and reactive `.map(factory, key?)`; do not recreate retired APIs.
 - Keep public signatures strict and predictable; follow Bun, TypeScript and Biome configuration. No `any`, non-null assertions or suppression to hide a design defect.
 
 ## Work protocol

@@ -26,7 +26,7 @@ export class Progress extends NativeProgress {
     this.#color = reactive(color)
     this.#size = reactive(size)
     this.#indeterminate = reactive(indeterminate)
-    this.max(() => this.#max.value)
+    this.attr('max', () => this.#max.value)
     this.attr('aria-label', this.#label)
     this.attr('aria-valuemin', '0')
     this.attr('aria-valuemax', () => String(this.#max.value))

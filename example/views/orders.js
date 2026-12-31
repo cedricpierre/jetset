@@ -186,9 +186,9 @@ export class NewOrder extends Widget {
         message(this.error),
         new Box([
           new Button('Create & reserve stock')
-            .type('submit')
+            .attr('type', 'submit')
             .class('primary')
-            .disabled(() => !this.customer.value || !this.cart.value.length),
+            .attr('disabled', () => !this.customer.value || !this.cart.value.length),
           routeLink('Cancel', 'orders'),
         ]).class('form-actions'),
       ])

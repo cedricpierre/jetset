@@ -16,20 +16,4 @@ export class Textarea extends Field<HTMLTextAreaElement> {
       },
     )
   }
-
-  placeholder(value: Value<string>): this {
-    return this.attr('placeholder', value)
-  }
-  autocomplete(value: Value<string>): this {
-    return this.attr('autocomplete', value)
-  }
-  rows(value: Value<number>): this {
-    return this.attr('rows', value)
-  }
-  cols(value: Value<number>): this {
-    return this.attr('cols', value)
-  }
-  readOnly(value: Value<boolean> = true): this {
-    return this.attr('readonly', value)
-  }
 }

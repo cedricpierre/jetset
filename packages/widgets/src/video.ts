@@ -7,11 +7,7 @@ import type { Track } from './track.js'
 export class Video extends Media<HTMLVideoElement> {
   constructor(source?: Value<string>, content: NativeContent<Source | Track> = []) {
     super(content, 'video')
-    if (source !== undefined) this.src(source)
-    this.controls()
-  }
-
-  poster(value: Value<string>): this {
-    return this.attr('poster', value)
+    if (source !== undefined) this.attr('src', source)
+    this.attr('controls', true)
   }
 }

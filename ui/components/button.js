@@ -62,7 +62,7 @@ export class Button extends NativeButton {
     this.attr('aria-label', label)
     this.attr('aria-pressed', () => (this.#active.value ? 'true' : null))
     this.attr('aria-busy', () => (this.#loading.value ? 'true' : null))
-    this.disabled(() => this.#disabled.value || this.#loading.value)
+    this.attr('disabled', () => this.#disabled.value || this.#loading.value)
   }
 
   render() {

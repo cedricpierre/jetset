@@ -449,12 +449,12 @@ test('lists and tables mount native typed children with no HTML wrappers', () =>
   ])
   list.unmount()
 
-  const header = new TableHeaderCell('Name').scope('col')
+  const header = new TableHeaderCell('Name').attr('scope', 'col')
   const table = new Table([
     new TableCaption('People'),
-    new TableColumnGroup(new TableColumn().span(1)),
+    new TableColumnGroup(new TableColumn().attr('span', 1)),
     new TableHead(new TableRow(header)),
-    new TableBody(new TableRow(new TableCell('Ada').colSpan(2).rowSpan(1))),
+    new TableBody(new TableRow(new TableCell('Ada').attr('colspan', 2).attr('rowspan', 1))),
     new TableFoot(new TableRow(new TableCell('Total'))),
   ])
   expect(mount(table).children.map((child) => child.localName)).toEqual([
@@ -471,7 +471,7 @@ test('lists and tables mount native typed children with no HTML wrappers', () =>
 
 test('native controls share writable binding behavior and do not write into derived refs', () => {
   const data = reactive('initial')
-  const input = new Input('name', data).placeholder('Name').autocomplete('name')
+  const input = new Input('name', data).attr('placeholder', 'Name').attr('autocomplete', 'name')
   const node = mount(input)
   expect(node.value).toBe('initial')
   node.value = 'edited'
@@ -589,7 +589,7 @@ test('multiple selects bind arrays, datalist composes options, unbound selects k
   const options = [
     new Option('A', 'a'),
     new Option('B', 'b'),
-    new Option('C', 'c').disabled(),
+    new Option('C', 'c').attr('disabled', true),
   ]
   const select = new Select('items', options, selected, {
     multiple: true,
@@ -614,7 +614,7 @@ test('multiple selects bind arrays, datalist composes options, unbound selects k
   expect(mount(datalist).options[0]?.value).toBe('Suggestion')
   expect(element(datalist).getAttribute('id')).toBe('suggestions')
   datalist.unmount()
-  const unbound = new Select('native', new Option('A').selected())
+  const unbound = new Select('native', new Option('A').attr('selected', true))
   expect(mount(unbound).value).toBe('A')
   expect(observers.size).toBe(0)
   unbound.unmount()
@@ -641,11 +641,14 @@ test('dialog, details and media expose native functionality without custom prese
   expect(state.value).toBe(false)
   details.unmount()
 
-  const track = new Track('/captions.vtt').kind('captions').srclang('en').default()
+  const track = new Track('/captions.vtt')
+    .attr('kind', 'captions')
+    .attr('srclang', 'en')
+    .attr('default', true)
   const video = new Video(undefined, [
-    new Source('/clip.mp4').type('video/mp4'),
+    new Source('/clip.mp4').attr('type', 'video/mp4'),
     track,
-  ]).poster('/cover.webp')
+  ]).attr('poster', '/cover.webp')
   expect(mount(video).children.map((child) => child.localName)).toEqual([
     'source',
     'track',
@@ -653,13 +656,12 @@ test('dialog, details and media expose native functionality without custom prese
   expect(element(video).hasAttribute('controls')).toBe(true)
   expect(element(track).hasAttribute('default')).toBe(true)
   video.unmount()
-  const audio = new Audio('/song.ogg').controls(false)
+  const audio = new Audio('/song.ogg').attr('controls', false)
   const audioWidget = mount(audio)
-  expect(audioWidget.hasAttribute('controls')).toBe(true)
-  expect(audioWidget.getAttribute('controls')).toBe('false')
+  expect(audioWidget.hasAttribute('controls')).toBe(false)
   audio.unmount()
   const picture = new Picture([
-    new Source().srcset('/large.webp'),
+    new Source().attr('srcset', '/large.webp'),
     new Image('/small.webp'),
   ])
   expect(mount(picture).children.map((child) => child.localName)).toEqual([
@@ -671,17 +673,28 @@ test('dialog, details and media expose native functionality without custom prese
 
 test('native numeric indicators and form modifiers are reactive attributes', () => {
   const value = reactive<number | undefined>(25)
-  const progress = new Progress(value).max(100)
+  const progress = new Progress(value).attr('max', 100)
   const node = mount(progress)
   expect(node.getAttribute('value')).toBe('25')
   value.value = undefined
   expect(node.hasAttribute('value')).toBe(false)
   progress.unmount()
-  const meter = new Meter(50).min(0).max(100).low(20).high(80).optimum(50)
+  const meter = new Meter(50)
+    .attr('min', 0)
+    .attr('max', 100)
+    .attr('low', 20)
+    .attr('high', 80)
+    .attr('optimum', 50)
   expect(mount(meter).getAttribute('optimum')).toBe('50')
   meter.unmount()
-  const button = new Button('Send').type('submit').name('submit').value('send')
-  const form = new Form(button).action('/send').method('post').noValidate()
+  const button = new Button('Send')
+    .attr('type', 'submit')
+    .attr('name', 'submit')
+    .attr('value', 'send')
+  const form = new Form(button)
+    .attr('action', '/send')
+    .attr('method', 'post')
+    .attr('novalidate', true)
   expect(mount(form).getAttribute('method')).toBe('post')
   expect(element(button).getAttribute('type')).toBe('submit')
   form.unmount()

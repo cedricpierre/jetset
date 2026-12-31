@@ -662,7 +662,7 @@ test('deep watch handles cycles and dynamic replacement', () => {
     value: 1,
   }
   node.self = node
-  const state = reactive(node)
+  const state = reactive<typeof node>(node)
   const seen: number[] = []
   const stop = watch(state, (value) => seen.push(value.value), {
     deep: true,

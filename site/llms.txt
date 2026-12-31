@@ -27,7 +27,7 @@
 - Use reactive(() => expression) for lazy, cached, read-only derived state.
 - Pass reactive references or getter functions to widget content and modifiers for live bindings.
 - Use reactiveArray.map(factory, key?) for identity-preserving widget lists, and when(...) for conditional content. The optional key is a source property name or selector (e.g. users.map(u => new Text(u.name), "id")); keyed plain-record bindings follow immutable replacements without remounting widgets. Explicit keys must be unique strings, numbers or symbols; selectors may return a reactive reference. Without a key, identity is the original item.
-- Use .style({...}), .class(...), .attr(...) and .on(...) for CSS, classes, attributes and native events.
+- Use .style({...}), .class(...), .attr(...) and .on(...) for CSS, classes, attributes and native events. Use HTML names in .attr(name, value); JavaScript booleans control presence for HTML boolean attributes, other attributes stringify, and null/undefined remove. Do not generate native attribute alias methods such as .disabled() or .placeholder().
 - Use class MyWidget extends Widget with render(), onMount() and onUnmount() for composition and explicit resource lifecycles.
 - Use .element to access a mounted native element for integration with browser libraries.
 - Keep layout and visual styling in application CSS. Box is an unstyled generic native container.

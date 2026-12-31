@@ -42,7 +42,7 @@ export class TextInput extends NativeInput {
     this.#disabled = reactive(disabled)
     this.#readOnly = reactive(readOnly)
     this.#highlight = reactive(highlight)
-    this.placeholder(this.#placeholder)
+    this.attr('placeholder', this.#placeholder)
     styleField(this, {
       color: this.#color,
       variant: this.#variant,
@@ -51,6 +51,6 @@ export class TextInput extends NativeInput {
       disabled: this.#disabled,
       highlight: this.#highlight,
     })
-    this.readOnly(this.#readOnly)
+    this.attr('readonly', this.#readOnly)
   }
 }

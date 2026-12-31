@@ -5,7 +5,7 @@ export class Radio extends Field<HTMLInputElement> {
   /** Give a group the same name and share one selection across its options. */
   constructor(name: Value<string>, value: string, selected?: Value<string | undefined>) {
     super([], 'input')
-    this.attr('type', 'radio').name(name).attr('value', value)
+    this.attr('type', 'radio').attr('name', name).attr('value', value)
 
     if (selected === undefined) return
     this.bind(

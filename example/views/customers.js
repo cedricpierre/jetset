@@ -102,7 +102,7 @@ export class NewCustomer extends Widget {
         ]).class('fields'),
         message(this.error),
         new Box([
-          new Button('Create customer').type('submit').class('primary'),
+          new Button('Create customer').attr('type', 'submit').class('primary'),
           routeLink('Cancel', 'customers'),
         ]).class('form-actions'),
       ])

@@ -17,8 +17,4 @@ export class Checkbox extends Field<HTMLInputElement> {
       },
     )
   }
-
-  value(value: Value<string>): this {
-    return this.attr('value', value)
-  }
 }

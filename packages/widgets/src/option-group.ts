@@ -7,8 +7,4 @@ export class OptionGroup extends Widget<HTMLOptGroupElement> {
     super(content, 'optgroup')
     this.attr('label', label)
   }
-
-  disabled(value: Value<boolean> = true): this {
-    return this.attr('disabled', value)
-  }
 }

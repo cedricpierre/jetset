@@ -99,7 +99,7 @@ class Quickstart extends Widget {
               ),
             ).class('file-tabs'),
             new Button('Copy')
-              .disabled(() => !this.source.value)
+              .attr('disabled', () => !this.source.value)
               .on('click', () => void this.copySource())
               .class('copy-source'),
           ]).class('editor-bar'),

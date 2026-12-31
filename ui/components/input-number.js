@@ -19,7 +19,7 @@ export class InputNumber extends Input {
     this.attr('min', () => (this.#min.value === undefined ? null : String(this.#min.value)))
     this.attr('max', () => (this.#max.value === undefined ? null : String(this.#max.value)))
     this.attr('step', () => String(this.#step.value))
-      .placeholder(this.#placeholder)
+      .attr('placeholder', this.#placeholder)
       .class(ui.tw.field.base)
   }
 }

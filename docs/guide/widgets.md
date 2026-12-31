@@ -78,13 +78,13 @@ const save = new Button('Save')
     padding: '12px',
     opacity: () => (loading.value ? 0.6 : 1),
   })
-  .disabled(loading)
+  .attr('disabled', loading)
   .data('action', 'save')
 ```
 
 Use `.class()` for classes, `.style()` for CSS properties, `.attr()` for native attributes and `.on()` for native browser events. Reactive references and functions can bind supported modifier values.
 
-`.attr()` stringifies values like the native `setAttribute()` method: booleans become `"true"` and `"false"`. HTML boolean attributes are enabled by presence, so `.attr('disabled', false)` still leaves the attribute present; pass `null` or `undefined` to remove it. For live form values and checked states, bind the control's constructor argument; HTML attributes such as `checked` describe initial defaults.
+Use HTML attribute names with `.attr()`. For standard HTML boolean attributes, a JavaScript boolean sets presence (`true`) or removes the attribute (`false`). Other attributes, including ARIA, `draggable`, and `contenteditable`, serialize booleans as strings. `null` and `undefined` remove any attribute. Strings are preserved as supplied: `'false'` is still present on a boolean HTML attribute. `hidden` is enumerated; use `''`, `'until-found'`, or `null` for ordinary hiding, hidden-until-found, or showing. For live form values and checked states, bind the control's constructor argument; HTML attributes such as `checked` describe defaults.
 
 Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript derives property names from the native DOM library. Values are CSS strings (or zero and numbers for common unitless properties); the browser validates individual CSS keywords and syntax. Custom properties keep their `--name` spelling.
 

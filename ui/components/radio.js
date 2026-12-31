@@ -25,7 +25,7 @@ export class Radio extends NativeRadio {
       () => (this.#disabled.value ? ui.tw.checkbox.disabled : ''),
     ])
     this.attr('aria-label', String(label))
-    this.disabled(() => this.#disabled.value)
+    this.attr('disabled', () => this.#disabled.value)
     this.attr('data-color', () =>
       ui.tw.checkbox.colors[this.#color.value] ? this.#color.value : 'primary',
     )

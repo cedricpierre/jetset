@@ -38,8 +38,8 @@ export class Checkbox extends NativeCheckbox {
       () => (this.#disabled.value ? ui.tw.checkbox.disabled : ''),
     ])
     if (label) this.attr('aria-label', label)
-    if (value !== undefined) this.value(String(value))
-    this.disabled(() => this.#disabled.value)
+    if (value !== undefined) this.attr('value', String(value))
+    this.attr('disabled', () => this.#disabled.value)
     this.attr('aria-invalid', () => (this.#invalid.value ? 'true' : null))
     this.attr('aria-checked', () => (this.#indeterminate.value ? 'mixed' : null))
     this.attr('data-color', () =>
