@@ -18,13 +18,13 @@ example/, site/   -> built public entry
 
 Bun 1.2.15 bundles `packages/index.ts` into standard ESM; TypeScript emits declarations. There is one root `package.json`, with no runtime dependencies. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
 
-| Module | Responsibility | Primary source |
-| --- | --- | --- |
-| core | Reactive state, tracking, scheduling, projections, lazy conditionals | `core/src/reactivity.ts`, `mapping.ts`, `when.ts` |
-| dom | Native element identity, composition, binding, mounting, range reconciliation, scoped disposal | `dom/src/widget.ts`, `binding.ts`, `content.ts`, `mapping.ts`, `scope.ts` |
-| widgets | Typed, style-neutral native HTML primitives and controls | `widgets/src/` |
-| router | URL resolution, matching, navigation, browser ownership and native router widgets | `router/src/` |
-| store | Shared writable state and optional synchronous JSON persistence | `store/src/index.ts` |
+| Module  | Responsibility                                                                                 | Primary source                                                            |
+| ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| core    | Reactive state, tracking, scheduling, projections, lazy conditionals                           | `core/src/reactivity.ts`, `mapping.ts`, `when.ts`                         |
+| dom     | Native element identity, composition, binding, mounting, range reconciliation, scoped disposal | `dom/src/widget.ts`, `binding.ts`, `content.ts`, `mapping.ts`, `scope.ts` |
+| widgets | Typed, style-neutral native HTML primitives and controls                                       | `widgets/src/`                                                            |
+| router  | URL resolution, matching, navigation, browser ownership and native router widgets              | `router/src/`                                                             |
+| store   | Shared writable state and optional synchronous JSON persistence                                | `store/src/index.ts`                                                      |
 
 Paths in the table are relative to `packages/`. `ui/components/` implements styled component classes using shared tokens/recipes in `theme.js`. It must consume the framework, not push styling or application concerns into the native primitives. `ui/docs/` demonstrates those components through the router; `site/` and `example/` are separate demonstrations. The current build is not an SSR or hydration pipeline.
 

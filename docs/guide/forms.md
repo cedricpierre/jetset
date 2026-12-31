@@ -12,7 +12,11 @@ const remember = reactive(false)
 
 const form = new Form([
   new Label('Email address').attr('for', 'email'),
-  new Input('email', email).id('email').attr('type', 'email').attr('autocomplete', 'email').attr('required', true),
+  new Input('email', email)
+    .id('email')
+    .attr('type', 'email')
+    .attr('autocomplete', 'email')
+    .attr('required', true),
   new Checkbox(remember).attr('name', 'remember').attr('aria-label', 'Remember me'),
   new Button('Submit').attr('type', 'submit'),
 ]).on('submit', (event) => {

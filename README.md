@@ -330,7 +330,11 @@ Try the [interactive two-way binding example](#try-it-locally): edit the fields 
 import { Track, Video } from '@jetset/jetset'
 
 const video = new Video('/demo.mp4', [
-  new Track('/demo.en.vtt').attr('kind', 'captions').attr('srclang', 'en').attr('label', 'English').attr('default', true),
+  new Track('/demo.en.vtt')
+    .attr('kind', 'captions')
+    .attr('srclang', 'en')
+    .attr('label', 'English')
+    .attr('default', true),
 ])
   .attr('poster', '/demo.jpg')
   .attr('preload', 'metadata')
