@@ -243,7 +243,6 @@ new Application([
       ).class('section-copy'),
       new Box([
         link('Explore Jetset UI', './ui/', 'primary'),
-        link('Explore the ERP example', './example/', 'secondary'),
       ]).class('actions'),
     ]).class('ui-showcase'),
     new Quickstart(),

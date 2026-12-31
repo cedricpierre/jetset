@@ -17,10 +17,6 @@ mkdirSync(output, {
 cpSync(fromRoot('site'), output, {
   recursive: true,
 })
-cpSync(fromRoot('example'), fromRoot('pages-dist/example'), {
-  recursive: true,
-  filter: (source) => source !== fromRoot('example/tests'),
-})
 cpSync(fromRoot('ui'), fromRoot('pages-dist/ui'), {
   recursive: true,
   filter: (source) => source !== fromRoot('ui/tests'),

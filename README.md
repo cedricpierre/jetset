@@ -320,8 +320,6 @@ const select = new Select(
 
 The selection is reapplied after options mount and, for bound selections, after native option mutations. A multiple select binds an array of strings. See the [forms guide](docs/guide/forms.md) for details.
 
-Try the [interactive two-way binding example](#try-it-locally): edit the fields to update reactive state, or click **Charger un profil** to update that state from code.
-
 ## Video
 
 `Video` uses native playback controls by default. Set a poster and preload mode, and provide WebVTT tracks for captions:
@@ -363,8 +361,6 @@ preferences.update((state) => {
 ```
 
 Read `preferences.state.value` in a reactive expression, mutate it directly, or replace it. `update()` batches related mutations. Without a storage adapter the store is entirely in memory. Persistence restores JSON at construction and writes when the serialized state changes. Supply `decode` to validate or migrate saved data and `onError` to report storage or serialization errors. A failed restore falls back to the initial state. Call `dispose()` to stop persistence while keeping the reactive state usable. Persistence is synchronous and does not synchronize across tabs.
-
-The [ERP example](example/) shows how separate routed widgets share a store and restore mock business records from `localStorage` on reload.
 
 ## Routing
 
@@ -429,22 +425,13 @@ Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the loc
 
 ```sh
 bun install --frozen-lockfile
-bun run build
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Open the [JavaScript example](http://127.0.0.1:8000/example/) in your browser. The mock ERP demonstrates a dashboard, inventory adjustments, customers and multi-line sales orders. Create an order to reserve available stock; confirm, ship or cancel it to see the shared state and dashboard update. All prices are integer cents, and data is fictitious and saved locally. Reset the sample data under Settings. The example uses hash routing (for example `/example/#/products/P1`), so bookmarks and reloads work on static hosting.
-
-## GitHub Pages
-
-Build and preview the complete static website:
-
-```sh
 bun run build:pages
 python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Open [the homepage](http://127.0.0.1:8000/), [Jetset UI](http://127.0.0.1:8000/ui/) and [the ERP example](http://127.0.0.1:8000/example/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. Jetset UI is a token-driven component library and documentation app built from Jetset widgets; its docs use Jetset Router and the components they describe. The separate ERP demo uses the same Jetset bundle. All application assets and routes use project-relative URLs.
+Open [the homepage](http://127.0.0.1:8000/) and [Jetset UI](http://127.0.0.1:8000/ui/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. Jetset UI is a token-driven component library and documentation app built from Jetset widgets; its docs use Jetset Router and the components they describe. All application assets and routes use project-relative URLs.
+
+## GitHub Pages
 
 The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
 

@@ -42,6 +42,6 @@ Neither generator is configured yet. When adding them, keep their dependencies d
 
 ## GitHub Pages
 
-`bun run build:pages` assembles the homepage, built bundle and both demonstrations in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation.
+`bun run build:pages` assembles the homepage, built bundle and Jetset UI in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site includes a quickstart task manager and uses no new runtime dependencies.
 
 Jetset UI lives in `ui/`. It is a component library built on Jetset, with one native Jetset widget class per component and shared JavaScript design tokens. Its documentation app composes the library's own components, uses the Jetset Router and includes interactive examples for components and typography. The project keeps this layer separate from Jetset's source packages.

@@ -8,11 +8,11 @@ Install Bun 1.2.15 and run these commands from the repository root.
 
 ```sh
 bun install --frozen-lockfile
-bun run build
-python3 -m http.server 8000 --bind 127.0.0.1
+bun run build:pages
+python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Open [Jetset UI](http://127.0.0.1:8000/ui/) or the [ERP example](http://127.0.0.1:8000/example/) in a browser. The generated browser bundle is located at `dist/index.js`.
+Open [Jetset UI](http://127.0.0.1:8000/ui/) or the [quickstart](http://127.0.0.1:8000/quickstart/) in a browser. The generated browser bundle is located at `dist/index.js`.
 
 ## Your first widget
 
