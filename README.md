@@ -73,7 +73,7 @@ Construct widgets with `new`, for example `new Button('Save')`.
 
 `Widget<E extends HTMLElement = HTMLElement>` is the abstract base class for custom widgets. `Box` is the generic native primitive: it defaults to a div, accepts any tag as its second constructor argument (`new Box(content, tag)`), and adds no classes, styles, or layout. Jetset defines structure and behavior; applications own layout and visual styling via CSS, utility classes or custom widget subclasses.
 
-`Text` and `Output` accept strings and numbers, including reactive values and getters. `Heading(content, level)` renders h1 through h6 (level 1 by default), and `Heading`, `Paragraph`, `Legend`, and `Label` accept composable content. To associate a label with a separate control, use `new Label('Name').for('name')` and `new Input('name').id('name')`.
+`Text` and `Output` accept strings and numbers, including reactive values and getters. `Heading(content, level)` renders h1 through h6 (level 1 by default), and `Heading`, `Paragraph`, `Legend`, and `Label` accept composable content. To associate a label with a separate control, use `new Label('Name').attr('for', 'name')` and `new Input('name').id('name')`.
 
 `List` accepts a single `ListItem` or an array of `ListItem` widgets, including a reactive value, expression or mapped reactive array. Use `new List([new ListItem('First')])` for a `<ul>`. Pass `{ ordered: true }` as the second argument for an `<ol>`.
 
@@ -202,7 +202,9 @@ Without a fallback, the false branch has no content. Use a factory to avoid cons
 
 The read-only `.element` getter returns `E | undefined`: native widgets create a detached DOM element during construction when a document is available and retain it across unmount/remount; the getter exposes it only while mounted. A custom widget whose `render()` returns a widget forwards its root without adding a wrapper.
 
-Built-in and custom widgets share `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.disabled()` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
+Built-in and custom widgets share `.class()`, `.style()`, `.attr()`, `.data()`, and `.on()`. Use `.class()` for CSS or Tailwind utility classes and `.style()` for native CSS properties. Modifiers such as `.attr('disabled', true)` on form controls and `.to()` on router links return the concrete widget, including when chained on a subclass.
+
+Use native HTML names with `.attr()`. JavaScript booleans set or remove standard boolean attributes; other values are serialized as strings and nullish values remove the attribute. Live form state still uses constructor bindings. Redundant native-attribute aliases were removed; use `.attr('placeholder', 'Name')`, `.attr('disabled', flag)`, `.attr('readonly', true)`, and other HTML names directly.
 
 `.class()` accepts space-separated strings, nested arrays, and objects that map class names to conditions. Pass a reactive value directly, or pass a function for a condition derived from reactive state. For example, `{ active: selected }` and `{ active: () => status.value === 'ready' }` update when their dependencies change. A comparison passed directly, such as `{ active: status.value === 'ready' }`, is evaluated only once. Boolean entries in arrays are ignored.
 
@@ -226,7 +228,7 @@ const card = new Box('Featured')
   })
 ```
 
-Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. Like `.attr()`, `.data()` accepts reactive values and expressions; `true` sets an empty attribute, and `false`, `null` or `undefined` removes it.
+Use `.data('variant', 'danger')` to set `data-variant="danger"` for a CSS selector such as `[data-variant="danger"]`. Use kebab-case names without the `data-` prefix. `.data()` accepts reactive values and expressions; values are stringified and `undefined` removes the dataset entry.
 
 ```ts
 import { Button, Widget } from '@jetset/jetset'
@@ -276,15 +278,15 @@ const remember = reactive(false)
 const loading = reactive(false)
 
 const form = new Form([
-  new Label('Email address').for('email'),
+  new Label('Email address').attr('for', 'email'),
   new Input('email', email)
     .id('email')
-    .type('email')
-    .autocomplete('email')
-    .placeholder('Email address')
-    .required(),
-  new Checkbox(remember).name('remember').attr('aria-label', 'Remember me'),
-  new Button('Sign in').type('submit').disabled(() => loading.value),
+    .attr('type', 'email')
+    .attr('autocomplete', 'email')
+    .attr('placeholder', 'Email address')
+    .attr('required', true),
+  new Checkbox(remember).attr('name', 'remember').attr('aria-label', 'Remember me'),
+  new Button('Sign in').attr('type', 'submit').attr('disabled', () => loading.value),
 ]).on('submit', (event) => {
   event.preventDefault()
   console.log(email.value, remember.value)
@@ -328,13 +330,13 @@ Try the [interactive two-way binding example](#try-it-locally): edit the fields 
 import { Track, Video } from '@jetset/jetset'
 
 const video = new Video('/demo.mp4', [
-  new Track('/demo.en.vtt').kind('captions').srclang('en').label('English').default(),
+  new Track('/demo.en.vtt').attr('kind', 'captions').attr('srclang', 'en').attr('label', 'English').attr('default', true),
 ])
-  .poster('/demo.jpg')
-  .preload('metadata')
+  .attr('poster', '/demo.jpg')
+  .attr('preload', 'metadata')
 ```
 
-`Audio`, `Video`, `Picture`, `Source` and `Track` compose native media elements. Provide the application's design through CSS; native media controls are enabled by default and can be disabled with `.controls(false)`.
+`Audio`, `Video`, `Picture`, `Source` and `Track` compose native media elements. Provide the application's design through CSS; native media controls are enabled by default and can be disabled with `.attr('controls', false)`.
 
 ## Shared state and persistence
 

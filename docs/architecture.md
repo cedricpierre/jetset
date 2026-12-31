@@ -49,7 +49,7 @@ Core mapping owns data identity; DOM mapping owns mounted ranges. Keyed plain re
 
 ## Native controls, routing and state
 
-Native widgets specialize `Widget<E>` for accurate browser element types, use fluent modifiers returning `this` and preserve HTML tags, semantics and accessibility. Forms share the binding path. Select's MutationObserver is a specific browser synchronization requirement, not an alternative binding system. Keep ordinary attributes, HTML boolean presence, ARIA string values, and DOM properties conceptually distinct (see the [current audit](engineering-audit.md)).
+Native widgets specialize `Widget<E>` for accurate browser element types, use fluent modifiers returning `this` and preserve HTML tags, semantics and accessibility. Forms share the binding path. Select's MutationObserver is a specific browser synchronization requirement, not an alternative binding system. `attr()` follows native HTML names, handles standard boolean attributes by presence/absence, and preserves ordinary attribute serialization. Live form state uses DOM property bindings. Native widgets do not duplicate HTML attributes through aliases.
 
 Router supports history/hash modes, base paths, nested named routes and explicit `RouterView` outlets. RouterLink renders a real anchor, preserving native modified clicks, target/download behavior and valid hrefs. Router owns browser event cleanup; per-browser router and outlet metadata use weak maps. Store reuses core writable state (including function-valued data), optional synchronous storage and batching; persistence disposal leaves in-memory state usable.
 

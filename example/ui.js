@@ -38,7 +38,7 @@ export function routeLink(label, name, params, className = 'table-link') {
 
 export function searchInput(binding, label) {
   return new Input('search', binding, 'search')
-    .placeholder(label)
+    .attr('placeholder', label)
     .attr('aria-label', label)
     .class('search')
 }
@@ -53,7 +53,9 @@ export function badge(value) {
 export function table(headers, rows, empty) {
   return new Box([
     new Table([
-      new TableHead(new TableRow(headers.map((label) => new TableHeaderCell(label).scope('col')))),
+      new TableHead(
+        new TableRow(headers.map((label) => new TableHeaderCell(label).attr('scope', 'col'))),
+      ),
       new TableBody(rows),
     ]),
     ...(empty
@@ -80,7 +82,7 @@ export function pageActions(...children) {
 
 export function field(label, binding, type = 'text', attrs = {}) {
   const name = label.toLowerCase().replaceAll(' ', '-')
-  const control = new Input(name, binding, type).required()
+  const control = new Input(name, binding, type).attr('required', true)
   for (const [key, value] of Object.entries(attrs)) control.attr(key, value)
   return new Label([
     new Text(label),

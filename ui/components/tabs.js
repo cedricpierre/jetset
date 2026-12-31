@@ -77,7 +77,7 @@ export class Tabs extends Box {
       .attr('id', id)
       .attr('role', 'tabpanel')
       .attr('aria-labelledby', labelledBy)
-      .attr('hidden', hidden)
+      .attr('hidden', hidden ? '' : null)
       .class(ui.tw.tabs.panel)
   }
 }

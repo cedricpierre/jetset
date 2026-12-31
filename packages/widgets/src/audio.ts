@@ -7,7 +7,7 @@ import type { Track } from './track.js'
 export class Audio extends Media<HTMLAudioElement> {
   constructor(source?: Value<string>, content: NativeContent<Source | Track> = []) {
     super(content, 'audio')
-    if (source !== undefined) this.src(source)
-    this.controls()
+    if (source !== undefined) this.attr('src', source)
+    this.attr('controls', true)
   }
 }

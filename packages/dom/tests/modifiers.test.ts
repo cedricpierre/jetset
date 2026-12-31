@@ -29,20 +29,20 @@ class TestElement extends EventTarget {
   }
 
   setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value)
+    this.attributes.set(name.toLowerCase(), value)
   }
 
   getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null
+    return this.attributes.get(name.toLowerCase()) ?? null
   }
 
   removeAttribute(name: string): void {
-    this.attributes.delete(name)
+    this.attributes.delete(name.toLowerCase())
   }
 
   toggleAttribute(name: string, force: boolean): boolean {
-    if (force && !this.attributes.has(name)) this.setAttribute(name, '')
-    if (!force) this.removeAttribute(name)
+    if (force && this.getAttribute(name) === null) this.setAttribute(name, '')
+    if (!force && this.getAttribute(name) !== null) this.removeAttribute(name)
     return force
   }
 
@@ -152,7 +152,9 @@ test('binds an input to a nested field through object replacements', () => {
     },
   })
   const city = profile.address.city
-  const input = new Input('city', city).autocomplete('address-level2').required()
+  const input = new Input('city', city)
+    .attr('autocomplete', 'address-level2')
+    .attr('required', true)
   input.mountTo(parent)
   const element = input.element as unknown as TestElement
   expect(element.value).toBe('Paris')
@@ -407,9 +409,12 @@ test('test dataset', () => {
   expect(element.dataset.count).toBeUndefined()
 })
 
-test('serializes boolean attributes like setAttribute and removes nullish values', () => {
+test('uses HTML boolean presence and preserves ordinary attribute serialization', () => {
   const flag = reactive(false)
-  const input = new Input('search').disabled(flag).required(flag).attr('readOnly', flag)
+  const input = new Input('search')
+    .attr('disabled', flag)
+    .attr('required', flag)
+    .attr('readonly', flag)
   const literal = [
     'aria-expanded',
     'aria-hidden',
@@ -429,10 +434,10 @@ test('serializes boolean attributes like setAttribute and removes nullish values
     for (const name of [
       'disabled',
       'required',
-      'readOnly',
-      ...literal,
+      'readonly',
     ])
-      expect(element.getAttribute(name)).toBe(String(next))
+      expect(element.getAttribute(name)).toBe(next ? '' : null)
+    for (const name of literal) expect(element.getAttribute(name)).toBe(String(next))
   }
   input.attr('aria-expanded', null).attr('title', undefined)
   flag.value = true
@@ -869,11 +874,13 @@ test('static modifiers allocate no observer Map or Set, including composite clas
         gap: '4px',
       })
       .attr('title', 'test')
+      .attr('inert', true)
     widget.mountTo(parent)
     expect(native.classes.has('four')).toBe(true)
     expect(native.classes.has('hidden')).toBe(false)
     expect(native.style.gap).toBe('4px')
     expect(native.getAttribute('title')).toBe('test')
+    expect(native.getAttribute('inert')).toBe('')
     widget.unmount()
   } finally {
     globalThis.Map = NativeMap
@@ -1177,4 +1184,34 @@ test('fixed classes accept HTML whitespace and preserve a single unusual token',
   ])
   widget.mountTo(parent)
   widget.unmount()
+})
+
+test('boolean attributes preserve explicit strings, replace sources and remount', () => {
+  const active = reactive(true)
+  const next = reactive(false)
+  const input = new Input('name')
+    .attr('DISABLED', true)
+    .attr('required', () => active.value)
+    .attr('readonly', 'false')
+    .attr('hidden', 'until-found')
+  input.mountTo(parent)
+  expect(element.getAttribute('DISABLED')).toBe('')
+  expect(element.getAttribute('required')).toBe('')
+  expect(element.getAttribute('readonly')).toBe('false')
+  expect(element.getAttribute('hidden')).toBe('until-found')
+  input.attr('DISABLED', false).attr('required', next)
+  active.value = false
+  expect(element.getAttribute('DISABLED')).toBeNull()
+  expect(element.getAttribute('required')).toBeNull()
+  next.value = true
+  expect(element.getAttribute('required')).toBe('')
+  input.unmount()
+  next.value = false
+  expect(element.getAttribute('required')).toBe('')
+  input.mountTo(parent)
+  expect(element.getAttribute('required')).toBeNull()
+  input.attr('required', null)
+  next.value = true
+  expect(element.getAttribute('required')).toBeNull()
+  input.unmount()
 })

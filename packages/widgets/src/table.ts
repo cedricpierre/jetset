@@ -1,4 +1,4 @@
-import { type Content, type Value, Widget } from '../../dom/src/index.js'
+import { type Content, Widget } from '../../dom/src/index.js'
 import type { NativeContent } from './native-content.js'
 
 export class TableCaption extends Widget<HTMLTableCaptionElement> {
@@ -11,22 +11,11 @@ export class TableCell extends Widget<HTMLTableCellElement> {
   constructor(content: Content = [], tag: 'td' | 'th' = 'td') {
     super(content, tag)
   }
-
-  colSpan(value: Value<number>): this {
-    return this.attr('colspan', value)
-  }
-  rowSpan(value: Value<number>): this {
-    return this.attr('rowspan', value)
-  }
 }
 
 export class TableHeaderCell extends TableCell {
   constructor(content: Content = []) {
     super(content, 'th')
-  }
-
-  scope(value: Value<'row' | 'col' | 'rowgroup' | 'colgroup'>): this {
-    return this.attr('scope', value)
   }
 }
 
@@ -58,19 +47,11 @@ export class TableColumn extends Widget<HTMLTableColElement> {
   constructor() {
     super([], 'col')
   }
-
-  span(value: Value<number>): this {
-    return this.attr('span', value)
-  }
 }
 
 export class TableColumnGroup extends Widget<HTMLTableColElement> {
   constructor(content: NativeContent<TableColumn> = []) {
     super(content, 'colgroup')
-  }
-
-  span(value: Value<number>): this {
-    return this.attr('span', value)
   }
 }
 

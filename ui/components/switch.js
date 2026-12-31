@@ -1,4 +1,4 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box, Checkbox, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Switch extends Box {
@@ -22,17 +22,12 @@ export class Switch extends Box {
     const dimensions = () => ui.tw.switch.sizes[this.#size.value] ?? ui.tw.switch.sizes.md
     const normalizedColor = () =>
       ui.tw.switch.on[this.#color.value] ? this.#color.value : 'primary'
-    const input = new Box('', 'input')
-      .attr('type', 'checkbox')
+    const input = new Checkbox(state)
       .attr('role', 'switch')
       .attr('aria-label', label)
-      .attr('checked', () => this.#checked.value)
       .attr('disabled', () => this.#disabled.value)
       .class(ui.tw.switch.input)
-      .on('change', (event) => {
-        this.#checked.value = event.currentTarget.checked
-        onChange?.(this.#checked.value)
-      })
+      .on('change', () => onChange?.(state.value))
     const control = new Box(
       new Box('', 'span').class([
         ui.tw.switch.thumb,

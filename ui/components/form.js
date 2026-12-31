@@ -8,7 +8,7 @@ export class Form extends Box {
       event.preventDefault()
       onSubmit?.(event)
     })
-    this.attr('novalidate', 'false')
+    this.attr('novalidate', false)
     this.attr('data-ui-form', 'true')
     this.class(ui.tw.form)
   }

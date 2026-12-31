@@ -72,7 +72,7 @@ export class Dashboard extends Widget {
                 ]).class('pipeline-label'),
                 new Progress(
                   () => state.value.orders.filter((order) => order.status === status).length,
-                ).max(() => Math.max(1, state.value.orders.length)),
+                ).attr('max', () => Math.max(1, state.value.orders.length)),
               ]).class('pipeline-row'),
             ),
           ).class('pipeline'),

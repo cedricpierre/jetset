@@ -44,8 +44,8 @@ export class FileUpload extends Input {
     this.#highlight = reactive(false)
     this.#required = reactive(required)
     this.attr('accept', this.#accept)
-    this.attr('multiple', () => (this.#multiple.value ? true : null))
-    this.attr('required', () => (this.#required.value ? true : null))
+    this.attr('multiple', this.#multiple)
+    this.attr('required', this.#required)
     styleField(this, {
       color: this.#color,
       size: this.#size,

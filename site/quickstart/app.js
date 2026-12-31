@@ -60,8 +60,10 @@ class TaskApp extends Widget {
       new Heading('My tasks'),
       new Paragraph(() => `${this.remaining.value} tasks remaining`).attr('aria-live', 'polite'),
       new Form([
-        new Input('task', this.draft).placeholder('Add a new task…').attr('aria-label', 'New task'),
-        new Button('Add').type('submit').disabled(() => !this.draft.value.trim()),
+        new Input('task', this.draft)
+          .attr('placeholder', 'Add a new task…')
+          .attr('aria-label', 'New task'),
+        new Button('Add').attr('type', 'submit').attr('disabled', () => !this.draft.value.trim()),
       ])
         .on('submit', (event) => {
           event.preventDefault()

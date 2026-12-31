@@ -148,7 +148,7 @@ export class NewProduct extends Widget {
         ]).class('fields'),
         message(this.error),
         new Box([
-          new Button('Create product').type('submit').class('primary'),
+          new Button('Create product').attr('type', 'submit').class('primary'),
           routeLink('Cancel', 'products'),
         ]).class('form-actions'),
       ])

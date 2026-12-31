@@ -41,7 +41,9 @@ export class Select extends NativeSelect {
     const nativeOptions = [
       ...(placeholder
         ? [
-            new Option(placeholder, '').disabled(true).selected(value === undefined),
+            new Option(placeholder, '')
+              .attr('disabled', true)
+              .attr('selected', value === undefined),
           ]
         : []),
       ...options.map((option) => {
@@ -59,7 +61,7 @@ export class Select extends NativeSelect {
                 false,
               ]
         const nativeOption = new Option(String(label), String(optionValue))
-        if (optionDisabled) nativeOption.disabled(true)
+        if (optionDisabled) nativeOption.attr('disabled', true)
         return nativeOption
       }),
     ]
