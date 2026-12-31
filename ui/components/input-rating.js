@@ -1,4 +1,4 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box, isWritableReactive, reactive } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputRating extends Box {
@@ -38,7 +38,7 @@ export class InputRating extends Box {
             ])
             .on('click', () => {
               if (!this.#disabled.value && !this.#readOnly.value) {
-                this.#value.value = index + 1
+                if (isWritableReactive(this.#value)) this.#value.value = index + 1
                 onChange?.(index + 1)
               }
             }),
@@ -50,7 +50,7 @@ export class InputRating extends Box {
     this.#readOnly = readOnlyState
     this.#size = sizeState
     this.attr('role', 'group').attr('aria-label', label)
-    this.attr('data-readonly', readOnly ? 'true' : null)
+    this.attr('data-readonly', () => (this.#readOnly.value ? 'true' : null))
     this.class(ui.tw.rating.base)
   }
 }

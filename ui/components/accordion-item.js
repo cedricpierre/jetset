@@ -10,7 +10,7 @@ export class AccordionItem extends Box {
       ],
       'details',
     )
-    if (open) this.attr('open', '')
+    this.attr('open', open)
     this.class(ui.tw.accordion.item)
   }
 }

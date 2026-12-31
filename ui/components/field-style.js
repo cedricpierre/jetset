@@ -1,4 +1,4 @@
-import { reactive, toValue } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export function styleField(
@@ -12,25 +12,22 @@ export function styleField(
     highlight = false,
   } = {},
 ) {
-  const _variant = reactive(variant)
-  const _size = reactive(size)
-  const _color = reactive(color)
-  const _invalid = reactive(invalid)
-  const _disabled = reactive(disabled)
-  const _highlight = reactive(highlight)
-  widget.class([
-    ui.tw.field.base,
-    reactive(() => ui.tw.field.variants[_variant.value] ?? ui.tw.field.variants.outline),
-    reactive(() => ui.tw.field.sizes[_size.value] ?? ui.tw.field.sizes.md),
-    reactive(() => ui.tw.field.colors[_color.value] ?? ui.tw.field.colors.primary),
-    reactive(() => (_invalid.value ? ui.tw.field.invalid : '')),
-    reactive(() => (_disabled.value ? ui.tw.field.disabled : '')),
-    reactive(() => (_highlight.value ? 'ring-4 ring-primary/15' : '')),
-  ])
-  widget.attr('disabled', _disabled)
-  widget.attr('aria-invalid', _invalid)
-  widget.attr('data-color', _color)
-  widget.attr('data-variant', _variant)
-  widget.attr('data-size', _size)
+  const resolvedColor = recipeKey(color, ui.tw.field.colors, 'primary')
+  const resolvedVariant = recipeKey(variant, ui.tw.field.variants, 'outline')
+  const resolvedSize = recipeKey(size, ui.tw.field.sizes, 'md')
   return widget
+    .class([
+      ui.tw.field.base,
+      mapOption(resolvedVariant, (key) => ui.tw.field.variants[key]),
+      mapOption(resolvedSize, (key) => ui.tw.field.sizes[key]),
+      mapOption(resolvedColor, (key) => ui.tw.field.colors[key]),
+      mapOption(invalid, (value) => (value ? ui.tw.field.invalid : '')),
+      mapOption(disabled, (value) => (value ? ui.tw.field.disabled : '')),
+      mapOption(highlight, (value) => (value ? 'ring-4 ring-primary/15' : '')),
+    ])
+    .attr('disabled', disabled)
+    .attr('aria-invalid', invalid)
+    .attr('data-color', resolvedColor)
+    .attr('data-variant', resolvedVariant)
+    .attr('data-size', resolvedSize)
 }

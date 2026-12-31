@@ -1,27 +1,18 @@
-import { Input, reactive } from '../../dist/index.js'
+import { Input } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class ColorPicker extends Input {
-  #disabled
-
-  #size
-
-  #label
-
   constructor(name, value = '#34d399', { disabled = false, size = 'md', label = name } = {}) {
     super(name, value, 'color')
-    this.#disabled = reactive(disabled)
-    this.#size = reactive(size)
-    this.#label = reactive(label)
-    this.attr('aria-label', this.#label)
-    this.attr('disabled', this.#disabled)
-    this.attr('data-size', () =>
-      ui.tw.colorPicker.sizes[this.#size.value] ? this.#size.value : 'md',
-    )
+    const resolvedSize = recipeKey(size, ui.tw.colorPicker.sizes, 'md')
+    this.attr('aria-label', label)
+    this.attr('disabled', disabled)
+    this.attr('data-size', resolvedSize)
     this.class([
       ui.tw.colorPicker.base,
-      reactive(() => ui.tw.colorPicker.sizes[this.#size.value] ?? ui.tw.colorPicker.sizes.md),
-      () => (this.#disabled.value ? ui.tw.colorPicker.disabled : ''),
+      mapOption(resolvedSize, (key) => ui.tw.colorPicker.sizes[key]),
+      mapOption(disabled, (value) => (value ? ui.tw.colorPicker.disabled : '')),
     ])
   }
 }

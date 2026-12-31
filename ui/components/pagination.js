@@ -1,4 +1,5 @@
-import { Box, Button } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { Button } from './button.js'
 import { ui } from './theme.js'
 
 export class Pagination extends Box {

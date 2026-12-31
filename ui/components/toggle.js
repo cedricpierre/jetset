@@ -1,4 +1,5 @@
-import { Button, reactive } from '../../dist/index.js'
+import { isWritableReactive, reactive } from '../../dist/index.js'
+import { Button } from './button.js'
 import { ui } from './theme.js'
 
 export class Toggle extends Button {
@@ -34,8 +35,9 @@ export class Toggle extends Button {
     this.attr('aria-pressed', () => String(this.#pressed.value))
     this.on('click', () => {
       if (this.#disabled.value) return
-      this.#pressed.value = !this.#pressed.value
-      onChange?.(this.#pressed.value)
+      const next = !this.#pressed.value
+      if (isWritableReactive(this.#pressed)) this.#pressed.value = next
+      onChange?.(next)
     })
     this.attr('data-state', () => (this.#pressed.value ? 'on' : 'off'))
   }

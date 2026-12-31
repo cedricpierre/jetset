@@ -1,4 +1,5 @@
-import { Box, Button, isReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Button } from './button.js'
 import { ui } from './theme.js'
 
 export class Tabs extends Box {
@@ -22,7 +23,7 @@ export class Tabs extends Box {
     const disabledState = reactive(disabled)
     const tabs = items.map((item, index) => {
       const selected = () => item.value === this.#active.value
-      const isDisabled = () => Boolean(item.disabled || this.#disabled.value.includes(item.value))
+      const isDisabled = () => Boolean(toValue(item.disabled) || this.#disabled.value.includes(item.value))
       const button = new Button(item.label, {
         color: 'neutral',
         variant: 'ghost',
@@ -44,7 +45,7 @@ export class Tabs extends Box {
         ])
         .on('click', () => {
           if (isDisabled()) return
-          this.#active.value = item.value
+          if (isWritableReactive(this.#active)) this.#active.value = item.value
           onSelect?.(item.value)
         })
       return button

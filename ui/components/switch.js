@@ -27,7 +27,7 @@ export class Switch extends Box {
       .attr('aria-label', label)
       .attr('disabled', () => this.#disabled.value)
       .class(ui.tw.switch.input)
-      .on('change', () => onChange?.(state.value))
+      .on('change', (event) => onChange?.(event.currentTarget.checked))
     const control = new Box(
       new Box('', 'span').class([
         ui.tw.switch.thumb,
@@ -70,7 +70,6 @@ export class Switch extends Box {
     this.#size = sizeState
     this.#color = colorState
     this.#disabled = disabledState
-    this.attr('aria-checked', () => String(this.#checked.value))
     this.class([
       ui.tw.switch.base,
       () => (this.#disabled.value ? ui.tw.switch.disabled : ''),

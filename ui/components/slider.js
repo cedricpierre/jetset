@@ -1,21 +1,8 @@
-import { Input, reactive } from '../../dist/index.js'
+import { Input } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Slider extends Input {
-  #min
-
-  #max
-
-  #step
-
-  #color
-
-  #size
-
-  #disabled
-
-  #label
-
   constructor(
     name,
     value,
@@ -30,27 +17,18 @@ export class Slider extends Input {
     } = {},
   ) {
     super(name, value, 'range')
-    this.#min = reactive(min)
-    this.#max = reactive(max)
-    this.#step = reactive(step)
-    this.#color = reactive(color)
-    this.#size = reactive(size)
-    this.#disabled = reactive(disabled)
-    this.#label = reactive(label)
-    this.attr('min', () => String(this.#min.value))
-      .attr('max', () => String(this.#max.value))
-      .attr('step', () => String(this.#step.value))
+    const resolvedColor = recipeKey(color, ui.tw.slider.colors, 'primary')
+    const resolvedSize = recipeKey(size, ui.tw.slider.sizes, 'md')
+    this.attr('min', min).attr('max', max).attr('step', step)
     this.class([
       ui.tw.slider.base,
-      reactive(() => ui.tw.slider.sizes[this.#size.value] ?? ui.tw.slider.sizes.md),
-      reactive(() => ui.tw.slider.colors[this.#color.value] ?? ui.tw.slider.colors.primary),
-      () => (this.#disabled.value ? ui.tw.slider.disabled : ''),
+      mapOption(resolvedSize, (key) => ui.tw.slider.sizes[key]),
+      mapOption(resolvedColor, (key) => ui.tw.slider.colors[key]),
+      mapOption(disabled, (value) => (value ? ui.tw.slider.disabled : '')),
     ])
-    this.attr('aria-label', this.#label)
-    this.attr('disabled', this.#disabled)
-    this.attr('data-color', () =>
-      ui.tw.slider.colors[this.#color.value] ? this.#color.value : 'primary',
-    )
-    this.attr('data-size', () => (ui.tw.slider.sizes[this.#size.value] ? this.#size.value : 'md'))
+    this.attr('aria-label', label)
+    this.attr('disabled', disabled)
+    this.attr('data-color', resolvedColor)
+    this.attr('data-size', resolvedSize)
   }
 }
