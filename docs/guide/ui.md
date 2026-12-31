@@ -9,7 +9,9 @@
 - The documentation app and its example pages live in `ui/docs/` and are routed with Jetset's `Router` and `RouterView`.
 - The docs shell, navigation and examples reuse components from the library itself.
 
-The current docs app is an initial sample covering the component catalog, Button, Input, Alert and Typography. It is not yet a full one-page-per-component reference.
+The catalog links to 26 detailed component references and a typography guide. Unwritten reference pages are explicitly marked as pending. The docs are organized by component category, with runnable previews, JavaScript code, constructor options and behavior guidance where available.
+
+The UI components live in this repository; they are not exported by the published `@jetset/jetset` package. In examples, import framework primitives from `@jetset/jetset` (or the local `dist/index.js`) and styled components from the local UI component barrel. See [the documentation authoring guide](../../ui/docs/README.md) to add a reference.
 
 ## Run locally
 

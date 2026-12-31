@@ -1,4 +1,4 @@
-import { Widget } from '../../../dist/index.js'
+import { Box, Widget } from '../../../dist/index.js'
 import {
   Badge,
   Breadcrumb,
@@ -7,34 +7,24 @@ import {
   Page,
   PageHeader,
   PageSection,
+  Paragraph,
   ProsePre,
   Table,
   ui,
 } from '../../components/index.js'
 
 export class ComponentDocsPage extends Widget {
-  constructor({ name, category, description, preview, source, api }) {
+  constructor(details) {
     super()
-    this.details = {
-      name,
-      category,
-      description,
-      preview,
-      source,
-      api,
-    }
+    this.details = details
   }
 
   render() {
-    const { name, category, description, preview, source, api } = this.details
+    const { name, category, description, examples, api, notes, theme } = this.details
     return new Page([
       new Breadcrumb([
         {
           label: 'Components',
-          href: '#/docs/components',
-        },
-        {
-          label: category,
           href: '#/docs/components',
         },
         {
@@ -46,29 +36,46 @@ export class ComponentDocsPage extends Widget {
           color: 'primary',
         }),
       ]),
-      new PageSection(
-        'Preview',
-        new Card(preview).style({
-          padding: designTokens.space.large,
-        }),
-        'This example uses the same component class exported by Jetset UI.',
-      ),
-      new PageSection(
-        'Usage',
-        new ProsePre(source),
-        'Import the component from the Jetset UI component entry point and configure it with JavaScript options.',
+      ...examples.map(
+        ({ title, description, create, imports }) =>
+          new PageSection(
+            title,
+            [
+              new Card(create()).class('min-w-0').style({
+                padding: designTokens.space.large,
+              }),
+              new ProsePre(
+                `${imports}\n\nconst example = ${create.toString().replace(/^ {6}/gm, '')}\n\nexample()`,
+              ),
+            ],
+            description,
+          ),
       ),
       new PageSection(
         'API',
-        new Table(
-          [
-            'Option',
-            'Value',
-            'Description',
-          ],
-          api,
-        ),
+        new Box(
+          new Table(
+            [
+              'Argument or option',
+              'Value',
+              'Description',
+            ],
+            api,
+          ),
+        ).style({
+          overflowX: 'auto',
+        }),
       ),
+      ...(notes
+        ? [
+            new PageSection('Behavior and accessibility', new Paragraph(notes)),
+          ]
+        : []),
+      ...(theme
+        ? [
+            new PageSection('Theme', new ProsePre(theme), 'Shared recipe in components/theme.js.'),
+          ]
+        : []),
     ])
       .class([
         ui.tw.layout.page,
@@ -76,6 +83,17 @@ export class ComponentDocsPage extends Widget {
       ])
       .style({
         padding: '2.5rem 1.5rem 5rem',
+        minWidth: '0',
+        gridTemplateColumns: 'minmax(0, 1fr)',
       })
+  }
+}
+
+// The preview factory is evaluated for each page instance, never shared between routes.
+export function componentPage(details) {
+  return class extends ComponentDocsPage {
+    constructor() {
+      super(details)
+    }
   }
 }

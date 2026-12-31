@@ -49,6 +49,8 @@ export class TypographyDocsPage extends Page {
       ui.tw.layout.stack,
     ]).style({
       padding: '2.5rem 1.5rem 5rem',
+      minWidth: '0',
+      gridTemplateColumns: 'minmax(0, 1fr)',
     })
   }
 }
