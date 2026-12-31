@@ -40,7 +40,7 @@ Names below are the Nuxt UI v4 component pages and their corresponding Jetset UI
 
 ### Documentation coverage
 
-The current docs app has four detailed guides (Button, Input, Alert, Typography) and a short catalog. Nuxt UI documents each component with usage examples, its API, slots, theme slots and component-specific options. Thus the **name inventory is broad, but the documentation experience is not yet at Nuxt UI parity**.
+The current docs app has 26 detailed component references and a typography guide, with linked catalog entries and an explicit pending state for undocumented components. Nuxt UI documents each component with usage examples, its API, slots, theme slots and component-specific options. Thus the **name inventory is broad, but the documentation experience is not yet at Nuxt UI parity**.
 
 ### Component API and behavior
 

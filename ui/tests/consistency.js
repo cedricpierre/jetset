@@ -28,11 +28,20 @@ import { Tabs } from '../components/tabs.js'
 import { ui } from '../components/theme.js'
 import { ThemeSwitcher } from '../components/theme-switcher.js'
 import { Toggle } from '../components/toggle.js'
+import { groups } from '../docs/catalog.js'
+import { componentPages, componentPath } from '../docs/component-pages.js'
+import { ComponentsIndexPage } from '../docs/pages/components-index.js'
 
 class TestElement extends EventTarget {
   children = []
   attributes = new Map()
   classes = new Set()
+  styles = new Map()
+  style = {
+    getPropertyValue: (name) => this.styles.get(name) ?? '',
+    setProperty: (name, value) => this.styles.set(name, value),
+    removeProperty: (name) => this.styles.delete(name),
+  }
   parentNode = null
   data = ''
   value = ''
@@ -826,5 +835,48 @@ run('pin input shares field recipes and preserves reactive mask and size options
     }
   } finally {
     pin.unmount()
+  }
+})
+
+run('component references render and every catalog link has a unique registered page', () => {
+  const names = groups.flatMap((group) => group.names)
+  const paths = Object.keys(componentPages).map(componentPath)
+  assert.equal(new Set(paths).size, paths.length)
+  const catalog = new ComponentsIndexPage()
+  // The fake DOM does not simulate browser option mutations. Native behavior is
+  // covered separately; this test only mounts and unmounts documentation pages.
+  const originalObserver = globalThis.MutationObserver
+  globalThis.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+  try {
+    const node = mount(catalog)
+    const descendants = (element) => [
+      element,
+      ...element.children.flatMap(descendants),
+    ]
+    const links = descendants(node).filter((element) => element.localName === 'a')
+    assert.deepEqual(
+      links.map((link) => link.getAttribute('href')).sort(),
+      paths.map((path) => `#${path}`).sort(),
+    )
+    catalog.unmount()
+    for (const [name, Page] of Object.entries(componentPages)) {
+      assert.ok(names.includes(name), `Missing catalog entry: ${name}`)
+      const page = new Page()
+      try {
+        const rendered = mount(page)
+        assert.ok(rendered.textContent.includes(name))
+        assert.ok(rendered.textContent.includes('Usage'))
+        assert.ok(rendered.textContent.includes('API'))
+      } finally {
+        page.unmount()
+      }
+    }
+  } finally {
+    catalog.unmount()
+    if (originalObserver === undefined) delete globalThis.MutationObserver
+    else globalThis.MutationObserver = originalObserver
   }
 })
