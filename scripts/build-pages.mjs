@@ -6,6 +6,10 @@ const fromRoot = (path) => fileURLToPath(new URL(path, root))
 const output = fromRoot('pages-dist')
 const bundle = fromRoot('dist/index.js')
 if (!existsSync(bundle)) throw new Error('Build Jetset before assembling the Pages site.')
+for (const asset of ['highlight.js', 'tailwind.js']) {
+  if (!existsSync(fromRoot(`ui/generated/${asset}`)))
+    throw new Error('Run bun run build:ui before assembling the Pages site.')
+}
 
 rmSync(output, {
   recursive: true,

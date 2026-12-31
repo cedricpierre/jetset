@@ -1,7 +1,10 @@
+import { groups } from './catalog.js'
+import { examples } from './examples/index.js'
 import { AlertDocsPage } from './pages/alert.js'
 import { BadgeDocsPage } from './pages/badge.js'
 import { ButtonDocsPage } from './pages/button.js'
 import { CardDocsPage } from './pages/card.js'
+import { componentPage } from './pages/component-doc.js'
 import { AccordionDocsPage, AccordionItemDocsPage } from './pages/data-reference.js'
 import {
   AvatarDocsPage,
@@ -29,7 +32,7 @@ import {
 import { PopoverDocsPage, TooltipDocsPage } from './pages/overlay-reference.js'
 import { SwitchDocsPage } from './pages/switch.js'
 
-export const componentPages = {
+const detailedPages = {
   Accordion: AccordionDocsPage,
   AccordionItem: AccordionItemDocsPage,
   Alert: AlertDocsPage,
@@ -57,6 +60,29 @@ export const componentPages = {
   Toggle: ToggleDocsPage,
   Tooltip: TooltipDocsPage,
 }
+
+export const componentDetails = Object.fromEntries(
+  groups.flatMap(({ title: category, names }) =>
+    names.map((name) => {
+      const example = examples[name]
+      if (!example) throw new Error(`Missing component example: ${name}`)
+      return [
+        name,
+        {
+          ...detailedPages[name]?.details,
+          name,
+          category,
+          description: example.description,
+          playground: example,
+        },
+      ]
+    }),
+  ),
+)
+
+export const componentPages = Object.fromEntries(
+  Object.entries(componentDetails).map(([name, details]) => [name, componentPage(details)]),
+)
 
 export function componentSlug(name) {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()

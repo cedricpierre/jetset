@@ -40,7 +40,7 @@ Names below are the Nuxt UI v4 component pages and their corresponding Jetset UI
 
 ### Documentation coverage
 
-The current docs app has 26 detailed component references and a typography guide, with linked catalog entries and an explicit pending state for undocumented components. Nuxt UI documents each component with usage examples, its API, slots, theme slots and component-specific options. Thus the **name inventory is broad, but the documentation experience is not yet at Nuxt UI parity**.
+The docs app now generates references and playgrounds for all 162 canonical widgets, in addition to the detailed examples previously authored for 26 components. Every catalog entry is linked. The playground exposes representative constructor values and uses Highlight.js for generated JavaScript. Nuxt UI still has richer documentation for integration-specific behavior and theme slots; Jetset does not claim feature parity.
 
 ### Component API and behavior
 

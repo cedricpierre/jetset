@@ -1,13 +1,29 @@
-# Component reference authoring
+# Jetset UI documentation
 
-Jetset UI takes inspiration from the organization of the [Nuxt UI component reference](https://ui.nuxt.com/docs/components), not its Vue API or implementation. Document the Jetset classes that actually exist.
+The documentation uses the native Jetset router and widgets. Its information architecture follows the [Nuxt UI catalog](https://ui.nuxt.com/docs/components), not its visual design or Vue implementation.
 
-- Keep category membership in `catalog.js`. Register a detailed page in `component-pages.js` only after it has a working example. The catalog, sidebar and router consume this same registry.
-- Give each component a short description, a working usage example and a table of constructor arguments and options. Add examples for meaningful variants and interactions, and document native semantics, state ownership, accessibility and known limitations.
-- The example factory receives no arguments and returns fresh Jetset content on each call. The reference renders the factory's own JavaScript source with its imports, so previews and snippets cannot drift. The examples return content to mount in an application; the docs app performs the actual mounting.
-- Use the existing `ComponentDocsPage` renderer. For related components, extend the relevant category reference module instead of duplicating page layouts. Avoid adding generic options or methods that the component does not actually implement.
-- Literals stay literals. Demonstrate writable references only where the caller needs to observe or change state; getters are read-only sources. Use native HTML and `attr()`, not Vue props, events or slots.
-- Cite the relevant theme recipe in `components/theme.js` when useful. Do not promise full Nuxt UI behavior or keyboard/accessibility guarantees that are not implemented.
-- Run `bun run check` and `bun run build:pages`. Review the example in a browser before making native interaction or accessibility claims.
+## Run locally
 
-The component reference is incremental. Catalog entries without a registered page are deliberately marked pending, not linked to placeholder documentation.
+From the repository root:
+
+```sh
+bun install --frozen-lockfile
+bun run build:pages
+python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+```
+
+Open `/ui/`. The overview, searchable catalog and component references are hash routes, so direct links work on GitHub Pages. Tailwind's existing browser compiler and Highlight.js are bundled locally for the documentation only; the distributed Jetset runtime still has zero third-party runtime dependencies. When editing only UI source, `bun run build:ui` assembles these documentation assets.
+
+## Add a component
+
+1. Export the widget from `ui/components/index.js` and add it to the relevant category in `catalog.js`.
+2. Add a `define(signature, description, controls, create, notes?)` entry in the corresponding `examples/` file. Do not write a separate page or route.
+3. Use `text`, `choice`, `flag`, `number` and recipe-derived controls. The playground owns their reactive references and passes them directly to the factory. For structural constructor parameters (e.g. heading level or PIN length), mark the control as structural; the playground then reads it as a literal and rebuilds the preview only when needed.
+4. Return fresh Jetset content from `create(props)`. Import component classes via the `UI` namespace and native widgets from the public entry, so the displayed factory source is also runnable. Keep application callbacks and complex sample content explicit. Never claim a component supports options that it does not.
+5. The generated page includes the live preview, constructor controls, the actual factory plus current values as highlighted JavaScript, the constructor signature, and any notes or previously authored examples. Controls can also target nested sample content. Label construction-time parameters honestly and do not pretend event callbacks or complex objects are ordinary enum options.
+
+Existing detailed examples in `pages/*-reference.js` and the individual reference files remain supplemental. Do not duplicate the common page layout.
+
+The catalog and routes cover all 162 canonical widgets; compatibility aliases (`UIButton`, `TextInput`, `Error`) resolve to the documented canonical classes. Coverage is not a promise of Nuxt UI feature parity. See [the parity audit](nuxt-ui-parity.md).
+
+Run `bun run check` and `bun run build:pages`. Validate interactions in a real browser when possible.
