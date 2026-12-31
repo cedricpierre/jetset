@@ -8,14 +8,14 @@ Audit base: `e1ff245`. The catalog was reviewed for constructor patterns, use of
 - Forward literal options and reactive references directly to native attributes. Transform options lazily only when a ref or getter requires it. This avoids creating writable proxies for fixed styling options.
 - Share field recipes across Input, Textarea, Select, FileUpload, InputNumber, InputDate and InputTime. The specialized inputs keep their positional arguments and accept the common styling options.
 - Normalize supported color, variant and size keys before resolving both the recipe and data attributes. Invalid keys fall back to each component's documented defaults. Only own keys of a recipe are accepted.
-- Keep the checkbox's native indeterminate property reactive via the existing binding lifecycle, rather than setting it only during mount.
+- Keep the checkbox's native indeterminate property reactive via the existing binding lifecycle, rather than setting it only during mount. Native change events can update writable references.
 - Reuse the accordion item, native form and styled button. AuthForm submits via the native submit event, not an ordinary button click.
 - Do not write to read-only derived refs in Toggle, Tabs, InputRating and Carousel. Callbacks communicate user intent; writable references update directly.
 
 ## Proposed conventions for broader review
 
 - Keep the current constructor signatures for compatibility. For new UI controls, prefer positional content or name/value followed by one optional object; use `color`, `variant`, `size`, `disabled`, `invalid`, and `readOnly` where supported. Do not silently add an unrelated option or alias to every widget.
-- Treat style options as values, reactive refs or getters. Stateful controls should explicitly distinguish writable state, read-only derived state and callbacks. Do not pretend every structural option can be modified at runtime. Select's multiple mode, for example, determines the shape of the native binding.
+- Treat style options as values, reactive refs or getters. Stateful controls should explicitly distinguish writable state, read-only derived state and callbacks. Do not pretend every structural option can be modified at runtime. Select's multiple mode, for example, determines the shape of the native binding; it is read once at construction and is not a live styling option.
 - Compose existing UI components where their visual options are needed; use native widgets for native semantics. Keep styling in theme recipes and avoid duplicating class strings.
 - Follow actual HTML and accessibility semantics rather than merely adding roles. A group or wrapper cannot substitute for an accessible interactive native element.
 

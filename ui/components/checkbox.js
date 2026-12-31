@@ -37,8 +37,15 @@ export class Checkbox extends NativeCheckbox {
     )
     this.attr('data-color', resolvedColor)
     this.attr('data-size', resolvedSize)
-    this.bind(indeterminate, (element, value) => {
-      element.indeterminate = value
-    })
+    this.bind(
+      indeterminate,
+      (element, value) => {
+        element.indeterminate = value
+      },
+      {
+        event: 'change',
+        read: (element) => element.indeterminate,
+      },
+    )
   }
 }

@@ -69,10 +69,10 @@ export class Pagination extends Box {
       color: active ? 'primary' : 'neutral',
       variant: active ? 'soft' : 'ghost',
       size: 'sm',
+      disabled,
     })
       .attr('aria-current', active ? 'page' : null)
       .attr('aria-label', `Page ${number}`)
-      .attr('disabled', disabled)
       .class(ui.tw.pagination.item)
       .on('click', () => {
         if (!disabled) onSelect?.(number)
@@ -84,9 +84,9 @@ export class Pagination extends Box {
       color: 'neutral',
       variant: 'ghost',
       size: 'sm',
+      disabled,
     })
       .attr('aria-label', label)
-      .attr('disabled', disabled)
       .class(ui.tw.pagination.item)
       .on('click', () => {
         if (!disabled) onSelect?.(page)

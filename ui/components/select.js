@@ -1,4 +1,4 @@
-import { Select as NativeSelect, Option } from '../../dist/index.js'
+import { Select as NativeSelect, Option, toValue } from '../../dist/index.js'
 import { styleField } from './field-style.js'
 import { mapOption } from './options.js'
 
@@ -37,7 +37,7 @@ export class Select extends NativeSelect {
       }),
     ]
     super(name, nativeOptions, value, {
-      multiple,
+      multiple: toValue(multiple),
     })
     styleField(this, fieldOptions)
     this.attr('aria-required', null)

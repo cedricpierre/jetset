@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict'
 import { reactive } from '../../dist/index.js'
+import { Alert } from '../components/alert.js'
 import { AuthForm } from '../components/auth-form.js'
 import { Badge } from '../components/badge.js'
 import { Button } from '../components/button.js'
+import { Carousel } from '../components/carousel.js'
 import { Checkbox } from '../components/checkbox.js'
 import { TextInput } from '../components/input.js'
 import { InputDate } from '../components/input-date.js'
 import { InputNumber } from '../components/input-number.js'
 import { InputTime } from '../components/input-time.js'
 import { mapOption } from '../components/options.js'
+import { Pagination } from '../components/pagination.js'
+import { Select } from '../components/select.js'
+import { Tabs } from '../components/tabs.js'
 import { ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
 
@@ -258,6 +263,11 @@ run('checkbox indeterminate updates the native property and ARIA together', () =
     node.checked = true
     node.dispatchEvent(new Event('change'))
     assert.equal(checked.value, true)
+    node.indeterminate = false
+    node.dispatchEvent(new Event('change'))
+    assert.equal(mixed.value, false)
+    assert.equal(node.getAttribute('aria-checked'), null)
+    mixed.value = true
     checkbox.unmount()
     mixed.value = false
     assert.equal(node.indeterminate, true)
@@ -310,5 +320,134 @@ run('auth form uses native submit instead of a button click callback', () => {
     assert.equal(submissions, 1)
   } finally {
     form.unmount()
+  }
+})
+
+run('alert status and icon follow its semantic color', () => {
+  const color = reactive('info')
+  const alert = new Alert('Message', 'Description', {
+    color,
+  })
+  const node = mount(alert)
+  try {
+    assert.equal(node.getAttribute('role'), 'status')
+    assert.ok(node.textContent.startsWith('i'))
+    color.value = 'success'
+    assert.ok(node.textContent.startsWith('✓'))
+    color.value = 'error'
+    assert.equal(node.getAttribute('role'), 'alert')
+    assert.equal(node.getAttribute('aria-live'), 'assertive')
+    assert.ok(node.textContent.startsWith('!'))
+  } finally {
+    alert.unmount()
+  }
+})
+
+run('select option disabled state follows its source and multiple is a construction mode', () => {
+  const disabled = reactive(false)
+  const multiple = reactive(false)
+  const select = new Select(
+    'fruit',
+    [
+      [
+        'Apple',
+        'apple',
+        disabled,
+      ],
+    ],
+    undefined,
+    {
+      multiple,
+    },
+  )
+  const node = mount(select)
+  try {
+    assert.equal(node.getAttribute('multiple'), null)
+    const option = node.children.find((child) => child.localName === 'option')
+    assert.ok(option)
+    assert.equal(option.getAttribute('disabled'), null)
+    disabled.value = true
+    assert.equal(option.getAttribute('disabled'), '')
+    multiple.value = true
+    assert.equal(node.getAttribute('multiple'), null)
+  } finally {
+    select.unmount()
+  }
+})
+
+run('tabs and carousel use styled buttons and respect externally controlled state', () => {
+  const active = reactive('first')
+  const disabled = reactive(false)
+  const tabs = new Tabs(
+    [
+      {
+        label: 'First',
+        value: 'first',
+      },
+      {
+        label: 'Second',
+        value: 'second',
+        disabled,
+      },
+    ],
+    active,
+  )
+  const tablist = mount(tabs)
+  try {
+    const buttons = tablist.children.filter((child) => child.localName === 'button')
+    assert.equal(buttons.length, 2)
+    assert.equal(buttons[0].getAttribute('data-variant'), 'ghost')
+    assert.equal(buttons[0].getAttribute('aria-selected'), 'true')
+    disabled.value = true
+    assert.equal(buttons[1].getAttribute('disabled'), '')
+    buttons[1].dispatchEvent(new Event('click'))
+    assert.equal(active.value, 'first')
+    disabled.value = false
+    buttons[1].dispatchEvent(new Event('click'))
+    assert.equal(active.value, 'second')
+    assert.equal(buttons[1].getAttribute('aria-selected'), 'true')
+  } finally {
+    tabs.unmount()
+  }
+
+  const slide = reactive(0)
+  const carousel = new Carousel(
+    [
+      'First',
+      'Second',
+    ],
+    {
+      active: slide,
+    },
+  )
+  const node = mount(carousel)
+  try {
+    const slides = node.children[0].children
+    assert.equal(slides[0].getAttribute('hidden'), null)
+    assert.equal(slides[1].getAttribute('hidden'), '')
+    slide.value = 1
+    assert.equal(slides[0].getAttribute('hidden'), '')
+    assert.equal(slides[1].getAttribute('hidden'), null)
+    const control = node.children[1].children[0]
+    assert.equal(control.getAttribute('data-variant'), 'ghost')
+    control.dispatchEvent(new Event('click'))
+    assert.equal(slide.value, 0)
+  } finally {
+    carousel.unmount()
+  }
+})
+
+run('pagination renders native disabled state and the matching UI recipe', () => {
+  const pagination = new Pagination(1, 3)
+  const node = mount(pagination)
+  try {
+    const previous = node.children.find(
+      (child) => child.getAttribute('aria-label') === 'Previous page',
+    )
+    assert.ok(previous)
+    assert.equal(previous.getAttribute('disabled'), '')
+    assert.ok(previous.classes.has(ui.tw.button.disabled.split(' ')[0]))
+  } finally {
+    pagination.unmount()
   }
 })

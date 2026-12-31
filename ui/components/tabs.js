@@ -29,13 +29,13 @@ export class Tabs extends Box {
         color: 'neutral',
         variant: 'ghost',
         size: 'sm',
+        disabled: isDisabled,
       })
         .attr('id', item.id ?? `jetset-tab-${index + 1}`)
         .attr('role', 'tab')
         .attr('aria-controls', item.panelId ?? `jetset-tab-panel-${index + 1}`)
         .attr('aria-selected', () => String(selected()))
         .attr('tabindex', () => (selected() ? '0' : '-1'))
-        .attr('disabled', isDisabled)
         .class([
           ui.tw.navigation.item,
           () => {
