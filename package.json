@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "description": "Widget-based TypeScript framework for native DOM interfaces",
   "type": "module",
-  "packageManager": "bun@1.2.15",
+  "packageManager": "bun@1.5.0",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@types/bun": "1.2.15",
+    "@types/bun": "1.5.0",
     "typescript": "^5.9.3"
   }
 }

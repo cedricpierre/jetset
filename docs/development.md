@@ -2,7 +2,7 @@
 
 ## Setup
 
-Install Bun 1.2.15 and run:
+Install the Bun version pinned in `package.json` and run:
 
 ```sh
 bun install --frozen-lockfile

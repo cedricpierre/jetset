@@ -421,7 +421,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 ## Try it locally
 
-Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the local static server. Run these commands from the repository root:
+Use the Bun version pinned in `package.json` and Python 3 for the local static server. Run these commands from the repository root:
 
 ```sh
 bun install --frozen-lockfile
