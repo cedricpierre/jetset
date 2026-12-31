@@ -7,19 +7,8 @@ export class Modal extends Dialog {
     { label = 'Dialog', title, description, closeLabel = 'Close dialog', onClose } = {},
   ) {
     const body = [
-      ...(title
-        ? [
-            new Box(title, 'h2').class([
-              ui.tw.text.heading,
-              'text-xl',
-            ]),
-          ]
-        : []),
-      ...(description
-        ? [
-            new Box(description, 'p').class(ui.tw.text.body),
-          ]
-        : []),
+      ...(title ? [new Box(title, 'h2').class([ui.tw.text.heading, 'text-xl'])] : []),
+      ...(description ? [new Box(description, 'p').class(ui.tw.text.body)] : []),
       content,
       ...(onClose
         ? [
@@ -34,9 +23,6 @@ export class Modal extends Dialog {
     super(body)
     this.attr('aria-label', label)
     this.attr('aria-modal', 'true')
-    this.class([
-      ui.tw.overlay.panel,
-      ui.tw.overlay.dialog,
-    ])
+    this.class([ui.tw.overlay.panel, ui.tw.overlay.dialog])
   }
 }

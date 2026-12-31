@@ -25,9 +25,6 @@ export class AuthForm extends Form {
       onSubmit,
     )
     this.attr('aria-label', 'Sign in')
-    this.class([
-      ui.tw.surface.base,
-      'grid w-full max-w-sm gap-4 p-6',
-    ])
+    this.class([ui.tw.surface.base, 'grid w-full max-w-sm gap-4 p-6'])
   }
 }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+
 import * as jetset from '../../index.js'
 import {
   Article,
@@ -32,9 +33,9 @@ import {
   Picture,
   Progress,
   Radio,
+  reactive,
   Router,
   RouterLink,
-  reactive,
   Section,
   Select,
   Source,
@@ -96,11 +97,7 @@ class TestElement extends EventTarget {
   }
   get options(): TestElement[] {
     return this.children.flatMap((child) =>
-      child.localName === 'option'
-        ? [
-            child,
-          ]
-        : child.options,
+      child.localName === 'option' ? [child] : child.options,
     )
   }
   get selectedOptions(): TestElement[] {
@@ -202,10 +199,7 @@ function flushMutations(): void {
   for (const observer of observers) observer.flush()
 }
 const originals = new Map(
-  [
-    'document',
-    'MutationObserver',
-  ].map((key) => [
+  ['document', 'MutationObserver'].map((key) => [
     key,
     Object.getOwnPropertyDescriptor(globalThis, key),
   ]),
@@ -277,9 +271,7 @@ test('Box is a style-free native primitive with no extra wrapper or fixed div ty
   expect(node.localName).toBe('div')
   expect(node.style).toEqual({})
   expect(node.attributes.size).toBe(0)
-  expect(node.children.map((child) => child.localName)).toEqual([
-    'span',
-  ])
+  expect(node.children.map((child) => child.localName)).toEqual(['span'])
   box.unmount()
   const anchor = new Box('External', 'a').attr('href', 'https://example.test')
   expect(mount(anchor).localName).toBe('a')
@@ -336,12 +328,7 @@ test('Box supports explicit native CSS layout without a specialized layout widge
 })
 
 test('layout is not exposed as specialized public widgets', () => {
-  for (const name of [
-    'Row',
-    'Column',
-    'Grid',
-    'Stack',
-  ]) {
+  for (const name of ['Row', 'Column', 'Grid', 'Stack']) {
     expect(Object.hasOwn(jetset, name)).toBe(false)
   }
 })
@@ -355,70 +342,22 @@ test('semantic widgets preserve their native tags and support composed content',
   expect(element(heading).textContent).toBe('Grace')
   heading.unmount()
   const widgets = [
-    [
-      new Main(),
-      'main',
-    ],
-    [
-      new Section(),
-      'section',
-    ],
-    [
-      new Article(),
-      'article',
-    ],
-    [
-      new Header(),
-      'header',
-    ],
-    [
-      new Footer(),
-      'footer',
-    ],
-    [
-      new Aside(),
-      'aside',
-    ],
-    [
-      new Navigation(),
-      'nav',
-    ],
-    [
-      new Heading(),
-      'h1',
-    ],
-    [
-      new Paragraph(new Text('Rich')),
-      'p',
-    ],
-    [
-      new Label(new Text('Name')),
-      'label',
-    ],
-    [
-      new Fieldset(new Legend('Fields')),
-      'fieldset',
-    ],
-    [
-      new Legend(),
-      'legend',
-    ],
-    [
-      new Output(12),
-      'output',
-    ],
-    [
-      new Canvas(),
-      'canvas',
-    ],
-    [
-      new Summary('More'),
-      'summary',
-    ],
-    [
-      new Details(new Summary('More')),
-      'details',
-    ],
+    [new Main(), 'main'],
+    [new Section(), 'section'],
+    [new Article(), 'article'],
+    [new Header(), 'header'],
+    [new Footer(), 'footer'],
+    [new Aside(), 'aside'],
+    [new Navigation(), 'nav'],
+    [new Heading(), 'h1'],
+    [new Paragraph(new Text('Rich')), 'p'],
+    [new Label(new Text('Name')), 'label'],
+    [new Fieldset(new Legend('Fields')), 'fieldset'],
+    [new Legend(), 'legend'],
+    [new Output(12), 'output'],
+    [new Canvas(), 'canvas'],
+    [new Summary('More'), 'summary'],
+    [new Details(new Summary('More')), 'details'],
   ] as const
   for (const [widget, tag] of widgets) {
     expect(mount(widget).localName).toBe(tag)
@@ -428,10 +367,7 @@ test('semantic widgets preserve their native tags and support composed content',
 })
 
 test('lists and tables mount native typed children with no HTML wrappers', () => {
-  const items = reactive([
-    'a',
-    'b',
-  ])
+  const items = reactive(['a', 'b'])
   const list = new List(
     items.map((item) => new ListItem(item)),
     {
@@ -583,9 +519,7 @@ test('select reapplies bound value after mount and reactive option replacements'
 })
 
 test('multiple selects bind arrays, datalist composes options, unbound selects keep native behavior', () => {
-  const selected = reactive([
-    'b',
-  ])
+  const selected = reactive(['b'])
   const options = [
     new Option('A', 'a'),
     new Option('B', 'b'),
@@ -596,19 +530,12 @@ test('multiple selects bind arrays, datalist composes options, unbound selects k
   })
   const node = mount(select)
   expect(node.hasAttribute('multiple')).toBe(true)
-  expect(node.selectedOptions.map((option) => option.value)).toEqual([
-    'b',
-  ])
+  expect(node.selectedOptions.map((option) => option.value)).toEqual(['b'])
   selected.value.push('a')
-  expect(node.selectedOptions.map((option) => option.value)).toEqual([
-    'a',
-    'b',
-  ])
+  expect(node.selectedOptions.map((option) => option.value)).toEqual(['a', 'b'])
   for (const option of node.options) option.selected = option.value === 'a'
   event(node, 'change')
-  expect(selected.value).toEqual([
-    'a',
-  ])
+  expect(selected.value).toEqual(['a'])
   select.unmount()
   const datalist = new Datalist('suggestions', new Option('Suggestion'))
   expect(mount(datalist).options[0]?.value).toBe('Suggestion')
@@ -649,10 +576,7 @@ test('dialog, details and media expose native functionality without custom prese
     new Source('/clip.mp4').attr('type', 'video/mp4'),
     track,
   ]).attr('poster', '/cover.webp')
-  expect(mount(video).children.map((child) => child.localName)).toEqual([
-    'source',
-    'track',
-  ])
+  expect(mount(video).children.map((child) => child.localName)).toEqual(['source', 'track'])
   expect(element(video).hasAttribute('controls')).toBe(true)
   expect(element(track).hasAttribute('default')).toBe(true)
   video.unmount()
@@ -664,10 +588,7 @@ test('dialog, details and media expose native functionality without custom prese
     new Source().attr('srcset', '/large.webp'),
     new Image('/small.webp'),
   ])
-  expect(mount(picture).children.map((child) => child.localName)).toEqual([
-    'source',
-    'img',
-  ])
+  expect(mount(picture).children.map((child) => child.localName)).toEqual(['source', 'img'])
   picture.unmount()
 })
 

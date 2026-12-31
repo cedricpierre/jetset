@@ -9,9 +9,7 @@ export class ProseImage extends Box {
           .attr('alt', alt)
           .class('h-auto max-w-full rounded-card'),
         ...(caption
-          ? [
-              new Box(caption, 'figcaption').class('mt-2 text-center text-sm text-muted'),
-            ]
+          ? [new Box(caption, 'figcaption').class('mt-2 text-center text-sm text-muted')]
           : []),
       ],
       'figure',

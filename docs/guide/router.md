@@ -3,7 +3,7 @@
 Jetset's router is a client-side abstraction over the browser History API. It matches literal and parameterized paths and exposes the current route as reactive state.
 
 ```ts
-import { Application, Box, RouterLink, Router, RouterView, Text } from '@jetset/jetset'
+import { Application, Box, Router, RouterLink, RouterView, Text } from '@jetset/jetset'
 
 const router = new Router([
   {
@@ -13,10 +13,7 @@ const router = new Router([
   },
   {
     path: '/projects',
-    component: new Box([
-      new Text('Projects'),
-      new RouterView(),
-    ]).style({
+    component: new Box([new Text('Projects'), new RouterView()]).style({
       display: 'flex',
       flexDirection: 'column',
     }),

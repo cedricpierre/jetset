@@ -29,11 +29,7 @@ export class TypographyDocsPage extends Page {
             'Typography components use the same token configuration as the rest of the Jetset UI library.',
           ),
           new ProseBlockquote('Good hierarchy makes complex interfaces easier to scan.'),
-          new ProseList([
-            'Semantic HTML output',
-            'Consistent type scale',
-            'Theme-aware colors',
-          ]),
+          new ProseList(['Semantic HTML output', 'Consistent type scale', 'Theme-aware colors']),
         ]).class(ui.tw.layout.stack),
       ),
       new PageSection(
@@ -44,10 +40,7 @@ export class TypographyDocsPage extends Page {
       ),
       new ProseCode('Inline code is also rendered with the shared code token.'),
     ])
-    this.class([
-      ui.tw.layout.page,
-      ui.tw.layout.stack,
-    ]).style({
+    this.class([ui.tw.layout.page, ui.tw.layout.stack]).style({
       padding: '2.5rem 1.5rem 5rem',
       minWidth: '0',
       gridTemplateColumns: 'minmax(0, 1fr)',

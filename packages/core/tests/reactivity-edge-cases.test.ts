@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+
 import { batch, isReactive, reactive, watch } from '../src/reactivity.js'
 
 test('exposes stable writable refs for primitive and object fields at any depth', () => {
@@ -56,11 +57,7 @@ test('tracks writes through a property ref', () => {
   }
   stop()
   count.value = 4
-  expect(seen).toEqual([
-    1,
-    2,
-    3,
-  ])
+  expect(seen).toEqual([1, 2, 3])
 })
 
 test('skips unchanged values and uses Object.is equality', () => {
@@ -104,12 +101,7 @@ test('does not track an inactive conditional branch', () => {
   left.value = 3
   right.value = 12
   stop()
-  expect(values).toEqual([
-    1,
-    2,
-    11,
-    12,
-  ])
+  expect(values).toEqual([1, 2, 11, 12])
 })
 
 test('restores outer dependency tracking after a nested watcher', () => {
@@ -131,43 +123,22 @@ test('restores outer dependency tracking after a nested watcher', () => {
   first.value++
   outerStop()
   innerStop()
-  expect(values).toEqual([
-    0,
-    1,
-    2,
-  ])
+  expect(values).toEqual([0, 1, 2])
 })
 
 test('immediate watchers report the initial and previous value', () => {
   const state = reactive('first')
   const seen: (string | undefined)[][] = []
-  const stop = watch(
-    state,
-    (value, previous) =>
-      seen.push([
-        value,
-        previous,
-      ]),
-    {
-      immediate: true,
-    },
-  )
+  const stop = watch(state, (value, previous) => seen.push([value, previous]), {
+    immediate: true,
+  })
   state.value = 'second'
   state.value = 'third'
   stop()
   expect(seen).toEqual([
-    [
-      'first',
-      undefined,
-    ],
-    [
-      'second',
-      'first',
-    ],
-    [
-      'third',
-      'second',
-    ],
+    ['first', undefined],
+    ['second', 'first'],
+    ['third', 'second'],
   ])
 })
 
@@ -201,13 +172,7 @@ test('observes keys added with an undefined value', () => {
   state.value.missing = undefined
   delete state.value.missing
   stop()
-  expect(keys).toEqual([
-    [],
-    [
-      'missing',
-    ],
-    [],
-  ])
+  expect(keys).toEqual([[], ['missing'], []])
 })
 
 test('tracks property existence through addition and deletion', () => {
@@ -217,11 +182,7 @@ test('tracks property existence through addition and deletion', () => {
   state.value.count = 1
   delete state.value.count
   stop()
-  expect(values).toEqual([
-    false,
-    true,
-    false,
-  ])
+  expect(values).toEqual([false, true, false])
 })
 
 test('does not invalidate key iteration when only a value changes', () => {
@@ -232,139 +193,65 @@ test('does not invalidate key iteration when only a value changes', () => {
   const stop = watch(() => keys.push(Object.keys(state.value)))
   state.value.count = 1
   stop()
-  expect(keys).toEqual([
-    [
-      'count',
-    ],
-  ])
+  expect(keys).toEqual([['count']])
 })
 
 test('tracks array mutators as one update per operation', () => {
-  const state = reactive([
-    3,
-    1,
-    2,
-  ])
+  const state = reactive([3, 1, 2])
   const snapshots: number[][] = []
-  const stop = watch(() =>
-    snapshots.push([
-      ...state.value,
-    ]),
-  )
+  const stop = watch(() => snapshots.push([...state.value]))
   state.value.sort((a, b) => a - b)
   state.value.splice(1, 1, 4, 5)
   state.value.reverse()
   state.value.pop()
   stop()
   expect(snapshots).toEqual([
-    [
-      3,
-      1,
-      2,
-    ],
-    [
-      1,
-      2,
-      3,
-    ],
-    [
-      1,
-      4,
-      5,
-      3,
-    ],
-    [
-      3,
-      5,
-      4,
-      1,
-    ],
-    [
-      3,
-      5,
-      4,
-    ],
+    [3, 1, 2],
+    [1, 2, 3],
+    [1, 4, 5, 3],
+    [3, 5, 4, 1],
+    [3, 5, 4],
   ])
 })
 
 test('invalidates removed array indices when length shrinks', () => {
-  const state = reactive([
-    10,
-    20,
-    30,
-  ])
+  const state = reactive([10, 20, 30])
   const seen: (number | undefined)[] = []
   const stop = watch(() => seen.push(state.value[2]))
   state.value.length = 1
   state.value[2] = 40
   stop()
-  expect(seen).toEqual([
-    30,
-    undefined,
-    40,
-  ])
+  expect(seen).toEqual([30, undefined, 40])
 })
 
 test('invalidates array key iteration when length shrinks', () => {
-  const state = reactive([
-    10,
-    20,
-    30,
-  ])
+  const state = reactive([10, 20, 30])
   const keys: string[][] = []
   const stop = watch(() => keys.push(Object.keys(state.value)))
   state.value.length = 1
   stop()
-  expect(keys).toEqual([
-    [
-      '0',
-      '1',
-      '2',
-    ],
-    [
-      '0',
-    ],
-  ])
+  expect(keys).toEqual([['0', '1', '2'], ['0']])
 })
 
 test('does not invalidate length when replacing an existing array item', () => {
-  const state = reactive([
-    10,
-    20,
-  ])
+  const state = reactive([10, 20])
   const lengths: number[] = []
   const stop = watch(() => lengths.push(state.value.length))
   state.value[0] = 30
   state.value[2] = 40
   stop()
-  expect(lengths).toEqual([
-    2,
-    3,
-  ])
+  expect(lengths).toEqual([2, 3])
 })
 
 test('deduplicates effects tracking both an index and array length', () => {
-  const state = reactive([
-    10,
-  ])
+  const state = reactive([10])
   const snapshots: (number | undefined)[][] = []
-  const stop = watch(() =>
-    snapshots.push([
-      state.value.length,
-      state.value[1],
-    ]),
-  )
+  const stop = watch(() => snapshots.push([state.value.length, state.value[1]]))
   state.value[1] = 20
   stop()
   expect(snapshots).toEqual([
-    [
-      1,
-      undefined,
-    ],
-    [
-      2,
-      20,
-    ],
+    [1, undefined],
+    [2, 20],
   ])
 })
 
@@ -404,10 +291,7 @@ test('preserves special object identities while observing replacements', () => {
   expect(state.value).toBe(initial)
   state.value = new Date(1000)
   stop()
-  expect(dates).toEqual([
-    0,
-    1000,
-  ])
+  expect(dates).toEqual([0, 1000])
 })
 
 test('disposes watchers that throw during initialization', () => {
@@ -436,11 +320,7 @@ test('continues notifying other watchers after one throws', () => {
       state.value = 1
     }).toThrow('observer failed')
     state.value = 2
-    expect(seen).toEqual([
-      0,
-      1,
-      2,
-    ])
+    expect(seen).toEqual([0, 1, 2])
   } finally {
     stopFailing()
     stopHealthy()
@@ -461,11 +341,7 @@ test('flushes remaining batched watchers even if an observer fails', () => {
       }),
     ).toThrow('observer failed')
     state.value = 2
-    expect(seen).toEqual([
-      0,
-      1,
-      2,
-    ])
+    expect(seen).toEqual([0, 1, 2])
   } finally {
     stopFailing()
     stopHealthy()
@@ -484,11 +360,7 @@ test('flushes a completed mutation when the batch callback throws', () => {
   ).toThrow('batch failed')
   state.value = 2
   stop()
-  expect(seen).toEqual([
-    0,
-    1,
-    2,
-  ])
+  expect(seen).toEqual([0, 1, 2])
 })
 
 test('deduplicates downstream effects already queued in a batch', () => {
@@ -498,12 +370,7 @@ test('deduplicates downstream effects already queued in a batch', () => {
   const stopDerive = watch(count, (value) => {
     derived.value = value * 2
   })
-  const stopObserve = watch(() =>
-    seen.push([
-      count.value,
-      derived.value,
-    ]),
-  )
+  const stopObserve = watch(() => seen.push([count.value, derived.value]))
   batch(() => {
     count.value = 1
     derived.value = 1
@@ -511,14 +378,8 @@ test('deduplicates downstream effects already queued in a batch', () => {
   stopDerive()
   stopObserve()
   expect(seen).toEqual([
-    [
-      0,
-      0,
-    ],
-    [
-      1,
-      2,
-    ],
+    [0, 0],
+    [1, 2],
   ])
 })
 
@@ -568,10 +429,7 @@ test('rejects cyclic updates without leaving the scheduler stuck', () => {
   const stop = watch(() => seen.push(state.value))
   state.value = 1
   stop()
-  expect(seen).toEqual([
-    0,
-    1,
-  ])
+  expect(seen).toEqual([0, 1])
 })
 
 test('deep watch detects nested writes, additions, deletions and root replacement', () => {
@@ -624,9 +482,7 @@ test('shallow watch ignores nested changes', () => {
     },
   }
   stop()
-  expect(values).toEqual([
-    'Lin',
-  ])
+  expect(values).toEqual(['Lin'])
 })
 
 test('deep watch follows array changes and nested entries', () => {
@@ -647,11 +503,7 @@ test('deep watch follows array changes and nested entries', () => {
   })
   state.value.splice(0, 1)
   stop()
-  expect(sizes).toEqual([
-    1,
-    2,
-    1,
-  ])
+  expect(sizes).toEqual([1, 2, 1])
 })
 
 test('deep watch handles cycles and dynamic replacement', () => {
@@ -672,10 +524,7 @@ test('deep watch handles cycles and dynamic replacement', () => {
     value: 3,
   }
   stop()
-  expect(seen).toEqual([
-    2,
-    3,
-  ])
+  expect(seen).toEqual([2, 3])
 })
 
 test('numeric deep option limits traversal depth', () => {
@@ -696,9 +545,7 @@ test('numeric deep option limits traversal depth', () => {
     name: 'Lin',
   }
   stop()
-  expect(seen).toEqual([
-    'Lin',
-  ])
+  expect(seen).toEqual(['Lin'])
 })
 
 test('immediate and deep options work together and callback reads stay untracked', () => {

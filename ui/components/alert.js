@@ -40,21 +40,9 @@ export class Alert extends Box {
     children.push(
       new Box(
         [
-          ...(title
-            ? [
-                new Box(title, 'strong').class(ui.tw.alert.title),
-              ]
-            : []),
-          ...(description
-            ? [
-                new Box(description, 'p').class(ui.tw.alert.description),
-              ]
-            : []),
-          ...(action
-            ? [
-                new Box(action, 'div').class(ui.tw.alert.action),
-              ]
-            : []),
+          ...(title ? [new Box(title, 'strong').class(ui.tw.alert.title)] : []),
+          ...(description ? [new Box(description, 'p').class(ui.tw.alert.description)] : []),
+          ...(action ? [new Box(action, 'div').class(ui.tw.alert.action)] : []),
         ],
         'div',
       ).class(ui.tw.alert.content),
@@ -72,10 +60,7 @@ export class Alert extends Box {
       )
     }
     super(children, 'aside')
-    this.class([
-      ui.tw.alert.base,
-      recipe.classes,
-    ])
+    this.class([ui.tw.alert.base, recipe.classes])
     this.attr(
       'role',
       mapOption(recipe.color, (value) => (value === 'error' ? 'alert' : 'status')),

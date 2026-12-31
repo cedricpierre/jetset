@@ -34,36 +34,20 @@ export const BadgeDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'content',
-      'string | Widget',
-      'Badge label or composed content.',
-    ],
+    ['content', 'string | Widget', 'Badge label or composed content.'],
     [
       'color',
       'primary | secondary | success | info | warning | error | neutral',
       'Semantic color family.',
     ],
-    [
-      'variant',
-      'solid | soft | subtle | outline',
-      'Visual treatment for the selected color.',
-    ],
-    [
-      'size',
-      'xs | sm | md | lg',
-      'Badge dimensions and text size.',
-    ],
+    ['variant', 'solid | soft | subtle | outline', 'Visual treatment for the selected color.'],
+    ['size', 'xs | sm | md | lg', 'Badge dimensions and text size.'],
     [
       'icon / leading / trailing',
       'string | Widget',
       'Optional leading icon/content and trailing content.',
     ],
-    [
-      'dot',
-      'boolean',
-      'Shows a semantic status dot before the label.',
-    ],
+    ['dot', 'boolean', 'Shows a semantic status dot before the label.'],
   ],
   notes:
     'Badge is a status label, not a clickable control. Use text as well as color to communicate the state.',

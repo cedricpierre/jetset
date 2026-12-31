@@ -4,10 +4,7 @@ import { ui } from './theme.js'
 export class Marquee extends Box {
   constructor(items) {
     super(
-      [
-        ...items,
-        ...items,
-      ].map((item) => new Box(item, 'span').class(ui.tw.marquee.item)),
+      [...items, ...items].map((item) => new Box(item, 'span').class(ui.tw.marquee.item)),
       'div',
     )
     this.attr('aria-label', 'Scrolling content')

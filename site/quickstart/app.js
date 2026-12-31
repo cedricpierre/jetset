@@ -12,8 +12,8 @@ import {
   Paragraph,
   reactive,
   Text,
-  Widget,
   when,
+  Widget,
 } from '../dist/index.js'
 
 class TaskApp extends Widget {
@@ -71,11 +71,7 @@ class TaskApp extends Widget {
         })
         .class('add-task'),
       new Box(
-        [
-          'All',
-          'Active',
-          'Done',
-        ].map((filter) =>
+        ['All', 'Active', 'Done'].map((filter) =>
           new Button(filter)
             .attr('aria-pressed', () => String(this.filter.value === filter))
             .on('click', () => {
@@ -87,10 +83,9 @@ class TaskApp extends Widget {
         this.visible.map(
           (task) =>
             new ListItem([
-              new Label([
-                new Checkbox(task.done),
-                new Text(task.title),
-              ]).class(() => (task.done.value ? 'completed' : '')),
+              new Label([new Checkbox(task.done), new Text(task.title)]).class(() =>
+                task.done.value ? 'completed' : '',
+              ),
               new Button('Remove')
                 .attr('aria-label', () => `Remove ${task.title.value}`)
                 .on('click', () => {

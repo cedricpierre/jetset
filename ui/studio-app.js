@@ -39,9 +39,9 @@ import {
   Timeline,
   Toggle,
   Tooltip,
+  ui,
   UIButton,
   User,
-  ui,
 } from './components/index.js'
 
 export class StudioApp extends Widget {
@@ -52,14 +52,7 @@ export class StudioApp extends Widget {
   }
 
   section(title, description, content) {
-    return new Box(
-      [
-        new Heading(title, 2),
-        new Paragraph(description),
-        content,
-      ],
-      'section',
-    ).style({
+    return new Box([new Heading(title, 2), new Paragraph(description), content], 'section').style({
       display: 'grid',
       gap: designTokens.space.medium,
     })
@@ -68,14 +61,7 @@ export class StudioApp extends Widget {
   render() {
     const palette = new Box(
       [
-        ...[
-          'primary',
-          'secondary',
-          'success',
-          'info',
-          'warning',
-          'error',
-        ].map((name) =>
+        ...['primary', 'secondary', 'success', 'info', 'warning', 'error'].map((name) =>
           new Box(
             [
               new Box('', 'span').style({
@@ -142,18 +128,9 @@ export class StudioApp extends Widget {
           new Select(
             'plan',
             [
-              [
-                'Starter',
-                'starter',
-              ],
-              [
-                'Pro',
-                'pro',
-              ],
-              [
-                'Team',
-                'team',
-              ],
+              ['Starter', 'starter'],
+              ['Pro', 'pro'],
+              ['Team', 'team'],
             ],
             'pro',
           ),
@@ -191,27 +168,11 @@ export class StudioApp extends Widget {
     })
 
     const people = new Table(
+      ['Name', 'Role', 'Status'],
       [
-        'Name',
-        'Role',
-        'Status',
-      ],
-      [
-        [
-          'Olivia Rhye',
-          'Product designer',
-          'Active',
-        ],
-        [
-          'Phoenix Baker',
-          'Engineering',
-          'Invited',
-        ],
-        [
-          'Lana Steiner',
-          'Marketing',
-          'Active',
-        ],
+        ['Olivia Rhye', 'Product designer', 'Active'],
+        ['Phoenix Baker', 'Engineering', 'Invited'],
+        ['Lana Steiner', 'Marketing', 'Active'],
       ],
     )
 
@@ -316,14 +277,7 @@ export class StudioApp extends Widget {
                   this.activeTab.value = value
                 },
               ),
-              new Stepper(
-                [
-                  'Account',
-                  'Profile',
-                  'Finish',
-                ],
-                1,
-              ),
+              new Stepper(['Account', 'Profile', 'Finish'], 1),
             ],
             'div',
           ).style({
@@ -445,11 +399,7 @@ export class StudioApp extends Widget {
               new PricingPlan(
                 'Pro',
                 '$18 / month',
-                [
-                  'Unlimited projects',
-                  'Team access',
-                  'Priority support',
-                ],
+                ['Unlimited projects', 'Team access', 'Priority support'],
                 new UIButton('Choose Pro', {
                   color: 'primary',
                   variant: 'solid',
@@ -472,11 +422,7 @@ export class StudioApp extends Widget {
                 placeholder: 'Ask a question…',
               }),
               new Editor('## Start writing\n\nUse the toolbar to format your content.'),
-              new EditorToolbar([
-                new Toggle('Bold'),
-                new Toggle('Italic'),
-                new Toggle('Code'),
-              ]),
+              new EditorToolbar([new Toggle('Bold'), new Toggle('Italic'), new Toggle('Code')]),
               new ContentNavigation([
                 {
                   label: 'Getting started',
@@ -546,13 +492,9 @@ export class StudioApp extends Widget {
             new Card([
               new Heading('Shared by every component', 3),
               new Box(
-                [
-                  'Color aliases',
-                  'Typography',
-                  'Radius',
-                  'Spacing',
-                  'Focus ring',
-                ].map((label) => new Badge(label)),
+                ['Color aliases', 'Typography', 'Radius', 'Spacing', 'Focus ring'].map(
+                  (label) => new Badge(label),
+                ),
                 'div',
               ).style({
                 display: 'flex',

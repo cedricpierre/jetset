@@ -41,7 +41,7 @@ Only writable reactive references receive changes from the browser. Static value
 Give radios in a group the same `name` and pass the same selection reference to each. Compose select options as `Option(label, value)` and `OptionGroup(label, content)` widgets. Option labels, values and disabled attributes accept reactive values. The content can be a static array, a reactive mapping or other typed widget content. For input suggestions, use `new Datalist(id, options)` with `new Input(name).attr('list', id)` using the same ID.
 
 ```ts
-import { Datalist, Input, Option, OptionGroup, Select, reactive } from '@jetset/jetset'
+import { Datalist, Input, Option, OptionGroup, reactive, Select } from '@jetset/jetset'
 
 const selected = reactive('BE')
 const countries = reactive([
@@ -63,10 +63,7 @@ const country = new Select(
   selected,
 )
 
-const suggestions = new Datalist('cities', [
-  new Option('Liège'),
-  new Option('Maastricht'),
-])
+const suggestions = new Datalist('cities', [new Option('Liège'), new Option('Maastricht')])
 const city = new Input('city').attr('list', 'cities')
 ```
 

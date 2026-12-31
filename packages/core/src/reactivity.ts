@@ -299,10 +299,7 @@ function proxify<T>(value: T): T {
       const existed = Object.hasOwn(target, key)
       const result = Reflect.deleteProperty(target, key)
       if (result && existed) {
-        const keys = [
-          key,
-          ITERATE,
-        ]
+        const keys = [key, ITERATE]
         if (Array.isArray(target) && arrayIndex(key) !== undefined) keys.push(ARRAY_ITEMS)
         trigger(target, keys)
       }
@@ -330,9 +327,7 @@ export function forEachMappedItem<T>(
   const target = raw.get(items)
   const forEach = items.forEach
   if (!Array.isArray(target) || forEach !== nativeForEach) {
-    Reflect.apply(forEach, items, [
-      visit,
-    ])
+    Reflect.apply(forEach, items, [visit])
     return
   }
   track(target, ARRAY_ITEMS)
@@ -524,9 +519,7 @@ function createDerived<T>(getter: () => T): DerivedReactive<T> {
       if (dirty && !failed) return
       dirty = true
       failed = false
-      notify(result, [
-        'value',
-      ])
+      notify(result, ['value'])
     },
   )
   const result = Object.freeze({

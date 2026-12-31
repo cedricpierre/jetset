@@ -28,14 +28,7 @@ export class Badge extends Box {
           ? new Icon(name).class('text-current')
           : leading,
     )
-    super(
-      [
-        leadingContent,
-        content,
-        trailing,
-      ],
-      'span',
-    )
+    super([leadingContent, content, trailing], 'span')
     this.class([
       ui.tw.badge.base,
       mapOption(resolvedSize, (key) => ui.tw.badge.sizes[key]),

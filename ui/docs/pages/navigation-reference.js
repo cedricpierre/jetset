@@ -50,36 +50,12 @@ export const TabsDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'items',
-      'object[]',
-      'label, value, optional id, panelId and disabled.',
-    ],
-    [
-      'active',
-      'string | reactive value | getter',
-      'Initial or controlled selection.',
-    ],
-    [
-      'onSelect',
-      '(value) => void',
-      'Reports a selected value.',
-    ],
-    [
-      'variant',
-      'pill | link | underline',
-      'Tab appearance.',
-    ],
-    [
-      'orientation',
-      'horizontal | vertical',
-      'Layout direction.',
-    ],
-    [
-      'label / disabled',
-      'string / array',
-      'Tablist label and disabled values.',
-    ],
+    ['items', 'object[]', 'label, value, optional id, panelId and disabled.'],
+    ['active', 'string | reactive value | getter', 'Initial or controlled selection.'],
+    ['onSelect', '(value) => void', 'Reports a selected value.'],
+    ['variant', 'pill | link | underline', 'Tab appearance.'],
+    ['orientation', 'horizontal | vertical', 'Layout direction.'],
+    ['label / disabled', 'string / array', 'Tablist label and disabled values.'],
     [
       'Tabs.panel(content, options)',
       'id, labelledBy, hidden',
@@ -112,36 +88,12 @@ export const PaginationDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'page',
-      'number | reactive value | getter',
-      'Current page, clamped for display.',
-    ],
-    [
-      'total',
-      'number | reactive value | getter',
-      'Total page count, not item count.',
-    ],
-    [
-      'onSelect',
-      '(page: number) => void',
-      'Caller updates page or navigates.',
-    ],
-    [
-      'siblingCount',
-      'number (1)',
-      'Nearby page numbers.',
-    ],
-    [
-      'showEdges / disabled',
-      'boolean',
-      'Show previous/next controls or disable controls.',
-    ],
-    [
-      'label',
-      'string',
-      'Accessible navigation label.',
-    ],
+    ['page', 'number | reactive value | getter', 'Current page, clamped for display.'],
+    ['total', 'number | reactive value | getter', 'Total page count, not item count.'],
+    ['onSelect', '(page: number) => void', 'Caller updates page or navigates.'],
+    ['siblingCount', 'number (1)', 'Nearby page numbers.'],
+    ['showEdges / disabled', 'boolean', 'Show previous/next controls or disable controls.'],
+    ['label', 'string', 'Accessible navigation label.'],
   ],
   notes:
     'Pagination does not change application state automatically. Update your reference in onSelect or navigate through your router.',
@@ -175,26 +127,10 @@ export const BreadcrumbDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'items',
-      'object[]',
-      'Label and optional href for each segment.',
-    ],
-    [
-      'label',
-      'string (Breadcrumb)',
-      'Navigation landmark name.',
-    ],
-    [
-      'separator',
-      'string (/)',
-      'Text separator.',
-    ],
-    [
-      'separatorIcon',
-      'Widget',
-      'Optional separator content.',
-    ],
+    ['items', 'object[]', 'Label and optional href for each segment.'],
+    ['label', 'string (Breadcrumb)', 'Navigation landmark name.'],
+    ['separator', 'string (/)', 'Text separator.'],
+    ['separatorIcon', 'Widget', 'Optional separator content.'],
   ],
   notes:
     'The final item represents the current page and is not rendered as a link. Earlier items with href use native anchors.',

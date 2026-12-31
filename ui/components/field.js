@@ -28,10 +28,12 @@ export class FormField extends Box {
         control,
         mapOption(message, (text) =>
           text
-            ? new Box(text, 'small').attr('id', messageId).class([
-                ui.tw.fieldGroup.hint,
-                mapOption(error, (value) => (value ? ui.tw.fieldGroup.error : '')),
-              ])
+            ? new Box(text, 'small')
+                .attr('id', messageId)
+                .class([
+                  ui.tw.fieldGroup.hint,
+                  mapOption(error, (value) => (value ? ui.tw.fieldGroup.error : '')),
+                ])
             : null,
         ),
       ],

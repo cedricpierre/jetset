@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { Box, Input, type Reactive, reactive, Widget, watch, when } from '../../index.js'
+
+import { Box, Input, type Reactive, reactive, watch, when, Widget } from '../../index.js'
 
 class TestElement extends EventTarget {
   title = ''
@@ -74,25 +75,16 @@ afterEach(() => {
 
 test('adds all classes from an array of space-separated strings', () => {
   const paragraph = 'text-slate-700 dark:text-slate-300'
-  const widget = new Box(undefined, 'p').class([
-    'mt-2',
-    paragraph,
-  ])
+  const widget = new Box(undefined, 'p').class(['mt-2', paragraph])
   widget.mountTo(parent)
   const element = widget.element as unknown as TestElement
-  expect(Array.from(element.classes)).toEqual([
-    'mt-2',
-    'text-slate-700',
-    'dark:text-slate-300',
-  ])
+  expect(Array.from(element.classes)).toEqual(['mt-2', 'text-slate-700', 'dark:text-slate-300'])
   widget.unmount()
 })
 
 test('reacts to nested class inputs and keeps classes shared with the forwarded root', () => {
   const active = reactive(true)
-  const extra = reactive([
-    'extra',
-  ])
+  const extra = reactive(['extra'])
   const root = new Box().class('shared root')
   class Wrapper extends Widget {
     override render() {
@@ -111,31 +103,13 @@ test('reacts to nested class inputs and keeps classes shared with the forwarded 
     .class(() => active.value && 'base')
   widget.mountTo(parent)
   const element = widget.element as unknown as TestElement
-  expect(
-    [
-      ...element.classes,
-    ].sort(),
-  ).toEqual([
-    'base',
-    'extra',
-    'root',
-    'selected',
-    'shared',
-  ])
+  expect([...element.classes].sort()).toEqual(['base', 'extra', 'root', 'selected', 'shared'])
 
   extra.value.push('added')
   expect(element.classes.has('added')).toBe(true)
   active.value = false
   extra.value = []
-  expect(
-    [
-      ...element.classes,
-    ].sort(),
-  ).toEqual([
-    'base',
-    'root',
-    'shared',
-  ])
+  expect([...element.classes].sort()).toEqual(['base', 'root', 'shared'])
 
   widget.unmount()
   active.value = true
@@ -425,17 +399,9 @@ test('uses HTML boolean presence and preserves ordinary attribute serialization'
   ]
   for (const name of literal) input.attr(name, flag)
   input.mountTo(parent)
-  for (const next of [
-    false,
-    true,
-    false,
-  ]) {
+  for (const next of [false, true, false]) {
     flag.value = next
-    for (const name of [
-      'disabled',
-      'required',
-      'readonly',
-    ])
+    for (const name of ['disabled', 'required', 'readonly'])
       expect(element.getAttribute(name)).toBe(next ? '' : null)
     for (const name of literal) expect(element.getAttribute(name)).toBe(String(next))
   }
@@ -560,12 +526,7 @@ test('manually stopped widget watchers stay stopped after unmount and remount', 
     count.value = 3
     widget.unmount()
     count.value = 4
-    expect(seen).toEqual([
-      0,
-      1,
-      2,
-      3,
-    ])
+    expect(seen).toEqual([0, 1, 2, 3])
   } finally {
     widget.unmount()
   }
@@ -759,14 +720,7 @@ test('allocates modifier collections only when used and releases empty handlers'
   const widget = new (class extends Widget {})()
   const state = widget as unknown as Record<string, unknown>
   const handler = () => {}
-  for (const key of [
-    'classes',
-    'styles',
-    'attributes',
-    'handlers',
-    'bindings',
-    'cleanups',
-  ]) {
+  for (const key of ['classes', 'styles', 'attributes', 'handlers', 'bindings', 'cleanups']) {
     expect(state[key]).toBeUndefined()
   }
   widget.attr('title', 'example')

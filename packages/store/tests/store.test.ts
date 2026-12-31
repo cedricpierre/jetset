@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test'
+
 import { Store } from '../src/index.js'
 
 test('restores saved state and writes one snapshot for a batched update', () => {

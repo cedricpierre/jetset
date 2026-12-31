@@ -78,46 +78,18 @@ export const InputDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'placeholder',
-      'string',
-      'Native placeholder text.',
-    ],
-    [
-      'name',
-      'string',
-      'Native form field name.',
-    ],
-    [
-      'value',
-      'string | reactive value | getter',
-      'Initial or reactive value.',
-    ],
-    [
-      'type',
-      'string',
-      'Native input type, such as text or email.',
-    ],
-    [
-      'invalid',
-      'boolean',
-      'Applies the shared invalid border and focus ring.',
-    ],
+    ['placeholder', 'string', 'Native placeholder text.'],
+    ['name', 'string', 'Native form field name.'],
+    ['value', 'string | reactive value | getter', 'Initial or reactive value.'],
+    ['type', 'string', 'Native input type, such as text or email.'],
+    ['invalid', 'boolean', 'Applies the shared invalid border and focus ring.'],
     [
       'color',
       'primary | secondary | success | info | warning | error | neutral',
       'Focus-ring color family.',
     ],
-    [
-      'variant',
-      'outline | subtle | none',
-      'Field surface and border treatment.',
-    ],
-    [
-      'size',
-      'xs | sm | md | lg | xl',
-      'Field height, spacing and text size.',
-    ],
+    ['variant', 'outline | subtle | none', 'Field surface and border treatment.'],
+    ['size', 'xs | sm | md | lg | xl', 'Field height, spacing and text size.'],
     [
       'disabled / readOnly / highlight',
       'boolean',

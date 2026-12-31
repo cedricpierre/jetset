@@ -29,6 +29,10 @@ Approved by the maintainer on Dec 31, 2026. This applies to every Jetset compone
 
 Regression evidence: `packages/dom/tests/modifiers.test.ts` and `ui/tests/consistency.js`. The UI helper is an implementation choice, not a second reactive system or public API.
 
+## D12 clarification: Bun-native toolchain
+
+Bun 1.5 owns installation, testing, bundling, declaration emission, type checking, linting and formatting. Keep TypeScript source files and strict compiler options, without separate compiler or formatter dependencies. Validate the public declarations after building; do not ship Bun's generated AOT source in the browser ESM distribution.
+
 ## Internal implementation choices, not eternal rules
 
 The current effect cursor, per-flush counters, LIS algorithm, specific Maps and WeakMaps, lazy registry representation and helper names are valid implementations, not immutable architecture. They may change with a simpler design or measured benefit if the documented behavior and ownership remain intact. Do not introduce a second implementation to avoid touching the first.

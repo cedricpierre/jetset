@@ -112,10 +112,7 @@ Reactive `.map(factory, key?)` belongs to core. Each subscription maintains a Ma
 ```ts
 new Box([
   new Heading('Users'),
-  users.map((u, index) => [
-    new Text(() => index.value + 1),
-    new Text(u.name),
-  ]),
+  users.map((u, index) => [new Text(() => index.value + 1), new Text(u.name)]),
 ]).style({
   display: 'flex',
   flexDirection: 'column',
@@ -302,7 +299,7 @@ new Application(form).mount('#app')
 Compose select options using native widgets, including reactive mappings:
 
 ```ts
-import { Option, Select, reactive } from '@jetset/jetset'
+import { Option, reactive, Select } from '@jetset/jetset'
 
 const countries = reactive([
   {
@@ -421,7 +418,7 @@ All public APIs are available from `@jetset/jetset`. The source is organized int
 
 ## Try it locally
 
-Use Bun `1.2.15` (the version pinned in `package.json`) and Python 3 for the local static server. Run these commands from the repository root:
+Use the Bun version pinned in `package.json` and Python 3 for the local static server. Run these commands from the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -443,8 +440,9 @@ The Pages workflow validates and assembles the site on pull requests, then deplo
 | `bun run build`                 | Bundle the library and emit TypeScript declarations              |
 | `bun test`                      | Run the library unit tests                                       |
 | `bun run typecheck`             | Type-check TypeScript source and tests                           |
-| `bun run lint`                  | Run Biome linting and import organization                        |
-| `bun run format`                | Format the repository with Biome                                 |
+| `bun run typecheck:public`      | Check emitted public declarations after building                 |
+| `bun run lint`                  | Run Bun linting                                                  |
+| `bun run format`                | Format and organize imports with Bun                             |
 | `bun run format:check`          | Verify formatting without changing files                         |
 | `bun run check`                 | Run tests, formatting checks, linting, type-checking, and builds |
 
@@ -455,9 +453,9 @@ Run the core reactivity suite with `bun run test:reactivity` (or `bun test packa
 
 Core has no DOM dependency and contains the Proxy-based reactivity engine. The DOM module owns the generic widget, DOM rendering, modifiers, and lifecycle. Widgets contains style-neutral native primitives and depends only on DOM and core. Store depends on core; Router depends on core and DOM, not Widgets. The public entry point aggregates all five modules.
 
-Bun bundles `packages/index.ts` into `dist/index.js` with a source map. TypeScript emits `dist/index.d.ts` and the declarations it references. The bundle is standard ESM with no runtime dependencies. To create a local npm archive, run `bun run build`, then `npm pack` (the `prepack` hook also rebuilds the distribution).
+Bun bundles `packages/index.ts` into `dist/index.js` with a source map. Bun also emits `dist/index.d.ts` and the declarations it references. The bundle is standard ESM with no runtime dependencies. To create a local npm archive, run `bun run build`, then `npm pack` (the `prepack` hook also rebuilds the distribution).
 
-Biome handles formatting, linting, and import organization. Bun builds JavaScript; TypeScript checks types and emits declarations.
+Bun handles linting, formatting, import organization, type checking and declaration generation. The TypeScript source and strict `tsconfig.json` remain; `@types/bun` supplies Bun API declarations for tests and editor tooling.
 
 ## Current functionality
 

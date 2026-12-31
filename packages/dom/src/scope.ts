@@ -1,4 +1,4 @@
-import { type Reactive, type WatchOptions, watch as watchEffect } from '../../core/src/index.js'
+import { type Reactive, watch as watchEffect, type WatchOptions } from '../../core/src/index.js'
 
 type WatchScope = {
   closed?: boolean

@@ -11,7 +11,7 @@ Apply these rules to all changes in this repository. Read [architecture](docs/ar
 - **Consumer-owned reactivity.** Forward caller-supplied literals, reactive references and getters to the existing binding system unchanged, or transform them without changing their static/reactive nature. Do not wrap input options in `reactive()` merely to observe them. Create reactive state only when the component owns state that can change; write back only to writable references.
 - Allocate collections, watchers, listeners and anchors only where necessary. Use weak ownership for object-lifetime metadata, not as a substitute for explicit cleanup.
 - Follow HTML semantics and native attribute names; prefer `attr()` over redundant attribute modifier aliases. Preserve reactive list identity, native browser semantics, and lifecycle cleanup. Use standalone `when()` and reactive `.map(factory, key?)`; do not recreate retired APIs.
-- Keep public signatures strict and predictable; follow Bun, TypeScript and Biome configuration. No `any`, non-null assertions or suppression to hide a design defect.
+- Keep public signatures strict and predictable; follow the strict TypeScript configuration and Bun lint/format rules. No `any`, non-null assertions or suppression to hide a design defect.
 
 ## Work protocol
 
@@ -20,7 +20,7 @@ Apply these rules to all changes in this repository. Read [architecture](docs/ar
 3. Preserve established behavior; ask before changing a public contract, architectural invariant, dependency policy or packaging model. Record approved durable decisions and update relevant guides in the same change.
 4. Add focused regression tests for changed behavior and the relevant failure/lifecycle/identity cases. For hot paths, also test operation counts or allocations and measure before claiming a performance improvement.
 5. Review the diff as a principal engineer: ownership, duplication, lifecycle, type safety, DOM writes, allocation cost, naming and public API. Green tests alone are not acceptance.
-6. Run `bun install --frozen-lockfile` as needed, then `bun run check`. For DOM changes, verify relevant native behavior in a real browser; report if unavailable. Never weaken tests or skip failing checks to obtain a green result.
+6. Run `bun install --frozen-lockfile` as needed, then `bun run check`. Bun provides type checking, linting, formatting and declaration generation; do not reintroduce separate toolchain dependencies without approval. For DOM changes, verify relevant native behavior in a real browser; report if unavailable. Never weaken tests or skip failing checks to obtain a green result.
 7. Report changes, validation actually performed, trade-offs, known baseline failures and remaining risks. Do not merge, publish, or deploy unless explicitly authorized.
 
 If a documented decision conflicts with the code or user request, surface the conflict rather than silently enforcing stale guidance. Explicit maintainer-approved changes supersede earlier decisions; update the decision record.

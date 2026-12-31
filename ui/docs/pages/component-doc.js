@@ -53,34 +53,16 @@ export class ComponentDocsPage extends Widget {
       ),
       new PageSection(
         'API',
-        new Box(
-          new Table(
-            [
-              'Argument or option',
-              'Value',
-              'Description',
-            ],
-            api,
-          ),
-        ).style({
+        new Box(new Table(['Argument or option', 'Value', 'Description'], api)).style({
           overflowX: 'auto',
         }),
       ),
-      ...(notes
-        ? [
-            new PageSection('Behavior and accessibility', new Paragraph(notes)),
-          ]
-        : []),
+      ...(notes ? [new PageSection('Behavior and accessibility', new Paragraph(notes))] : []),
       ...(theme
-        ? [
-            new PageSection('Theme', new ProsePre(theme), 'Shared recipe in components/theme.js.'),
-          ]
+        ? [new PageSection('Theme', new ProsePre(theme), 'Shared recipe in components/theme.js.')]
         : []),
     ])
-      .class([
-        ui.tw.layout.page,
-        ui.tw.layout.stack,
-      ])
+      .class([ui.tw.layout.page, ui.tw.layout.stack])
       .style({
         padding: '2.5rem 1.5rem 5rem',
         minWidth: '0',

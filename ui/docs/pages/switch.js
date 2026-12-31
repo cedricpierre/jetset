@@ -35,41 +35,17 @@ export const SwitchDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'checked',
-      'boolean | Reactive<boolean>',
-      'Initial or reactive checked state.',
-    ],
-    [
-      'onChange',
-      '(checked: boolean) => void',
-      'Called when the user changes the value.',
-    ],
-    [
-      'label',
-      'string',
-      'Accessible visible control label.',
-    ],
-    [
-      'description',
-      'string',
-      'Optional supporting text.',
-    ],
-    [
-      'size',
-      'sm | md | lg',
-      'Switch dimensions.',
-    ],
+    ['checked', 'boolean | Reactive<boolean>', 'Initial or reactive checked state.'],
+    ['onChange', '(checked: boolean) => void', 'Called when the user changes the value.'],
+    ['label', 'string', 'Accessible visible control label.'],
+    ['description', 'string', 'Optional supporting text.'],
+    ['size', 'sm | md | lg', 'Switch dimensions.'],
     [
       'color',
       'primary | secondary | success | info | warning | error | neutral',
       'Color while enabled.',
     ],
-    [
-      'disabled',
-      'boolean',
-      'Disables user interaction.',
-    ],
+    ['disabled', 'boolean', 'Disables user interaction.'],
   ],
   notes:
     'Pass a writable boolean when the application needs to observe the current checked state. Use an accessible visible label.',

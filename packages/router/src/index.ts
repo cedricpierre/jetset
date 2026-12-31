@@ -78,17 +78,9 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
         `Invalid route path "${route.path}": root paths must be absolute and child paths relative`,
       )
     }
-    const segments = [
-      ...(parent?.segments ?? []),
-    ]
+    const segments = [...(parent?.segments ?? [])]
     const parameters = new Set(
-      segments.flatMap((segment) =>
-        'parameter' in segment
-          ? [
-              segment.parameter,
-            ]
-          : [],
-      ),
+      segments.flatMap((segment) => ('parameter' in segment ? [segment.parameter] : [])),
     )
     for (const part of pathSegments(route.path)) {
       if (part.startsWith(':')) {
@@ -116,10 +108,7 @@ function compileRoutes(routes: readonly Route[]): CompiledRoute[] {
     }
     const entry = {
       segments,
-      matched: [
-        ...(parent?.matched ?? []),
-        route,
-      ],
+      matched: [...(parent?.matched ?? []), route],
       name: route.name,
     }
     compiled.push(entry)
@@ -161,18 +150,12 @@ function matchLocation(routes: readonly CompiledRoute[], url: URL, href = url.hr
 
   for (const route of routes) {
     if (route.segments.length !== parts.length) continue
-    const params: [
-      string,
-      string,
-    ][] = []
+    const params: [string, string][] = []
     const matches = route.segments.every((segment, index) => {
       const part = parts[index]
       if (!part) return false
       if ('literal' in segment) return segment.literal === part
-      params.push([
-        segment.parameter,
-        part,
-      ])
+      params.push([segment.parameter, part])
       return true
     })
     if (matches)

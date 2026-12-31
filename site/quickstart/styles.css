@@ -54,7 +54,7 @@ button {
   cursor: pointer;
 }
 button:where(:hover):where(:not(:disabled)),
-.filters :where(button):where([aria-pressed="true"]) {
+.filters :where(button):where([aria-pressed='true']) {
   border-color: #9ce8d3;
   color: #9ce8d3;
 }

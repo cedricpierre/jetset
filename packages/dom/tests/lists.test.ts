@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+
 import {
   Application,
   Box,
   type Content,
+  reactive,
   Router,
   RouterView,
-  reactive,
   Text,
-  Widget,
   watch,
   when,
+  Widget,
 } from '../../index.js'
 
 let operations = {
@@ -118,10 +119,7 @@ test('switches nested route views without remounting their parent layout', () =>
     value: browser,
   })
   const project = new Text((): string => `Project ${router.current.value.params.id}`)
-  const layout = new Box([
-    new Text('Layout: '),
-    new RouterView(),
-  ])
+  const layout = new Box([new Text('Layout: '), new RouterView()])
   class Settings extends Widget {
     override render() {
       return 'Settings'
@@ -200,10 +198,7 @@ test('reorders existing rows and keeps their reactive text mounted', () => {
   expect(text.element).toBe(label)
   name.value = 'Ann'
   expect(parent.textContent).toBe('BobAnn')
-  rows.value = [
-    first,
-    new Box('Cam'),
-  ]
+  rows.value = [first, new Box('Cam')]
   expect(parent.textContent).toBe('AnnCam')
   expect(first.element).toBe(row)
   expect(second.element).toBeUndefined()
@@ -249,15 +244,8 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
   const label = reactive('-')
   const a = when(show, () => new Text('A'))
   const b = new Text('B')
-  const rows = reactive([
-    'A',
-    'B',
-  ])
-  const box = new Box([
-    rows.map((row) => (row === 'A' ? a : b)),
-    label,
-    '!',
-  ])
+  const rows = reactive(['A', 'B'])
+  const box = new Box([rows.map((row) => (row === 'A' ? a : b)), label, '!'])
   box.mountTo(parent)
   const node = b.element
   if (!node) throw new Error('Expected mounted widget')
@@ -276,12 +264,7 @@ test('moves conditional anchors and preserves widgets alongside mixed content', 
 
 test('validates static rows before mounting any of them', () => {
   const row = new Box('A')
-  const list = new Box([
-    row,
-    [
-      row,
-    ],
-  ])
+  const list = new Box([row, [row]])
   expect(() => list.mountTo(parent)).toThrow(/duplicate widget/i)
   expect(row.element).toBeUndefined()
   list.unmount()
@@ -372,14 +355,8 @@ test('creates only new rows and preserves Text instances during direct array cha
 })
 
 test('moves complete multi-node rows including nested mappings and dynamic fragments', () => {
-  const letters = reactive([
-    'A',
-    'B',
-  ])
-  const numbers = reactive([
-    1,
-    2,
-  ])
+  const letters = reactive(['A', 'B'])
+  const numbers = reactive([1, 2])
   const suffix = reactive('!')
   const box = new Box(
     letters.map((letter) => [
@@ -404,10 +381,7 @@ test('creates independent content for duplicate data references', () => {
   const user = {
     name: 'A',
   }
-  const users = reactive([
-    user,
-    user,
-  ])
+  const users = reactive([user, user])
   const box = new Box(users.map((u) => new Text(u.name)))
   box.mountTo(parent)
   expect(parent.textContent).toBe('AA')
@@ -417,10 +391,7 @@ test('creates independent content for duplicate data references', () => {
 })
 
 test('calls lifecycle hooks only for inserted and removed rows and supports remount', () => {
-  const values = reactive([
-    'A',
-    'B',
-  ])
+  const values = reactive(['A', 'B'])
   let mounts = 0
   let unmounts = 0
   class Label extends Text {
@@ -470,24 +441,16 @@ test('stops onMount watchers for the unmounted widget and recreates them on remo
 
   visible.value = false
   value.value = 1
-  expect(observed).toEqual([
-    'outside:1',
-    'second:1',
-  ])
+  expect(observed).toEqual(['outside:1', 'second:1'])
 
   visible.value = true
   second.unmount()
   value.value = 2
-  expect(observed.slice(2)).toEqual([
-    'outside:2',
-    'first:2',
-  ])
+  expect(observed.slice(2)).toEqual(['outside:2', 'first:2'])
 
   first.unmount()
   value.value = 3
-  expect(observed.slice(4)).toEqual([
-    'outside:3',
-  ])
+  expect(observed.slice(4)).toEqual(['outside:3'])
   stop()
 })
 
@@ -500,10 +463,7 @@ test('removes row and mapping anchors when an initial row fails to mount', () =>
 
   const first = new Text('A')
   const second = new BrokenRow()
-  const rows = reactive<Widget[]>([
-    first,
-    second,
-  ])
+  const rows = reactive<Widget[]>([first, second])
   const box = new Box(rows.map((row) => row))
 
   expect(() => box.mountTo(parent)).toThrow('row failed')
@@ -555,18 +515,8 @@ test('when switches conditional content and disposes its bindings', () => {
 
 test('when composes with mapping and supports multiple contents without a wrapper', () => {
   const visible = reactive(true)
-  const numbers = reactive([
-    1,
-    2,
-  ])
-  const box = new Box(
-    numbers.map((n) =>
-      when(visible, [
-        new Text(n),
-        '!',
-      ]),
-    ),
-  )
+  const numbers = reactive([1, 2])
+  const box = new Box(numbers.map((n) => when(visible, [new Text(n), '!'])))
   box.mountTo(parent)
   expect(parent.textContent).toBe('1!2!')
   numbers.value.reverse()
@@ -580,9 +530,7 @@ test('when composes with mapping and supports multiple contents without a wrappe
 })
 
 test('keeps a conditional mapping mounted while its condition remains true', () => {
-  const values = reactive([
-    'A',
-  ])
+  const values = reactive(['A'])
   let created = 0
   const rows = values.map((value) => {
     created++
@@ -646,10 +594,7 @@ test('renders live indices and retains DOM nodes for moved records', () => {
     users.map((user, index) => {
       const position = new Text(index)
       labels.push(position)
-      return [
-        position,
-        new Text(user.name),
-      ]
+      return [position, new Text(user.name)]
     }),
   )
   box.mountTo(parent)
@@ -689,11 +634,7 @@ test('retains all 1,000 keyed DOM nodes on an immutable reload and updates their
   const list = new Box(
     users.map((user, index) => {
       const local = reactive(0)
-      const card = new Box([
-        new Text(user.name),
-        new Text(index),
-        new Text(local),
-      ])
+      const card = new Box([new Text(user.name), new Text(index), new Text(local)])
       cards.push({
         card,
         local,
@@ -725,9 +666,7 @@ test('retains all 1,000 keyed DOM nodes on an immutable reload and updates their
     }
     expect(first.local.value).toBe(42)
     expect(parent.textContent).toBe(
-      [
-        ...cards,
-      ]
+      [...cards]
         .reverse()
         .map(({ card }) => card.element?.textContent)
         .join(''),
@@ -813,15 +752,10 @@ test('LIS moves exactly one range for a last-to-first rotation and preserves ord
   list.mountTo(parent)
   try {
     operations.moves = 0
-    const original = [
-      ...users.value,
-    ]
+    const original = [...users.value]
     const last = original[count - 1]
     if (!last) throw new Error('Missing last item')
-    users.value = [
-      last,
-      ...original.slice(0, -1),
-    ]
+    users.value = [last, ...original.slice(0, -1)]
     // A single native node moves, rather than a range of three nodes.
     expect(operations.moves).toBe(1)
     expect(parent.textContent).toBe(users.value.map((user) => user.id).join(''))
@@ -858,10 +792,7 @@ test('sole dynamic content switches between compact text and anchored fragments'
     value.value = label
     expect(parent.textContent).toBe('C')
     expect(label.element).not.toBeUndefined()
-    value.value = [
-      'D',
-      new Text('E'),
-    ]
+    value.value = ['D', new Text('E')]
     expect(label.element).toBeUndefined()
     expect(parent.textContent).toBe('DE')
     value.value = 'F'
@@ -881,30 +812,14 @@ test('sole dynamic content switches between compact text and anchored fragments'
 })
 
 test('LIS preserves the order of multiple dynamic nodes over repeated permutations', () => {
-  const values = reactive([
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-  ])
+  const values = reactive([0, 1, 2, 3, 4, 5, 6, 7])
   const visible = reactive(true)
-  const list = new Box(
-    values.map((value) => [
-      new Text(value),
-      when(visible, new Text('!')),
-    ]),
-  )
+  const list = new Box(values.map((value) => [new Text(value), when(visible, new Text('!'))]))
   list.mountTo(parent)
   let seed = 41
   try {
     for (let iteration = 0; iteration < 50; iteration++) {
-      const next = [
-        ...values.value,
-      ]
+      const next = [...values.value]
       for (let i = next.length - 1; i > 0; i--) {
         seed = (seed * 1664525 + 1013904223) >>> 0
         const j = seed % (i + 1)
@@ -926,10 +841,7 @@ test('LIS preserves the order of multiple dynamic nodes over repeated permutatio
 })
 
 test('uses only mapping boundaries for stable widget and primitive rows', () => {
-  const values = reactive([
-    'A',
-    'B',
-  ])
+  const values = reactive(['A', 'B'])
   const box = new Box(values.map((value) => (value === 'A' ? new Text(value) : value)))
   box.mountTo(parent)
   try {
@@ -962,11 +874,7 @@ test('when constructs only selected widget branches and disposes their lifecycle
       unmounted++
     }
   }
-  const box = new Box([
-    'before',
-    when(visible, () => new Lazy()),
-    'after',
-  ])
+  const box = new Box(['before', when(visible, () => new Lazy()), 'after'])
   expect(constructed).toBe(0)
   box.mountTo(parent)
   expect(constructed).toBe(0)
@@ -999,10 +907,7 @@ test('rolls back a failed mount and allows retry with the same widgets', () => {
   }
   const first = new Text(label)
   const broken = new Broken('B')
-  const root = new Box([
-    first,
-    broken,
-  ])
+  const root = new Box([first, broken])
   expect(() => root.mountTo(parent)).toThrow('failed hook')
   expect(parent.childNodes.length).toBe(0)
   expect(root.element).toBeUndefined()
@@ -1053,7 +958,6 @@ test('retains the actual forwarded widget and removes its DOM root only once', (
 })
 
 test('releases a child that unmounts its parent during mounting', () => {
-  let root: Box
   let unmounts = 0
   class Child extends Text {
     override onMount() {
@@ -1064,7 +968,7 @@ test('releases a child that unmounts its parent during mounting', () => {
     }
   }
   const child = new Child('child')
-  root = new Box(child)
+  const root = new Box(child)
   root.mountTo(parent)
   expect(parent.childNodes.length).toBe(0)
   expect(root.element).toBeUndefined()
@@ -1098,9 +1002,7 @@ test('child lifecycle reads do not subscribe the parent expression', () => {
 })
 
 test('nested reactive arrays track structural changes without tracking child hooks', () => {
-  const items = reactive([
-    'a',
-  ])
+  const items = reactive(['a'])
   const unrelated = reactive(0)
   let mounts = 0
   class Child extends Text {
@@ -1109,10 +1011,7 @@ test('nested reactive arrays track structural changes without tracking child hoo
       void unrelated.value
     }
   }
-  const box = new Box(() => [
-    new Child('x'),
-    items.value,
-  ])
+  const box = new Box(() => [new Child('x'), items.value])
   box.mountTo(parent)
   unrelated.value++
   expect(mounts).toBe(1)

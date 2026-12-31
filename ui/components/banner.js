@@ -6,17 +6,9 @@ export class Banner extends Box {
   constructor(content, { color = 'primary', variant = 'soft', label, icon, action, onClose } = {}) {
     super(
       [
-        ...(icon
-          ? [
-              icon,
-            ]
-          : []),
+        ...(icon ? [icon] : []),
         new Box(content, 'div').class('min-w-0 flex-1'),
-        ...(action
-          ? [
-              action,
-            ]
-          : []),
+        ...(action ? [action] : []),
         ...(onClose
           ? [
               new Box('×', 'button')
@@ -30,10 +22,7 @@ export class Banner extends Box {
       'aside',
     )
     const recipe = colorVariant(color, variant, ui.tw.alert.colors, 'primary', 'soft')
-    this.class([
-      ui.tw.banner.base,
-      recipe.classes,
-    ])
+    this.class([ui.tw.banner.base, recipe.classes])
     this.attr('role', 'status')
     this.attr('data-ui', 'banner')
     this.attr('aria-label', label ?? mapOption(recipe.color, (value) => `Banner ${value}`))

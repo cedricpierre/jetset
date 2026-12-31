@@ -8,10 +8,7 @@ import { Box, Button, Heading, Text } from '@jetset/jetset'
 const card = new Box([
   new Box([
     new Heading('Account'),
-    new Box([
-      new Text('Profile'),
-      new Button('Open'),
-    ]).style({
+    new Box([new Text('Profile'), new Button('Open')]).style({
       display: 'flex',
       gap: '8px',
     }),
@@ -39,10 +36,7 @@ Jetset does not define layout widgets: the browser already supports flexbox, gri
 ```ts
 import { Box, Text } from '@jetset/jetset'
 
-new Box([
-  new Box('A'),
-  new Box('B'),
-]).style({
+new Box([new Box('A'), new Box('B')]).style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, 1fr)',
 })

@@ -37,36 +37,12 @@ export const CardDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'content',
-      'Widget | string',
-      'Main card body.',
-    ],
-    [
-      'title',
-      'string',
-      'Optional heading rendered in the card header.',
-    ],
-    [
-      'description',
-      'string',
-      'Optional supporting text in the header.',
-    ],
-    [
-      'header / footer',
-      'Widget',
-      'Custom header or footer content.',
-    ],
-    [
-      'variant',
-      'outline | soft | subtle',
-      'Card surface treatment.',
-    ],
-    [
-      'inset',
-      'boolean',
-      'Adds an inset surface treatment to the card.',
-    ],
+    ['content', 'Widget | string', 'Main card body.'],
+    ['title', 'string', 'Optional heading rendered in the card header.'],
+    ['description', 'string', 'Optional supporting text in the header.'],
+    ['header / footer', 'Widget', 'Custom header or footer content.'],
+    ['variant', 'outline | soft | subtle', 'Card surface treatment.'],
+    ['inset', 'boolean', 'Adds an inset surface treatment to the card.'],
   ],
   notes:
     'Compose ordinary Jetset content in the body, header and footer. A card does not provide navigation or click behavior by itself.',

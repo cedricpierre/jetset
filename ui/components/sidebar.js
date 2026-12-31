@@ -6,9 +6,6 @@ export class Sidebar extends Box {
   constructor(content, { width = '16rem' } = {}) {
     super(content, 'aside')
     const resolved = recipeKey(width, ui.tw.sidebar.sizes, '16rem')
-    this.class([
-      ui.tw.sidebar.base,
-      mapOption(resolved, (key) => ui.tw.sidebar.sizes[key]),
-    ])
+    this.class([ui.tw.sidebar.base, mapOption(resolved, (key) => ui.tw.sidebar.sizes[key])])
   }
 }

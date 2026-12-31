@@ -4,7 +4,7 @@ Jetset applications use native DOM elements and do not require a framework-speci
 
 ## Run the examples
 
-Install Bun 1.2.15 and run these commands from the repository root.
+Install the Bun version pinned in `package.json` and run these commands from the repository root.
 
 ```sh
 bun install --frozen-lockfile

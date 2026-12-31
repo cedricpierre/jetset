@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+
 import { reactive } from '../../dist/index.js'
 import { Alert } from '../components/alert.js'
 import { AuthForm } from '../components/auth-form.js'
@@ -7,15 +8,15 @@ import { Badge } from '../components/badge.js'
 import { Button } from '../components/button.js'
 import { Calendar } from '../components/calendar.js'
 import { Carousel } from '../components/carousel.js'
-import { Checkbox } from '../components/checkbox.js'
 import { CheckboxGroup } from '../components/checkbox-group.js'
+import { Checkbox } from '../components/checkbox.js'
 import { Drawer } from '../components/drawer.js'
 import { FormField } from '../components/field.js'
 import { Icon } from '../components/icon.js'
-import { TextInput } from '../components/input.js'
 import { InputDate } from '../components/input-date.js'
 import { InputNumber } from '../components/input-number.js'
 import { InputTime } from '../components/input-time.js'
+import { TextInput } from '../components/input.js'
 import { NavigationMenu } from '../components/navigation-menu.js'
 import { interactiveState, mapOption } from '../components/options.js'
 import { Pagination } from '../components/pagination.js'
@@ -25,8 +26,8 @@ import { Progress } from '../components/progress.js'
 import { Select } from '../components/select.js'
 import { Switch } from '../components/switch.js'
 import { Tabs } from '../components/tabs.js'
-import { ui } from '../components/theme.js'
 import { ThemeSwitcher } from '../components/theme-switcher.js'
+import { ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
 import { groups } from '../docs/catalog.js'
 import { componentPages, componentPath } from '../docs/component-pages.js'
@@ -375,20 +376,9 @@ run('alert status and icon follow its semantic color', () => {
 run('select option disabled state follows its source and multiple is a construction mode', () => {
   const disabled = reactive(false)
   const multiple = reactive(false)
-  const select = new Select(
-    'fruit',
-    [
-      [
-        'Apple',
-        'apple',
-        disabled,
-      ],
-    ],
-    undefined,
-    {
-      multiple,
-    },
-  )
+  const select = new Select('fruit', [['Apple', 'apple', disabled]], undefined, {
+    multiple,
+  })
   const node = mount(select)
   try {
     assert.equal(node.getAttribute('multiple'), null)
@@ -440,15 +430,9 @@ run('tabs and carousel use styled buttons and respect externally controlled stat
   }
 
   const slide = reactive(0)
-  const carousel = new Carousel(
-    [
-      'First',
-      'Second',
-    ],
-    {
-      active: slide,
-    },
-  )
+  const carousel = new Carousel(['First', 'Second'], {
+    active: slide,
+  })
   const node = mount(carousel)
   try {
     const slides = node.children[0].children
@@ -643,18 +627,10 @@ run('closed drawers are inert and reactive theme recipes remain consistent', () 
 })
 
 run('checkbox groups reuse writable selection and preserve state on remount', () => {
-  const selection = reactive([
-    'Apple',
-  ])
-  const group = new CheckboxGroup(
-    [
-      'Apple',
-      'Pear',
-    ],
-    {
-      selected: selection,
-    },
-  )
+  const selection = reactive(['Apple'])
+  const group = new CheckboxGroup(['Apple', 'Pear'], {
+    selected: selection,
+  })
   const node = mount(group)
   try {
     const [apple, pear] = node.children.map((row) => row.children[0])
@@ -662,18 +638,8 @@ run('checkbox groups reuse writable selection and preserve state on remount', ()
     assert.equal(pear.checked, false)
     pear.checked = true
     pear.dispatchEvent(new Event('change'))
-    assert.deepEqual(
-      [
-        ...selection.value,
-      ],
-      [
-        'Apple',
-        'Pear',
-      ],
-    )
-    selection.value = [
-      'Pear',
-    ]
+    assert.deepEqual([...selection.value], ['Apple', 'Pear'])
+    selection.value = ['Pear']
     assert.equal(apple.checked, false)
     assert.equal(pear.checked, true)
     group.unmount()
@@ -852,10 +818,7 @@ run('component references render and every catalog link has a unique registered 
   }
   try {
     const node = mount(catalog)
-    const descendants = (element) => [
-      element,
-      ...element.children.flatMap(descendants),
-    ]
+    const descendants = (element) => [element, ...element.children.flatMap(descendants)]
     const links = descendants(node).filter((element) => element.localName === 'a')
     assert.deepEqual(
       links.map((link) => link.getAttribute('href')).sort(),

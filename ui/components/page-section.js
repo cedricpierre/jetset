@@ -5,15 +5,8 @@ export class PageSection extends Box {
   constructor(title, content, description = '') {
     super(
       [
-        new Box(title, 'h2').class([
-          ui.tw.text.heading,
-          'text-2xl',
-        ]),
-        ...(description
-          ? [
-              new Box(description, 'p').class(ui.tw.text.body),
-            ]
-          : []),
+        new Box(title, 'h2').class([ui.tw.text.heading, 'text-2xl']),
+        ...(description ? [new Box(description, 'p').class(ui.tw.text.body)] : []),
         content,
       ],
       'section',
