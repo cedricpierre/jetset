@@ -1,5 +1,0 @@
-export { CustomerDetail, Customers, NewCustomer } from './views/customers.js'
-export { Dashboard } from './views/dashboard.js'
-export { Inventory, NewProduct, ProductDetail } from './views/inventory.js'
-export { NewOrder, OrderDetail, Orders } from './views/orders.js'
-export { Settings, Sidebar } from './views/workspace.js'

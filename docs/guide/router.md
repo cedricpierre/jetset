@@ -97,15 +97,15 @@ const router = new Router(
     },
   ],
   {
-    basePath: '/jetset/example/',
+    basePath: '/jetset/app/',
     mode: 'hash',
   },
 )
 ```
 
-With this configuration `router.href({ name: 'product', params: { id: 42 } })` generates `https://cedricpierre.github.io/jetset/example/#/products/42` when hosted at that origin. The route's `pathname` is `/products/42`; `href` is the actual browser URL. Query strings and in-app fragments belong inside the route fragment (for example `#/products/42?tab=details#price`). Hash mode does not scroll to an in-app fragment automatically. A hashless URL starts at the application root, and a document query is independent of route search.
+With this example configuration, `router.href({ name: 'product', params: { id: 42 } })` generates `https://cedricpierre.github.io/jetset/app/#/products/42` when hosted at that origin. The route's `pathname` is `/products/42`; `href` is the actual browser URL. Query strings and in-app fragments belong inside the route fragment (for example `#/products/42?tab=details#price`). Hash mode does not scroll to an in-app fragment automatically. A hashless URL starts at the application root, and a document query is independent of route search.
 
-History mode with a base path produces ordinary prefixed paths, e.g. `/jetset/example/products/42`. Direct visits and reloads in history mode require a host rewrite to the application's HTML. Hash mode is intended for static hosting such as GitHub Pages and does not require that rewrite. Absolute same-origin browser URLs are accepted only within the configured base path; ordinary absolute path strings are application-relative. The trailing slash on the base path is normalized.
+History mode with a base path produces ordinary prefixed paths, e.g. `/jetset/app/products/42`. Direct visits and reloads in history mode require a host rewrite to the application's HTML. Hash mode is intended for static hosting such as GitHub Pages and does not require that rewrite. Absolute same-origin browser URLs are accepted only within the configured base path; ordinary absolute path strings are application-relative. The trailing slash on the base path is normalized.
 
 The legacy second-argument browser adapter remains supported. To supply both an adapter and options, use `{ browser, basePath, mode }`.
 

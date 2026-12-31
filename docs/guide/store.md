@@ -43,5 +43,3 @@ const preferences = new Store(
 Persistence restores a JSON snapshot at construction and synchronously writes changes to the supplied storage adapter. Optionally provide a `decode` function to validate or migrate saved data, and an `onError` function to handle serialization or storage errors.
 
 Call `dispose()` to stop persistence subscriptions. The underlying state remains usable. Cross-tab synchronization is not implemented.
-
-See the [ERP example](https://github.com/cedricpierre/jetset/tree/main/example).

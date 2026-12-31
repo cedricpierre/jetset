@@ -9,7 +9,6 @@
     }
   },
   "include": [
-    "packages/**/*.ts",
-    "examples/*/main.ts"
+    "packages/**/*.ts"
   ]
 }
