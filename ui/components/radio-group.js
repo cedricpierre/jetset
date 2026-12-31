@@ -24,11 +24,7 @@ export class RadioGroup extends Box {
     const items = options.map((option) => {
       const [text, value, itemDescription] = Array.isArray(option)
         ? option
-        : [
-            option.label,
-            option.value ?? option.label,
-            option.description,
-          ]
+        : [option.label, option.value ?? option.label, option.description]
       const unavailable = combineOptions(
         disabled,
         option.disabled,

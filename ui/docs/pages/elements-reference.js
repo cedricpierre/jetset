@@ -28,31 +28,11 @@ export const AvatarDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'name',
-      'string',
-      'Used to derive up to two initials.',
-    ],
-    [
-      'image / alt',
-      'string',
-      'Image URL and accessible description; alt defaults to name.',
-    ],
-    [
-      'text / icon',
-      'string',
-      'Override initials or use a named icon.',
-    ],
-    [
-      'color / size',
-      'recipe keys',
-      'Semantic color and preset dimensions.',
-    ],
-    [
-      'chip',
-      'boolean | color',
-      'Optional status marker.',
-    ],
+    ['name', 'string', 'Used to derive up to two initials.'],
+    ['image / alt', 'string', 'Image URL and accessible description; alt defaults to name.'],
+    ['text / icon', 'string', 'Override initials or use a named icon.'],
+    ['color / size', 'recipe keys', 'Semantic color and preset dimensions.'],
+    ['chip', 'boolean | color', 'Optional status marker.'],
   ],
   notes:
     'The fallback is used when no image is supplied; image-load failures do not automatically swap to initials. Use an accurate accessible name.',
@@ -87,31 +67,11 @@ export const ProgressDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'value',
-      'number | reactive value | getter',
-      'Current progress.',
-    ],
-    [
-      'max',
-      'number (100)',
-      'Upper bound.',
-    ],
-    [
-      'label',
-      'string',
-      'Accessible name.',
-    ],
-    [
-      'color / size',
-      'recipe keys',
-      'Color and height.',
-    ],
-    [
-      'indeterminate',
-      'boolean (false)',
-      'Omit the native value while pending.',
-    ],
+    ['value', 'number | reactive value | getter', 'Current progress.'],
+    ['max', 'number (100)', 'Upper bound.'],
+    ['label', 'string', 'Accessible name.'],
+    ['color / size', 'recipe keys', 'Color and height.'],
+    ['indeterminate', 'boolean (false)', 'Omit the native value while pending.'],
   ],
   notes:
     'Use indeterminate progress when no meaningful completion fraction exists. The caller owns the progress value.',
@@ -142,31 +102,15 @@ export const ToggleDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'label',
-      'Content',
-      'Button content.',
-    ],
+    ['label', 'Content', 'Button content.'],
     [
       'pressed',
       'boolean | reactive value | getter',
       'Initial or controlled pressed state; defaults to false.',
     ],
-    [
-      'onChange',
-      '(pressed) => void',
-      'Reports the requested next state.',
-    ],
-    [
-      'color / variant / size',
-      'recipe keys',
-      'Button appearance.',
-    ],
-    [
-      'disabled',
-      'boolean',
-      'Blocks user interaction.',
-    ],
+    ['onChange', '(pressed) => void', 'Reports the requested next state.'],
+    ['color / variant / size', 'recipe keys', 'Button appearance.'],
+    ['disabled', 'boolean', 'Blocks user interaction.'],
   ],
   notes:
     'A literal initial state is owned by the toggle. A writable reference is updated on click; a read-only source needs caller-managed updates through onChange.',
@@ -194,21 +138,9 @@ export const CollapsibleDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'label',
-      'Content',
-      'Native summary content.',
-    ],
-    [
-      'content',
-      'Content',
-      'Disclosure body.',
-    ],
-    [
-      'open',
-      'boolean | reactive value | getter',
-      'Initial or bound open state.',
-    ],
+    ['label', 'Content', 'Native summary content.'],
+    ['content', 'Content', 'Disclosure body.'],
+    ['open', 'boolean | reactive value | getter', 'Initial or bound open state.'],
   ],
   notes:
     'The native details and summary elements provide disclosure behavior. Use a short, descriptive summary.',
@@ -243,21 +175,9 @@ export const SkeletonDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'width',
-      'CSS length (100%)',
-      'Placeholder width.',
-    ],
-    [
-      'height',
-      'CSS length (1rem)',
-      'Placeholder height.',
-    ],
-    [
-      'radius',
-      'CSS length',
-      'Corner radius; defaults to the small radius token.',
-    ],
+    ['width', 'CSS length (100%)', 'Placeholder width.'],
+    ['height', 'CSS length (1rem)', 'Placeholder height.'],
+    ['radius', 'CSS length', 'Corner radius; defaults to the small radius token.'],
   ],
   notes:
     'Skeletons are hidden from assistive technology. Announce loading on the containing region when necessary.',

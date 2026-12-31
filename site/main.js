@@ -132,10 +132,7 @@ class Quickstart extends Widget {
 }
 
 function feature(title, description) {
-  return new Section([
-    new Heading(title, 2),
-    new Paragraph(description),
-  ]).class('feature')
+  return new Section([new Heading(title, 2), new Paragraph(description)]).class('feature')
 }
 
 const principles = [
@@ -241,9 +238,7 @@ new Application([
       new Paragraph(
         'Jetset UI is a token-driven component library built on Jetset. Explore its components, examples and typography through documentation composed from the library itself.',
       ).class('section-copy'),
-      new Box([
-        link('Explore Jetset UI', './ui/', 'primary'),
-      ]).class('actions'),
+      new Box([link('Explore Jetset UI', './ui/', 'primary')]).class('actions'),
     ]).class('ui-showcase'),
     new Quickstart(),
     new Section([

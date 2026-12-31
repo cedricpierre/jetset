@@ -23,31 +23,11 @@ export const PopoverDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'label',
-      'Content',
-      'Summary/trigger content.',
-    ],
-    [
-      'content',
-      'Content',
-      'Panel body.',
-    ],
-    [
-      'placement',
-      'string (bottom)',
-      'Bottom applies the positioned popover recipe.',
-    ],
-    [
-      'open',
-      'boolean | reactive value | getter',
-      'Initial or bound open state.',
-    ],
-    [
-      'onToggle',
-      '(open: boolean) => void',
-      'Receives the native toggle state.',
-    ],
+    ['label', 'Content', 'Summary/trigger content.'],
+    ['content', 'Content', 'Panel body.'],
+    ['placement', 'string (bottom)', 'Bottom applies the positioned popover recipe.'],
+    ['open', 'boolean | reactive value | getter', 'Initial or bound open state.'],
+    ['onToggle', '(open: boolean) => void', 'Receives the native toggle state.'],
   ],
   notes:
     'This is a details-based disclosure, not a fully managed floating dialog. Outside-click dismissal, focus trapping and collision detection are not provided.',
@@ -73,21 +53,9 @@ export const TooltipDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'content',
-      'Content',
-      'Trigger content; use a focusable control.',
-    ],
-    [
-      'label',
-      'Content',
-      'Tooltip description.',
-    ],
-    [
-      'placement',
-      'top | bottom',
-      'Tooltip position.',
-    ],
+    ['content', 'Content', 'Trigger content; use a focusable control.'],
+    ['label', 'Content', 'Tooltip description.'],
+    ['placement', 'top | bottom', 'Tooltip position.'],
   ],
   notes:
     'Visibility follows mouse and focus events. Do not put interactive content in a tooltip or rely on it as the sole label. Escape dismissal is not implemented.',

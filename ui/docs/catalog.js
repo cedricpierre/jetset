@@ -234,9 +234,6 @@ export const groups = [
   {
     title: 'Typography',
     description: 'Readable content primitives and documentation styles.',
-    names: [
-      'Heading',
-      'Paragraph',
-    ],
+    names: ['Heading', 'Paragraph'],
   },
 ]

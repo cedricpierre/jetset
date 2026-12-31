@@ -2,7 +2,11 @@
   color-scheme: dark;
   background: #101318;
   color: #e8ebee;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   font-synthesis: none;
   --line: #303741;
   --muted: #a5b0bc;
@@ -186,7 +190,7 @@ button:focus-visible {
   border-radius: 6px;
   font: inherit;
 }
-.file-tabs button[aria-pressed="true"] {
+.file-tabs button[aria-pressed='true'] {
   color: var(--accent);
   background: #3b2b50;
 }

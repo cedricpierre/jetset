@@ -16,7 +16,7 @@ ui/               -> built public entry (dist/index.js)
 site/             -> built public entry
 ```
 
-Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard ESM; TypeScript emits declarations. There is one root `package.json`, with no runtime dependencies. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
+Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard ESM and emits TypeScript declarations. There is one root `package.json`, with no runtime dependencies. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
 
 | Module  | Responsibility                                                                                 | Primary source                                                            |
 | ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -55,4 +55,4 @@ Router supports history/hash modes, base paths, nested named routes and explicit
 
 ## Conventions
 
-Use the repository's strict TypeScript configuration (including unchecked indexed access, exact optional types and explicit overrides). Biome defines formatting: two spaces, single quotes and semicolons as needed. Prefer local relative module imports and type-only imports for types; existing mixed extensions/imports are not a reason for unrelated churn. Use Bun tests under `packages/<module>/tests/`; most DOM tests use instrumented test doubles. Add public-entry tests for exported contracts. For native-browser semantics, a test double is not sufficient.
+Use the repository's strict TypeScript configuration (including unchecked indexed access, exact optional types and explicit overrides). Bun lint and Bun fmt use `bunfig.toml`: two spaces, single quotes and semicolons as needed. Prefer local relative module imports and type-only imports for types; existing mixed extensions/imports are not a reason for unrelated churn. Use Bun tests under `packages/<module>/tests/`; most DOM tests use instrumented test doubles. Add public-entry tests for exported contracts. For native-browser semantics, a test double is not sufficient.

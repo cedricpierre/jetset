@@ -6,11 +6,7 @@ export class Toast extends Box {
     super(
       [
         new Box(title, 'strong').class(ui.tw.text.label),
-        ...(description
-          ? [
-              new Box(description, 'p').class(ui.tw.typography.p),
-            ]
-          : []),
+        ...(description ? [new Box(description, 'p').class(ui.tw.typography.p)] : []),
       ],
       'div',
     )

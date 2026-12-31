@@ -5,10 +5,7 @@ export class PageCTA extends Box {
   constructor(title, description, action) {
     super(
       [
-        new Box(title, 'h2').class([
-          ui.tw.text.heading,
-          'text-2xl',
-        ]),
+        new Box(title, 'h2').class([ui.tw.text.heading, 'text-2xl']),
         new Box(description, 'p').class(ui.tw.text.body),
         action,
       ],

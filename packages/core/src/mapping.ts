@@ -112,14 +112,8 @@ function cacheEntry<T, R>(
     cache.set(
       identifier,
       new Map([
-        [
-          cached.position,
-          cached,
-        ],
-        [
-          index,
-          entry,
-        ],
+        [cached.position, cached],
+        [index, entry],
       ]),
     )
   } else cache.set(identifier, entry)

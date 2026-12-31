@@ -50,10 +50,7 @@ export class ComponentsIndexPage extends Page {
           ),
       ),
     ])
-    this.class([
-      ui.tw.layout.page,
-      ui.tw.layout.stack,
-    ]).style({
+    this.class([ui.tw.layout.page, ui.tw.layout.stack]).style({
       padding: '3rem 1.5rem 5rem',
       minWidth: '0',
       gridTemplateColumns: 'minmax(0, 1fr)',

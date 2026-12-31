@@ -6,13 +6,9 @@ export class ProgressGroup extends Box {
   constructor(items) {
     super(
       items.map(({ label, value }) =>
-        new Box(
-          [
-            new Box(label, 'span').class(ui.tw.text.label),
-            new Progress(value),
-          ],
-          'div',
-        ).class(ui.tw.fieldGroup.base),
+        new Box([new Box(label, 'span').class(ui.tw.text.label), new Progress(value)], 'div').class(
+          ui.tw.fieldGroup.base,
+        ),
       ),
     )
     this.class(ui.tw.layout.stack)

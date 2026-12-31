@@ -2,15 +2,7 @@ import { Box, Button } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class EditorEmojiMenu extends Box {
-  constructor(
-    emoji = [
-      '😀',
-      '✨',
-      '❤️',
-      '🚀',
-    ],
-    onSelect,
-  ) {
+  constructor(emoji = ['😀', '✨', '❤️', '🚀'], onSelect) {
     super(
       emoji.map((item) =>
         new Button(item)

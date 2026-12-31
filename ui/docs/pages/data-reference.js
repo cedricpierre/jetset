@@ -30,21 +30,9 @@ export const AccordionDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'items',
-      'object[]',
-      'Each item has title, content and optional open state.',
-    ],
-    [
-      'multiple',
-      'boolean (true)',
-      'Allow several sections to remain expanded.',
-    ],
-    [
-      'label',
-      'string (Accordion)',
-      'Accessible group name.',
-    ],
+    ['items', 'object[]', 'Each item has title, content and optional open state.'],
+    ['multiple', 'boolean (true)', 'Allow several sections to remain expanded.'],
+    ['label', 'string (Accordion)', 'Accessible group name.'],
   ],
   notes:
     'Sections use native details/summary. With multiple false, opening one closes its siblings.',
@@ -67,21 +55,9 @@ export const AccordionItemDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'title',
-      'Content',
-      'Summary content.',
-    ],
-    [
-      'content',
-      'Content',
-      'Expandable body.',
-    ],
-    [
-      'open',
-      'boolean | reactive value | getter',
-      'Initial or bound disclosure state.',
-    ],
+    ['title', 'Content', 'Summary content.'],
+    ['content', 'Content', 'Expandable body.'],
+    ['open', 'boolean | reactive value | getter', 'Initial or bound disclosure state.'],
   ],
   notes: 'Use a clear summary. Native disclosure behavior is supplied by Details.',
   theme: 'ui.tw.accordion',

@@ -5,18 +5,10 @@ export class Empty extends Box {
   constructor(title, description, action, { icon } = {}) {
     super(
       [
-        ...(icon
-          ? [
-              icon,
-            ]
-          : []),
+        ...(icon ? [icon] : []),
         new Box(title, 'h3').class(ui.tw.empty.title),
         new Box(description, 'p').class(ui.tw.empty.description),
-        ...(action
-          ? [
-              action,
-            ]
-          : []),
+        ...(action ? [action] : []),
       ],
       'section',
     )

@@ -4,21 +4,13 @@ import { combineOptions, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 function pageEntries(current, count, siblingCount, showEdges) {
-  const pages = new Set([
-    1,
-    count,
-    current,
-  ])
+  const pages = new Set([1, count, current])
   const siblings = Math.min(count, Math.max(0, Math.floor(Number(siblingCount) || 0)))
   for (let offset = 1; offset <= siblings; offset++) {
     if (current - offset > 1) pages.add(current - offset)
     if (current + offset < count) pages.add(current + offset)
   }
-  const sorted = [
-    ...pages,
-  ]
-    .filter((value) => value >= 1 && value <= count)
-    .sort((a, b) => a - b)
+  const sorted = [...pages].filter((value) => value >= 1 && value <= count).sort((a, b) => a - b)
   const entries = []
   if (showEdges && count > 0) entries.push('previous')
   let previous = 0

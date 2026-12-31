@@ -14,20 +14,10 @@ export class Card extends Box {
         new Box(
           header ?? [
             ...(title !== undefined
-              ? [
-                  new Box(title, 'h3').class([
-                    ui.tw.text.heading,
-                    'text-lg',
-                  ]),
-                ]
+              ? [new Box(title, 'h3').class([ui.tw.text.heading, 'text-lg'])]
               : []),
             ...(description !== undefined
-              ? [
-                  new Box(description, 'p').class([
-                    ui.tw.text.body,
-                    'm-0',
-                  ]),
-                ]
+              ? [new Box(description, 'p').class([ui.tw.text.body, 'm-0'])]
               : []),
           ],
           'header',

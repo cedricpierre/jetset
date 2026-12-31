@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+
 import {
   batch,
   isReactive,
@@ -71,12 +72,7 @@ test('shares the cache across observers and deduplicates diamond-shaped updates'
   const total = reactive(() => left.value + right.value)
   const seen: number[][] = []
   const labels: number[] = []
-  const first = watch(() =>
-    seen.push([
-      count.value,
-      total.value,
-    ]),
-  )
+  const first = watch(() => seen.push([count.value, total.value]))
   const second = watchValue(total, (value) => labels.push(value))
   try {
     expect(calls).toBe(1)
@@ -85,19 +81,10 @@ test('shares the cache across observers and deduplicates diamond-shaped updates'
       count.value = 3
     })
     expect(seen).toEqual([
-      [
-        1,
-        7,
-      ],
-      [
-        3,
-        15,
-      ],
+      [1, 7],
+      [3, 15],
     ])
-    expect(labels).toEqual([
-      7,
-      15,
-    ])
+    expect(labels).toEqual([7, 15])
     expect(calls).toBe(2)
   } finally {
     first()
@@ -128,11 +115,7 @@ test('switches dependencies when a derived getter takes another branch', () => {
     left.value = 2
     expect(calls).toBe(2)
     right.value = 12
-    expect(seen).toEqual([
-      1,
-      11,
-      12,
-    ])
+    expect(seen).toEqual([1, 11, 12])
   } finally {
     stop()
   }
@@ -141,39 +124,19 @@ test('switches dependencies when a derived getter takes another branch', () => {
 test('source watchers report previous values and skip unchanged derived results', () => {
   const count = reactive(0)
   const parity = reactive(() => count.value % 2)
-  const seen: [
-    number,
-    number | undefined,
-  ][] = []
-  const stop = watch(
-    parity,
-    (value, previous) =>
-      seen.push([
-        value,
-        previous,
-      ]),
-    {
-      immediate: true,
-    },
-  )
+  const seen: [number, number | undefined][] = []
+  const stop = watch(parity, (value, previous) => seen.push([value, previous]), {
+    immediate: true,
+  })
   try {
     count.value = 2
     count.value = 3
     count.value = 5
     count.value = 6
     expect(seen).toEqual([
-      [
-        0,
-        undefined,
-      ],
-      [
-        1,
-        0,
-      ],
-      [
-        0,
-        1,
-      ],
+      [0, undefined],
+      [1, 0],
+      [0, 1],
     ])
   } finally {
     stop()
@@ -195,10 +158,7 @@ test('recovers observers after a derived getter throws', () => {
       count.value = 2
     }).toThrow('invalid count')
     count.value = 3
-    expect(seen).toEqual([
-      2,
-      6,
-    ])
+    expect(seen).toEqual([2, 6])
     expect(result.value).toBe(6)
   } finally {
     stop()

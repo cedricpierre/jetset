@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+
 import { isReactive, isWritableReactive, type MappedEntry, reactive, watch } from '../src/index.js'
 
 test('retains keyed entries and their writable nested bindings across immutable replacement', () => {
@@ -64,21 +65,14 @@ test('retains keyed entries and their writable nested bindings across immutable 
     expect(index.value).toBe(1)
     expect(user.name).toBe(name)
     expect(name.value).toBe('Ann')
-    expect(cities).toEqual([
-      'Liège',
-      'Maastricht',
-    ])
+    expect(cities).toEqual(['Liège', 'Maastricht'])
     name.value = 'Anne'
     profile.value.city = 'Brussels'
     expect(users.value[1]?.name).toBe('Anne')
     expect(users.value[1]?.profile.city).toBe('Brussels')
     expect(first.name).toBe('Ada')
     expect(first.profile.city).toBe('Liège')
-    expect(cities).toEqual([
-      'Liège',
-      'Maastricht',
-      'Brussels',
-    ])
+    expect(cities).toEqual(['Liège', 'Maastricht', 'Brussels'])
     users.value.shift()
     if (!original) throw new Error('Missing original entry')
     expect(entries[0]).toBe(original)
@@ -335,10 +329,7 @@ test('derived arrays of fresh records keep keyed field bindings and subscription
 })
 
 test('recreates native values that cannot be rebound when a matching key points to a different value', () => {
-  const numbers = reactive([
-    1,
-    2,
-  ])
+  const numbers = reactive([1, 2])
   let entries: readonly MappedEntry<number>[] = []
   let created = 0
   const stop = numbers
@@ -354,10 +345,7 @@ test('recreates native values that cannot be rebound when a matching key points 
     })
   const original = entries
   try {
-    numbers.value = [
-      2,
-      3,
-    ]
+    numbers.value = [2, 3]
     if (!original[0] || !original[1]) throw new Error('Missing original entries')
     expect(entries[0]).toBe(original[1])
     expect(entries[1]).not.toBe(original[0])
@@ -395,11 +383,7 @@ test('keyed record views follow own properties including frozen and replaced fie
   if (!isReactive(value) || !isReactive(optional)) throw new Error('Expected bindings')
   try {
     expect(value.value).toBe('old')
-    expect(Object.keys(view)).toEqual([
-      'id',
-      'value',
-      'optional',
-    ])
+    expect(Object.keys(view)).toEqual(['id', 'value', 'optional'])
     values.value = [
       {
         id: 1,
@@ -409,10 +393,7 @@ test('keyed record views follow own properties including frozen and replaced fie
     expect(rows[0]).toBe(original)
     expect(value.value).toBe('new')
     expect(optional.value).toBeUndefined()
-    expect(Object.keys(view)).toEqual([
-      'id',
-      'value',
-    ])
+    expect(Object.keys(view)).toEqual(['id', 'value'])
     expect('optional' in view).toBe(false)
     view.optional = 'again'
     expect(values.value[0]?.optional).toBe('again')

@@ -1,0 +1,20 @@
+[fmt]
+printWidth = 100
+tabWidth = 2
+semi = false
+singleQuote = true
+trailingComma = "all"
+sortImports = true
+ignorePatterns = ["dist/", "pages-dist/", "coverage/", "bun.lock"]
+
+[lint]
+ignorePatterns = ["dist/", "pages-dist/", "coverage/"]
+
+[lint.rules]
+"prefer-const" = "error"
+"@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/no-extra-non-null-assertion" = "error"
+"@typescript-eslint/consistent-type-imports" = "error"
+"jsx-a11y/anchor-is-valid" = "error"
+"jsx-a11y/click-events-have-key-events" = "error"

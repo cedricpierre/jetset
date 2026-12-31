@@ -1,8 +1,8 @@
 import type { Value } from '../../dom/src/index.js'
 import { Field } from './field.js'
 import type { NativeContent } from './native-content.js'
-import type { Option } from './option.js'
 import type { OptionGroup } from './option-group.js'
+import type { Option } from './option.js'
 
 export type SelectContent = NativeContent<Option | OptionGroup>
 
@@ -95,10 +95,7 @@ export class Select extends Field<HTMLSelectElement> {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: [
-        'value',
-        'selected',
-      ],
+      attributeFilter: ['value', 'selected'],
     })
   }
 

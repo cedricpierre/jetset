@@ -6,10 +6,7 @@ export class PageFeature extends Box {
     super(
       [
         new Box(icon ?? '✦', 'span').class(ui.tw.badge.base),
-        new Box(title, 'h3').class([
-          ui.tw.text.heading,
-          'text-lg',
-        ]),
+        new Box(title, 'h3').class([ui.tw.text.heading, 'text-lg']),
         new Box(description, 'p').class(ui.tw.text.body),
       ],
       'article',

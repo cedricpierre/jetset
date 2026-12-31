@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+
 import { batch, reactive, toValue, watch, watchValue } from '../src/index.js'
 
 test('toValue unwraps refs and evaluates getter sources', () => {
@@ -10,17 +11,10 @@ test('toValue unwraps refs and evaluates getter sources', () => {
 
 test('watch callback sources evaluate getters and track their dependencies', () => {
   const count = reactive(1)
-  const seen: [
-    number,
-    number | undefined,
-  ][] = []
+  const seen: [number, number | undefined][] = []
   const stop = watch(
     () => count.value * 2,
-    (value, previous) =>
-      seen.push([
-        value,
-        previous,
-      ]),
+    (value, previous) => seen.push([value, previous]),
     {
       immediate: true,
     },
@@ -28,14 +22,8 @@ test('watch callback sources evaluate getters and track their dependencies', () 
   try {
     count.value = 2
     expect(seen).toEqual([
-      [
-        2,
-        undefined,
-      ],
-      [
-        4,
-        2,
-      ],
+      [2, undefined],
+      [4, 2],
     ])
   } finally {
     stop()
@@ -44,15 +32,9 @@ test('watch callback sources evaluate getters and track their dependencies', () 
 
 test('reports the final batched value and the previous committed value just once', () => {
   const count = reactive(0)
-  const changes: [
-    number,
-    number | undefined,
-  ][] = []
+  const changes: [number, number | undefined][] = []
   const stop = watch(count, (value, previous) => {
-    changes.push([
-      value,
-      previous,
-    ])
+    changes.push([value, previous])
   })
   try {
     batch(() => {
@@ -63,12 +45,7 @@ test('reports the final batched value and the previous committed value just once
       expect(changes).toEqual([])
       count.value = 3
     })
-    expect(changes).toEqual([
-      [
-        3,
-        0,
-      ],
-    ])
+    expect(changes).toEqual([[3, 0]])
     batch(() => {
       count.value = 4
       count.value = 3
@@ -96,10 +73,7 @@ test('deduplicates unchanged getter results without tracking callback reads', ()
     unrelated.value++
     count.value = 5
     count.value = 6
-    expect(seen).toEqual([
-      false,
-      true,
-    ])
+    expect(seen).toEqual([false, true])
   } finally {
     stop()
   }
@@ -135,11 +109,7 @@ test('deep getter watchers release detached objects and follow the active branch
     enabled.value = false
     left.value.nested.count++
     right.value.nested.count++
-    expect(seen).toEqual([
-      1,
-      11,
-      12,
-    ])
+    expect(seen).toEqual([1, 11, 12])
   } finally {
     stop()
   }
@@ -170,10 +140,7 @@ test('numeric deep watch visits shared objects again when reached at a shallower
 })
 
 test('deep zero and false observe root replacement only', () => {
-  for (const deep of [
-    0,
-    false,
-  ]) {
+  for (const deep of [0, false]) {
     const state = reactive({
       count: 0,
     })
@@ -226,25 +193,12 @@ test('watchValue applies static values once and releases reference and getter su
   )
   try {
     value.value = 2
-    expect(seen).toEqual([
-      0,
-      1,
-      10,
-      2,
-      20,
-    ])
+    expect(seen).toEqual([0, 1, 10, 2, 20])
     stopRef?.()
     value.value = 3
     stopGetter?.()
     value.value = 4
-    expect(seen).toEqual([
-      0,
-      1,
-      10,
-      2,
-      20,
-      30,
-    ])
+    expect(seen).toEqual([0, 1, 10, 2, 20, 30])
   } finally {
     stopRef?.()
     stopGetter?.()
@@ -263,9 +217,7 @@ test('mapped rows preserve frozen fields and unwrap direct reactive assignments'
       writable: false,
     },
   )
-  const rows = reactive([
-    item,
-  ])
+  const rows = reactive([item])
   const stop = rows
     .map((row) => row)
     .subscribe((entries) => {
@@ -308,14 +260,7 @@ test('reuses dependencies across repeated reads, reordering and shorter branches
     a.value++
     expect(evaluations).toBe(5)
     c.value++
-    expect(seen).toEqual([
-      7,
-      9,
-      7,
-      9,
-      3,
-      4,
-    ])
+    expect(seen).toEqual([7, 9, 7, 9, 3, 4])
   } finally {
     stop()
   }
@@ -359,10 +304,7 @@ test('a live flush skips cancelled effects and revisits a previously run effect'
       a.value = 1
       b.value = 1
     })
-    expect(seen).toEqual([
-      1,
-      2,
-    ])
+    expect(seen).toEqual([1, 2])
     for (let i = 0; i < 150; i++) a.value++
     expect(seen).toHaveLength(152)
   } finally {

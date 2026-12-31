@@ -5,18 +5,9 @@ export class ColorModeSelect extends Select {
     super(
       'color-mode',
       [
-        [
-          'Light',
-          'light',
-        ],
-        [
-          'Dark',
-          'dark',
-        ],
-        [
-          'System',
-          'system',
-        ],
+        ['Light', 'light'],
+        ['Dark', 'dark'],
+        ['System', 'system'],
       ],
       value,
     )

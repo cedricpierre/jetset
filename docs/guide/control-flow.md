@@ -5,7 +5,7 @@ Use JavaScript arrays for ordinary composition and reactive array `.map()` and t
 ## Preserve list identity
 
 ```ts
-import { Box, reactive, Text, Heading } from '@jetset/jetset'
+import { Box, Heading, reactive, Text } from '@jetset/jetset'
 
 const users = reactive([
   {
@@ -16,10 +16,7 @@ const users = reactive([
   },
 ])
 
-const view = new Box([
-  new Heading('Users'),
-  users.map((u) => new Text(u.name)),
-]).style({
+const view = new Box([new Heading('Users'), users.map((u) => new Text(u.name))]).style({
   display: 'flex',
   flexDirection: 'column',
 })
@@ -84,10 +81,7 @@ Both widgets retain their instances, DOM nodes and local state, including when t
 The factory can return multiple children or nested reactive mappings. The optional second **factory callback** argument is a read-only reactive index (distinct from the optional key passed to `.map()`):
 
 ```ts
-users.map((u, index) => [
-  new Text(() => index.value + 1),
-  new Text(u.name),
-])
+users.map((u, index) => [new Text(() => index.value + 1), new Text(u.name)])
 ```
 
 Index bindings update on reordering without recreating the widgets. Sparse arrays retain their actual indices and skip holes.

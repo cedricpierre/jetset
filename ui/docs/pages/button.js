@@ -91,26 +91,10 @@ export const ButtonDocsPage = componentPage({
     },
   ],
   api: [
-    [
-      'content',
-      'Content',
-      'Button label or composed content.',
-    ],
-    [
-      'label',
-      'string',
-      'Accessible label, especially for icon-only buttons.',
-    ],
-    [
-      'active',
-      'boolean | reactive value | getter',
-      'Active style and aria-pressed state.',
-    ],
-    [
-      'leading / trailing',
-      'string | Content',
-      'Optional leading or trailing content.',
-    ],
+    ['content', 'Content', 'Button label or composed content.'],
+    ['label', 'string', 'Accessible label, especially for icon-only buttons.'],
+    ['active', 'boolean | reactive value | getter', 'Active style and aria-pressed state.'],
+    ['leading / trailing', 'string | Content', 'Optional leading or trailing content.'],
     [
       'color',
       'primary | secondary | success | info | warning | error | neutral',
@@ -136,16 +120,8 @@ export const ButtonDocsPage = componentPage({
       'boolean | reactive value | getter',
       'Shows a loading marker and disables the button.',
     ],
-    [
-      'disabled',
-      'boolean | reactive value | getter',
-      'Uses the native disabled state.',
-    ],
-    [
-      'events',
-      ".on('click', handler)",
-      'Use the native event API to register handlers.',
-    ],
+    ['disabled', 'boolean | reactive value | getter', 'Uses the native disabled state.'],
+    ['events', ".on('click', handler)", 'Use the native event API to register handlers.'],
   ],
   notes:
     'Button is a native action control, not a link. Use native event handlers and attr() for HTML attributes. Give icon-only buttons an accessible label; loading disables interaction.',

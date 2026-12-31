@@ -35,14 +35,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> extends BoundE
 
   constructor(
     ...[content, tagName]: HTMLElement extends E
-      ? [
-          content?: Content,
-          tagName?: WidgetTag<E>,
-        ]
-      : [
-          content: Content,
-          tagName: WidgetTag<E>,
-        ]
+      ? [content?: Content, tagName?: WidgetTag<E>]
+      : [content: Content, tagName: WidgetTag<E>]
   ) {
     super()
     this.content = content
@@ -109,6 +103,8 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> extends BoundE
   on(name: string, handler: EventListener): this {
     if (this.handlers?.some((entry) => entry.name === name && entry.callback === handler))
       return this
+    // The native event listener has its own this; preserve the widget scope separately.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const widget = this
     const listener = function (this: EventTarget, event: Event) {
       inScope(widget, () => handler.call(this, event))

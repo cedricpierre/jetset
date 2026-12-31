@@ -9,7 +9,7 @@ bun install --frozen-lockfile
 bun run check
 ```
 
-Bun builds a standard ESM bundle from `packages/index.ts`. TypeScript emits its declarations separately. Both are distributed in the single `@jetset/jetset` package.
+Bun builds a standard ESM bundle from `packages/index.ts`. Bun emits its declarations during the same build. The generated AOT source is not published; Jetset is a browser ESM library. The informational AOT compiler-options warning during declaration emission is expected because Jetset does not distribute AOT source. The public type check compiles against the emitted declarations instead of the source alias. Both are distributed in the single `@jetset/jetset` package.
 
 Read the repository [agent instructions](../AGENTS.md), [architecture](architecture.md), [engineering principles](design-principles.md), [decisions](decisions.md) and [anti-patterns](anti-patterns.md) before changing framework internals. See the [engineering audit](engineering-audit.md) for the current baseline and proposed CI controls.
 
@@ -26,7 +26,7 @@ Source modules import each other directly; the examples use the public `@jetset/
 
 ## Quality and contribution workflow
 
-Use `bun run check` before opening a pull request. It does not modify files. Use `bun run format` when intentionally applying Biome formatting. New APIs need strict TypeScript validation and manual browser verification where they affect native DOM behavior. Keep runtime dependencies at zero, preserve direct DOM updates and lifecycle cleanup, and document intentional breaking changes in the README.
+Use `bun run check` before opening a pull request. It does not modify files. Use `bun run format` when intentionally applying Bun formatting. New APIs need strict TypeScript validation and manual browser verification where they affect native DOM behavior. Keep runtime dependencies at zero, preserve direct DOM updates and lifecycle cleanup, and document intentional breaking changes in the README.
 
 ## Limitations
 

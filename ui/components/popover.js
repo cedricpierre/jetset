@@ -7,10 +7,12 @@ export class Popover extends Details {
     super(
       [
         new Box(label, 'summary').attr('aria-haspopup', 'dialog').class('list-none cursor-pointer'),
-        new Box(content, 'div').attr('role', 'dialog').class([
-          ui.tw.overlay.panel,
-          mapOption(placement, (value) => (value === 'bottom' ? ui.tw.overlay.popover : '')),
-        ]),
+        new Box(content, 'div')
+          .attr('role', 'dialog')
+          .class([
+            ui.tw.overlay.panel,
+            mapOption(placement, (value) => (value === 'bottom' ? ui.tw.overlay.popover : '')),
+          ]),
       ],
       open,
     )

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+
 import { reactive, watch, when } from '../src/index.js'
 
 test('evaluates only the selected branch and remains independent of rendering', () => {
@@ -34,12 +35,7 @@ test('evaluates only the selected branch and remains independent of rendering', 
   expect(rightCalls).toBe(1)
   left.value = 'updated left'
   active.value = false
-  expect(seen).toEqual([
-    'right',
-    'new left',
-    'updated left',
-    'new right',
-  ])
+  expect(seen).toEqual(['right', 'new left', 'updated left', 'new right'])
   stop()
   active.value = true
   expect(leftCalls).toBe(2)

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
+
 import { watch } from '../../core/src/index.js'
 import { type Route, Router, type RouterOptions } from '../src/index.js'
 
@@ -7,9 +8,7 @@ function createBrowser(path = '/') {
   const location = {
     href: new URL(path, 'https://example.test').href,
   } as Location
-  const entries = [
-    location.href,
-  ]
+  const entries = [location.href]
   let index = 0
 
   const history = {
@@ -132,10 +131,7 @@ test('matches index children and inherits parameters through nested route groups
   ])
   router.navigate('/teams/platform/')
   expect(router.current.value.name).toBe('team-index')
-  expect(router.current.value.matched.map((route) => route.path)).toEqual([
-    '/teams/:team',
-    '',
-  ])
+  expect(router.current.value.matched.map((route) => route.path)).toEqual(['/teams/:team', ''])
   router.navigate('/teams/platform/members/ada')
   expect(router.current.value.name).toBe('member')
   expect(router.current.value.matched.map((route) => route.path)).toEqual([
@@ -156,10 +152,7 @@ test('returns an unmatched location for unknown paths and malformed encoded segm
       name: 'user',
     },
   ])
-  for (const path of [
-    '/missing',
-    '/users/%E0%A4%A',
-  ]) {
+  for (const path of ['/missing', '/users/%E0%A4%A']) {
     router.navigate(path)
     expect(router.current.value.pathname).toBe(path)
     expect(router.current.value.name).toBeUndefined()
@@ -328,11 +321,7 @@ test('rejects unknown route names and missing or invalid parameters before navig
       name: 'user',
     }),
   ).toThrow('Missing or invalid parameter')
-  for (const id of [
-    '',
-    '.',
-    '..',
-  ]) {
+  for (const id of ['', '.', '..']) {
     expect(() =>
       router.navigate({
         name: 'user',
@@ -382,13 +371,7 @@ test('validates root and child path declarations', () => {
 })
 
 test('rejects invalid segments, parameter names and duplicate inherited parameters', () => {
-  for (const path of [
-    '/a//b',
-    '/a/../b',
-    '/a?query',
-    '/:123',
-    '/:id/:id',
-  ]) {
+  for (const path of ['/a//b', '/a/../b', '/a?query', '/:123', '/:id/:id']) {
     expect(() =>
       setup([
         {
@@ -472,10 +455,7 @@ test('notifies route watchers once per URL change and stops listening after disp
     browser.location.href = 'https://example.test/ignored'
     browser.dispatchEvent(new Event('hashchange'))
     browser.dispatchEvent(new Event('popstate'))
-    expect(seen).toEqual([
-      'https://example.test/projects',
-      'https://example.test/projects#details',
-    ])
+    expect(seen).toEqual(['https://example.test/projects', 'https://example.test/projects#details'])
     expect(router.current.value.hash).toBe('#details')
   } finally {
     stop()
@@ -641,9 +621,7 @@ test('hash and popstate events update route watchers once and invalid or externa
     browser.location.href = 'https://example.test/jetset/example/#/products'
     browser.dispatchEvent(new Event('hashchange'))
     browser.dispatchEvent(new Event('popstate'))
-    expect(seen).toEqual([
-      'products',
-    ])
+    expect(seen).toEqual(['products'])
     for (const href of [
       'https://example.test/jetset/example/#//other.test/products',
       'https://example.test/jetset/example/#invalid',
