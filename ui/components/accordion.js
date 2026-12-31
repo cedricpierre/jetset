@@ -1,4 +1,4 @@
-import { Box } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { AccordionItem } from './accordion-item.js'
 import { ui } from './theme.js'
 
@@ -9,7 +9,7 @@ export class Accordion extends Box {
         new AccordionItem(title, content, {
           open,
         }).on('toggle', (event) => {
-          if (!multiple && event.currentTarget.open) {
+          if (!toValue(multiple) && event.currentTarget.open) {
             for (const sibling of event.currentTarget.parentElement.children) {
               if (sibling !== event.currentTarget) sibling.open = false
             }
@@ -18,7 +18,7 @@ export class Accordion extends Box {
       ),
       'div',
     )
-    this.attr('aria-label', label).attr('data-multiple', multiple ? 'true' : 'false')
+    this.attr('aria-label', label).attr('data-multiple', multiple)
     this.class(ui.tw.accordion.base)
   }
 }

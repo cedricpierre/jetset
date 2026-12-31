@@ -1,15 +1,14 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Sidebar extends Box {
-  #width
-
   constructor(content, { width = '16rem' } = {}) {
     super(content, 'aside')
-    this.#width = reactive(width)
+    const resolved = recipeKey(width, ui.tw.sidebar.sizes, '16rem')
     this.class([
       ui.tw.sidebar.base,
-      reactive(() => ui.tw.sidebar.sizes[this.#width.value] ?? ui.tw.sidebar.sizes['16rem']),
+      mapOption(resolved, (key) => ui.tw.sidebar.sizes[key]),
     ])
   }
 }

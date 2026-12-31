@@ -1,16 +1,13 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Separator extends Box {
-  #orientation
-
   constructor({ orientation = 'horizontal' } = {}) {
     super('', 'div')
-    this.#orientation = reactive(orientation)
+    const resolved = recipeKey(orientation, ui.tw.separator, 'horizontal')
     this.attr('role', 'separator')
-    this.attr('aria-orientation', this.#orientation)
-    this.class(
-      reactive(() => ui.tw.separator[this.#orientation.value] ?? ui.tw.separator.horizontal),
-    )
+    this.attr('aria-orientation', resolved)
+    this.class(mapOption(resolved, (key) => ui.tw.separator[key]))
   }
 }

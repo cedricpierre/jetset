@@ -2,19 +2,30 @@ import assert from 'node:assert/strict'
 import { reactive } from '../../dist/index.js'
 import { Alert } from '../components/alert.js'
 import { AuthForm } from '../components/auth-form.js'
+import { Avatar } from '../components/avatar.js'
 import { Badge } from '../components/badge.js'
 import { Button } from '../components/button.js'
+import { Calendar } from '../components/calendar.js'
 import { Carousel } from '../components/carousel.js'
 import { Checkbox } from '../components/checkbox.js'
+import { CheckboxGroup } from '../components/checkbox-group.js'
+import { Drawer } from '../components/drawer.js'
+import { FormField } from '../components/field.js'
+import { Icon } from '../components/icon.js'
 import { TextInput } from '../components/input.js'
 import { InputDate } from '../components/input-date.js'
 import { InputNumber } from '../components/input-number.js'
 import { InputTime } from '../components/input-time.js'
-import { mapOption } from '../components/options.js'
+import { NavigationMenu } from '../components/navigation-menu.js'
+import { interactiveState, mapOption } from '../components/options.js'
 import { Pagination } from '../components/pagination.js'
+import { Popover } from '../components/popover.js'
+import { Progress } from '../components/progress.js'
 import { Select } from '../components/select.js'
+import { Switch } from '../components/switch.js'
 import { Tabs } from '../components/tabs.js'
 import { ui } from '../components/theme.js'
+import { ThemeSwitcher } from '../components/theme-switcher.js'
 import { Toggle } from '../components/toggle.js'
 
 class TestElement extends EventTarget {
@@ -51,6 +62,14 @@ class TestElement extends EventTarget {
 
   get type() {
     return this.getAttribute('type') ?? 'text'
+  }
+
+  get open() {
+    return this.getAttribute('open') !== null
+  }
+
+  set open(value) {
+    this.toggleAttribute('open', value)
   }
 
   get textContent() {
@@ -447,6 +466,319 @@ run('pagination renders native disabled state and the matching UI recipe', () =>
     assert.ok(previous)
     assert.equal(previous.getAttribute('disabled'), '')
     assert.ok(previous.classes.has(ui.tw.button.disabled.split(' ')[0]))
+  } finally {
+    pagination.unmount()
+  }
+})
+
+run('interactive state preserves caller refs and getters and owns only literals', () => {
+  const state = reactive(false)
+  const getter = () => state.value
+  assert.equal(interactiveState(state), state)
+  assert.equal(interactiveState(getter), getter)
+  const local = interactiveState(false)
+  local.value = true
+  assert.equal(local.value, true)
+  assert.equal(state.value, false)
+})
+
+run('avatar and icon preserve live display options without wrapping literals', () => {
+  const name = reactive('Ada Lovelace')
+  const color = reactive('success')
+  const avatar = new Avatar(name, {
+    color,
+  })
+  const node = mount(avatar)
+  try {
+    assert.equal(node.textContent, 'AL')
+    assert.equal(node.getAttribute('data-color'), 'success')
+    name.value = 'Grace Hopper'
+    color.value = 'unknown'
+    assert.equal(node.textContent, 'GH')
+    assert.equal(node.getAttribute('aria-label'), 'Grace Hopper')
+    assert.equal(node.getAttribute('data-color'), 'primary')
+  } finally {
+    avatar.unmount()
+  }
+  const glyph = reactive('check')
+  const icon = new Icon(glyph)
+  const iconNode = mount(icon)
+  try {
+    assert.equal(iconNode.textContent, '✓')
+    glyph.value = 'constructor'
+    assert.equal(iconNode.textContent, 'constructor')
+  } finally {
+    icon.unmount()
+  }
+})
+
+run('form fields have stable unique IDs and keep visually hidden labels accessible', () => {
+  const hidden = reactive(true)
+  const error = reactive('')
+  const first = new TextInput('first', '', {
+    invalid: true,
+  })
+  const second = new TextInput('second', '')
+  const firstField = new FormField('Name', first, {
+    labelHidden: hidden,
+  })
+  const secondField = new FormField('Name', second, {
+    error,
+  })
+  const firstNode = mount(firstField)
+  const secondNode = mount(secondField)
+  try {
+    const firstLabel = firstNode.children.find((child) => child.localName === 'label')
+    const secondLabel = secondNode.children.find((child) => child.localName === 'label')
+    assert.ok(firstLabel)
+    assert.ok(secondLabel)
+    assert.notEqual(first.element.getAttribute('id'), second.element.getAttribute('id'))
+    assert.equal(firstLabel.getAttribute('for'), first.element.getAttribute('id'))
+    assert.equal(secondLabel.getAttribute('for'), second.element.getAttribute('id'))
+    assert.ok(firstLabel.classes.has('sr-only'))
+    hidden.value = false
+    assert.ok(!firstLabel.classes.has('sr-only'))
+    assert.equal(first.element.getAttribute('aria-invalid'), 'true')
+    assert.equal(second.element.getAttribute('aria-invalid'), 'false')
+    error.value = 'Required'
+    assert.equal(second.element.getAttribute('aria-invalid'), 'true')
+    assert.equal(
+      second.element.getAttribute('aria-describedby'),
+      `${second.element.getAttribute('id')}-message`,
+    )
+    assert.ok(secondNode.textContent.includes('Required'))
+    error.value = ''
+    assert.equal(second.element.getAttribute('aria-describedby'), null)
+    assert.ok(!secondNode.textContent.includes('Required'))
+  } finally {
+    firstField.unmount()
+    secondField.unmount()
+  }
+})
+
+run('progress exposes the native value attribute and handles indeterminate transitions', () => {
+  const value = reactive(20)
+  const pending = reactive(false)
+  const max = reactive(100)
+  const progress = new Progress(value, {
+    max,
+    indeterminate: pending,
+  })
+  const node = mount(progress)
+  try {
+    assert.equal(node.getAttribute('value'), '20')
+    assert.equal(node.getAttribute('max'), '100')
+    pending.value = true
+    value.value = 50
+    assert.equal(node.getAttribute('value'), null)
+    pending.value = false
+    max.value = 200
+    assert.equal(node.getAttribute('value'), '50')
+    assert.equal(node.getAttribute('max'), '200')
+  } finally {
+    progress.unmount()
+  }
+})
+
+run('native details write back open state only to writable references', () => {
+  const open = reactive(false)
+  const popover = new Popover('Toggle', 'Content', {
+    open,
+  })
+  const node = mount(popover)
+  try {
+    assert.equal(node.localName, 'details')
+    assert.equal(node.open, false)
+    open.value = true
+    assert.equal(node.open, true)
+    node.open = false
+    node.dispatchEvent(new Event('toggle'))
+    assert.equal(open.value, false)
+  } finally {
+    popover.unmount()
+  }
+})
+
+run('closed drawers are inert and reactive theme recipes remain consistent', () => {
+  const open = reactive(false)
+  const side = reactive('right')
+  const drawer = new Drawer('Content', {
+    open,
+    side,
+  })
+  const node = mount(drawer)
+  try {
+    assert.equal(node.getAttribute('inert'), '')
+    assert.ok(node.classes.has('translate-x-full'))
+    side.value = 'left'
+    assert.ok(node.classes.has('-translate-x-full'))
+    open.value = true
+    assert.equal(node.getAttribute('inert'), null)
+    assert.ok(node.classes.has('translate-x-0'))
+    assert.equal(node.getAttribute('aria-hidden'), 'false')
+  } finally {
+    drawer.unmount()
+  }
+  const mode = reactive('light')
+  const theme = new ThemeSwitcher('Content', mode)
+  const themeNode = mount(theme)
+  try {
+    assert.equal(themeNode.getAttribute('data-theme'), 'light')
+    mode.value = 'constructor'
+    assert.equal(themeNode.getAttribute('data-theme'), 'dark')
+    assert.ok(themeNode.classes.has('dark'))
+  } finally {
+    theme.unmount()
+  }
+})
+
+run('checkbox groups reuse writable selection and preserve state on remount', () => {
+  const selection = reactive(['Apple'])
+  const group = new CheckboxGroup(
+    [
+      'Apple',
+      'Pear',
+    ],
+    {
+      selected: selection,
+    },
+  )
+  const node = mount(group)
+  try {
+    const [apple, pear] = node.children.map((row) => row.children[0])
+    assert.equal(apple.checked, true)
+    assert.equal(pear.checked, false)
+    pear.checked = true
+    pear.dispatchEvent(new Event('change'))
+    assert.deepEqual([...selection.value], ['Apple', 'Pear'])
+    selection.value = ['Pear']
+    assert.equal(apple.checked, false)
+    assert.equal(pear.checked, true)
+    group.unmount()
+    assert.equal(mount(group), node)
+    assert.equal(node.children[0].children[0].checked, false)
+    assert.equal(node.children[1].children[0].checked, true)
+  } finally {
+    group.unmount()
+  }
+})
+
+run('switch consumes controlled refs and calendar does not mutate a getter', () => {
+  const checked = reactive(false)
+  const disabled = reactive(false)
+  const toggle = new Switch(checked, undefined, {
+    disabled,
+  })
+  const node = mount(toggle)
+  try {
+    const input = node.children.find((child) => child.localName === 'input')
+    assert.ok(input)
+    checked.value = true
+    assert.equal(input.checked, true)
+    input.checked = false
+    input.dispatchEvent(new Event('change'))
+    assert.equal(checked.value, false)
+    disabled.value = true
+    assert.equal(input.getAttribute('disabled'), '')
+  } finally {
+    toggle.unmount()
+  }
+  const selected = reactive(1)
+  let proposed
+  const calendar = new Calendar({
+    days: 2,
+    selected: () => selected.value,
+    onSelect: (value) => {
+      proposed = value
+    },
+  })
+  const calendarNode = mount(calendar)
+  try {
+    const buttons = calendarNode.children[1].children
+    assert.equal(buttons[0].getAttribute('type'), 'button')
+    buttons[1].dispatchEvent(new Event('click'))
+    assert.equal(proposed, 2)
+    assert.equal(selected.value, 1)
+    selected.value = 2
+    assert.equal(buttons[1].getAttribute('aria-pressed'), 'true')
+  } finally {
+    calendar.unmount()
+  }
+})
+
+run('navigation uses reactive disabled and active values directly', () => {
+  const active = reactive('/first')
+  const disabled = reactive(false)
+  let navigationCount = 0
+  const menu = new NavigationMenu(
+    [
+      {
+        label: 'First',
+        href: '/first',
+        disabled,
+      },
+      {
+        label: 'Second',
+        href: '/second',
+      },
+    ],
+    {
+      active,
+      onNavigate: () => navigationCount++,
+    },
+  )
+  const node = mount(menu)
+  try {
+    const first = node.children[0]
+    const second = node.children[1]
+    assert.equal(first.getAttribute('aria-current'), 'page')
+    active.value = '/second'
+    assert.equal(first.getAttribute('aria-current'), null)
+    assert.equal(second.getAttribute('aria-current'), 'page')
+    disabled.value = true
+    const event = new Event('click', {
+      cancelable: true,
+    })
+    first.dispatchEvent(event)
+    assert.equal(event.defaultPrevented, true)
+    assert.equal(navigationCount, 0)
+  } finally {
+    menu.unmount()
+  }
+})
+
+run('reactive pagination retains page button identity while updating the list', () => {
+  const page = reactive(2)
+  const total = reactive(10)
+  const disabled = reactive(false)
+  let selected
+  const pagination = new Pagination(
+    page,
+    total,
+    (value) => {
+      selected = value
+    },
+    {
+      disabled,
+    },
+  )
+  const node = mount(pagination)
+  try {
+    const find = (label) => node.children.find((child) => child.getAttribute('aria-label') === label)
+    const retained = find('Page 2')
+    assert.ok(retained)
+    assert.equal(retained.getAttribute('aria-current'), 'page')
+    page.value = 3
+    assert.equal(find('Page 2'), retained)
+    assert.equal(retained.getAttribute('aria-current'), null)
+    assert.equal(find('Page 3').getAttribute('aria-current'), 'page')
+    find('Next page').dispatchEvent(new Event('click'))
+    assert.equal(selected, 4)
+    disabled.value = true
+    assert.equal(find('Next page').getAttribute('disabled'), '')
+    total.value = 2
+    assert.equal(find('Page 2').getAttribute('aria-current'), 'page')
+    assert.equal(find('Page 3'), undefined)
   } finally {
     pagination.unmount()
   }

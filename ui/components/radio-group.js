@@ -1,18 +1,9 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { combineOptions, mapOption, recipeKey } from './options.js'
 import { Radio } from './radio.js'
 import { ui } from './theme.js'
 
 export class RadioGroup extends Box {
-  #orientation
-
-  #variant
-
-  #disabled
-
-  #color
-
-  #size
-
   constructor(
     name,
     options,
@@ -28,11 +19,8 @@ export class RadioGroup extends Box {
       onChange,
     } = {},
   ) {
-    const orientationState = reactive(orientation)
-    const variantState = reactive(variant)
-    const disabledState = reactive(disabled)
-    const colorState = reactive(color)
-    const sizeState = reactive(size)
+    const resolvedColor = recipeKey(color, ui.tw.checkbox.colors, 'primary')
+    const resolvedSize = recipeKey(size, ui.tw.radio.sizes, 'md')
     const items = options.map((option) => {
       const [text, value, itemDescription] = Array.isArray(option)
         ? option
@@ -41,24 +29,26 @@ export class RadioGroup extends Box {
             option.value ?? option.label,
             option.description,
           ]
+      const unavailable = combineOptions(disabled, option.disabled, (group, item) => group || Boolean(item))
       const radio = new Radio(name, value, selected, {
-        color: colorState,
-        size: sizeState,
-        disabled: disabledState,
+        color: resolvedColor,
+        size: resolvedSize,
+        disabled: unavailable,
         label: text,
       })
-      radio.on('change', () => onChange?.(value))
+      if (onChange)
+        radio.on('change', (event) => {
+          if (event.currentTarget.checked) onChange(value)
+        })
       return new Box(
         [
           radio,
           new Box(
             [
               new Box(text, 'span').class(ui.tw.text.label),
-              ...(itemDescription
-                ? [
-                    new Box(itemDescription, 'small').class(ui.tw.text.body),
-                  ]
-                : []),
+              mapOption(itemDescription, (value) =>
+                value ? new Box(value, 'small').class(ui.tw.text.body) : null,
+              ),
             ],
             'span',
           ).class(ui.tw.radioGroup.copy),
@@ -66,40 +56,30 @@ export class RadioGroup extends Box {
         'label',
       ).class([
         ui.tw.radioGroup.item,
-        () => (this.#variant.value === 'card' ? ui.tw.radioGroup.card : ''),
-        () => (this.#disabled.value ? ui.tw.radioGroup.disabled : ''),
+        mapOption(variant, (value) => (value === 'card' ? ui.tw.radioGroup.card : '')),
+        mapOption(unavailable, (value) => (value ? ui.tw.radioGroup.disabled : '')),
       ])
     })
     super(
       [
-        ...(label
-          ? [
-              new Box(label, 'legend').class(ui.tw.text.label),
-            ]
-          : []),
-        ...(description
-          ? [
-              new Box(description, 'p').class(ui.tw.radioGroup.description),
-            ]
-          : []),
+        mapOption(label, (value) => (value ? new Box(value, 'legend').class(ui.tw.text.label) : null)),
+        mapOption(description, (value) =>
+          value ? new Box(value, 'p').class(ui.tw.radioGroup.description) : null,
+        ),
         ...items,
       ],
       'fieldset',
     )
-    this.#orientation = orientationState
-    this.#variant = variantState
-    this.#disabled = disabledState
-    this.#color = colorState
-    this.#size = sizeState
     this.attr('aria-label', label).class([
       ui.tw.radioGroup.base,
-      () => (this.#orientation.value === 'horizontal' ? ui.tw.radioGroup.horizontal : ''),
+      mapOption(orientation, (value) =>
+        value === 'horizontal' ? ui.tw.radioGroup.horizontal : '',
+      ),
     ])
-    this.attr('data-orientation', this.#orientation)
-    this.attr('data-variant', this.#variant)
-    this.attr('data-color', () =>
-      ui.tw.checkbox.colors[this.#color.value] ? this.#color.value : 'primary',
-    )
-    this.attr('data-size', () => (ui.tw.radio.sizes[this.#size.value] ? this.#size.value : 'md'))
+    this.attr('disabled', disabled)
+    this.attr('data-orientation', orientation)
+    this.attr('data-variant', variant)
+    this.attr('data-color', resolvedColor)
+    this.attr('data-size', resolvedSize)
   }
 }

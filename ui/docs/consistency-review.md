@@ -12,6 +12,11 @@ Audit base: `e1ff245`. The catalog was reviewed for constructor patterns, use of
 - Reuse the accordion item, native form and styled button. AuthForm submits via the native submit event, not an ordinary button click.
 - Do not write to read-only derived refs in Toggle, Tabs, InputRating and Carousel. Callbacks communicate user intent; writable references update directly.
 
+- Apply consumer-owned reactivity across the remaining components: forward passive inputs directly, preserve caller getters and refs, and create local state only for uncontrolled interactive controls or Tooltip visibility.
+- Reuse the native Details control for Popover, AccordionItem and Collapsible, including native toggle write-back. Closed drawers and disabled toggle groups are inert; this is not a full modal or keyboard implementation.
+- FormField generates unique default IDs, retains a visually hidden native label, and does not override independent field validation unless the caller supplies the corresponding group option.
+- CheckboxGroup follows writable or readonly selection sources. Pagination derives its dynamic page entries through the existing keyed projection and retains native page-button identity. Static pagination remains a literal list.
+
 ## Proposed conventions for broader review
 
 - Keep the current constructor signatures for compatibility. For new UI controls, prefer positional content or name/value followed by one optional object; use `color`, `variant`, `size`, `disabled`, `invalid`, and `readOnly` where supported. Do not silently add an unrelated option or alias to every widget.
@@ -21,8 +26,8 @@ Audit base: `e1ff245`. The catalog was reviewed for constructor patterns, use of
 
 ## Follow-up priorities (not implemented)
 
-1. **State and identity.** Pagination and CheckboxGroup are currently snapshot-oriented; reactive lists and selected values need explicit contracts. FormField generates IDs from label text (duplicate labels collide), and labelHidden physically removes the label. Review accessible naming, required/invalid ownership, and support for composite controls before changing its API.
-2. **Overlays and navigation.** Modal, Drawer, Popover, DropdownMenu, Tooltip, Tabs and Tree need a dedicated review of focus, keyboard interaction, dismissal and ARIA semantics. A role alone does not provide the expected keyboard behavior. Drawer currently uses visual transforms rather than a complete modal/focus contract.
+1. **State and identity.** Structural option collections in components such as CheckboxGroup, Calendar and Tabs remain constructor-time inputs. Review reactive collection contracts and composite FormField controls separately rather than introducing a second list mechanism.
+2. **Overlays and navigation.** Modal, Drawer, Popover, DropdownMenu, Tooltip, Tabs and Tree need a dedicated review of focus, keyboard interaction, dismissal and ARIA semantics. A role alone does not provide the expected keyboard behavior. Drawer uses visual transforms and inert state rather than a complete modal/focus contract.
 3. **Catalog depth.** Calendar, Chart, Editor, DashboardResizeHandle, Tree, InputTags and several catalog aliases are lightweight demonstrations rather than full-featured controls. Make incomplete capabilities explicit in documentation and prioritize real use cases over adding names for parity.
 4. **Public surface.** Review aliases such as UIButton/Input and catalog wrappers, then decide which names to keep before any removals. Preserve current exports in this branch. Align the documentation pages with implemented behavior, not another library's feature set.
 5. **Type safety.** UI is JavaScript and is not included in the repository's TypeScript checks. Consider an incremental type-checked UI surface as a separate decision rather than converting the entire catalog in this refactor.

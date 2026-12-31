@@ -1,56 +1,46 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
+import { combineOptions, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class NavigationMenu extends Box {
-  #active
-
-  #orientation
-
-  #itemStates
-
   constructor(
     items = [],
     { label = 'Main navigation', orientation = 'horizontal', active, onNavigate } = {},
   ) {
-    const activeState = reactive(active)
-    const orientationState = reactive(orientation)
-    const itemStates = items.map((item) => ({
-      active: reactive(item.active ?? false),
-      disabled: reactive(item.disabled ?? false),
-    }))
     super(
-      items.map((item, index) =>
-        new Box(item.label, 'a')
+      items.map((item) => {
+        const matches = combineOptions(item.href, active, (href, value) => href === value)
+        const selected = combineOptions(item.active, matches, (explicit, matches) => explicit || matches)
+        const disabled = item.disabled ?? false
+        return new Box(item.label, 'a')
           .attr('href', item.href)
-          .attr('aria-current', () =>
-            this.#itemStates[index].active.value || item.href === this.#active.value
-              ? 'page'
-              : null,
+          .attr(
+            'aria-current',
+            mapOption(selected, (value) => (value ? 'page' : null)),
           )
-          .attr('aria-disabled', () => (this.#itemStates[index].disabled.value ? 'true' : null))
+          .attr(
+            'aria-disabled',
+            mapOption(disabled, (value) => (value ? 'true' : null)),
+          )
           .class([
             ui.tw.navigation.item,
-            () =>
-              this.#itemStates[index].active.value || item.href === this.#active.value
-                ? ui.tw.navigation.active
-                : '',
-            () => (this.#itemStates[index].disabled.value ? ui.tw.navigation.disabled : ''),
+            mapOption(selected, (value) => (value ? ui.tw.navigation.active : '')),
+            mapOption(disabled, (value) => (value ? ui.tw.navigation.disabled : '')),
           ])
           .on('click', (event) => {
-            if (this.#itemStates[index].disabled.value) event.preventDefault()
+            if (toValue(disabled)) event.preventDefault()
             else onNavigate?.(item)
-          }),
-      ),
+          })
+      }),
       'nav',
     )
-    this.#active = activeState
-    this.#orientation = orientationState
-    this.#itemStates = itemStates
     this.attr('aria-label', label)
-    this.attr('aria-orientation', this.#orientation)
+    this.attr('aria-orientation', orientation)
     this.class([
       ui.tw.navigation.menu,
-      () => (this.#orientation.value === 'vertical' ? 'flex-col items-stretch' : 'flex-row'),
+      mapOption(orientation, (value) =>
+        value === 'vertical' ? 'flex-col items-stretch' : 'flex-row',
+      ),
     ])
   }
 }

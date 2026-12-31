@@ -1,4 +1,5 @@
-import { Box } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
+import { mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class DropdownMenu extends Box {
@@ -11,13 +12,13 @@ export class DropdownMenu extends Box {
             new Box(item.label, 'button')
               .attr('type', 'button')
               .attr('role', 'menuitem')
-              .attr('disabled', Boolean(item.disabled))
+              .attr('disabled', item.disabled ?? false)
               .class([
                 ui.tw.navigation.menuItem,
-                item.disabled ? ui.tw.switch.disabled : '',
+                mapOption(item.disabled, (value) => (value ? ui.tw.switch.disabled : '')),
               ])
               .on('click', () => {
-                if (item.disabled) return
+                if (toValue(item.disabled)) return
                 item.onSelect?.()
                 onSelect?.(item)
               }),
@@ -27,8 +28,10 @@ export class DropdownMenu extends Box {
           .attr('role', 'menu')
           .class([
             ui.tw.navigation.panel,
-            placement.startsWith('top') ? 'bottom-[calc(100%+0.35rem)] top-auto' : '',
-            placement.endsWith('end') ? 'left-auto right-0' : '',
+            mapOption(placement, (value) =>
+              value.startsWith('top') ? 'bottom-[calc(100%+0.35rem)] top-auto' : '',
+            ),
+            mapOption(placement, (value) => (value.endsWith('end') ? 'left-auto right-0' : '')),
           ]),
       ],
       'details',

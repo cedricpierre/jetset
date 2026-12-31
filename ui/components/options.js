@@ -1,4 +1,4 @@
-import { isReactive, toValue } from '../../dist/index.js'
+import { isReactive, reactive, toValue } from '../../dist/index.js'
 
 // Transform an option without introducing a writable ref or a watcher for a literal.
 function isDynamic(source) {
@@ -7,6 +7,11 @@ function isDynamic(source) {
 
 export function mapOption(source, transform) {
   return isDynamic(source) ? () => transform(toValue(source)) : transform(source)
+}
+
+// Only interactive components that own an uncontrolled value need this.
+export function interactiveState(initial) {
+  return isDynamic(initial) ? initial : reactive(initial)
 }
 
 export function recipeKey(source, recipes, fallback) {

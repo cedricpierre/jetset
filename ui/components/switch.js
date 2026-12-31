@@ -1,80 +1,61 @@
-import { Box, Checkbox, reactive } from '../../dist/index.js'
+import { Box, Checkbox } from '../../dist/index.js'
+import { combineOptions, interactiveState, mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Switch extends Box {
-  #checked
-
-  #size
-
-  #color
-
-  #disabled
-
   constructor(
     checked = false,
     onChange,
     { label = 'Switch', description = '', size = 'md', color = 'primary', disabled = false } = {},
   ) {
-    const state = reactive(checked)
-    const sizeState = reactive(size)
-    const colorState = reactive(color)
-    const disabledState = reactive(disabled)
-    const dimensions = () => ui.tw.switch.sizes[this.#size.value] ?? ui.tw.switch.sizes.md
-    const normalizedColor = () =>
-      ui.tw.switch.on[this.#color.value] ? this.#color.value : 'primary'
+    const state = interactiveState(checked)
+    const resolvedSize = recipeKey(size, ui.tw.switch.sizes, 'md')
+    const resolvedColor = recipeKey(color, ui.tw.switch.on, 'primary')
     const input = new Checkbox(state)
       .attr('role', 'switch')
       .attr('aria-label', label)
-      .attr('disabled', () => this.#disabled.value)
+      .attr('disabled', disabled)
       .class(ui.tw.switch.input)
-      .on('change', (event) => onChange?.(event.currentTarget.checked))
+    if (onChange) input.on('change', (event) => onChange(event.currentTarget.checked))
     const control = new Box(
       new Box('', 'span').class([
         ui.tw.switch.thumb,
-        () => dimensions().thumb,
-        () => (this.#checked.value ? dimensions().on : ''),
+        mapOption(resolvedSize, (key) => ui.tw.switch.sizes[key].thumb),
+        combineOptions(state, resolvedSize, (checked, key) =>
+          checked ? ui.tw.switch.sizes[key].on : '',
+        ),
       ]),
       'span',
     ).class([
       ui.tw.switch.control,
-      () => dimensions().base,
-      () => (this.#checked.value ? ui.tw.switch.on[normalizedColor()] : ui.tw.switch.off),
+      mapOption(resolvedSize, (key) => ui.tw.switch.sizes[key].base),
+      combineOptions(state, resolvedColor, (checked, key) =>
+        checked ? ui.tw.switch.on[key] : ui.tw.switch.off,
+      ),
     ])
     super(
       [
         input,
         control,
-        ...(label || description
-          ? [
-              new Box(
+        combineOptions(label, description, (label, description) =>
+          label || description
+            ? new Box(
                 [
-                  ...(label
-                    ? [
-                        new Box(label, 'span').class(ui.tw.text.label),
-                      ]
-                    : []),
-                  ...(description
-                    ? [
-                        new Box(description, 'span').class(ui.tw.switch.description),
-                      ]
-                    : []),
+                  label ? new Box(label, 'span').class(ui.tw.text.label) : null,
+                  description ? new Box(description, 'span').class(ui.tw.switch.description) : null,
                 ],
                 'span',
-              ).class('grid gap-0.5'),
-            ]
-          : []),
+              ).class('grid gap-0.5')
+            : null,
+        ),
       ],
       'label',
     )
-    this.#checked = state
-    this.#size = sizeState
-    this.#color = colorState
-    this.#disabled = disabledState
     this.class([
       ui.tw.switch.base,
-      () => (this.#disabled.value ? ui.tw.switch.disabled : ''),
+      mapOption(disabled, (value) => (value ? ui.tw.switch.disabled : '')),
     ])
-    this.attr('data-size', () => (ui.tw.switch.sizes[sizeState.value] ? sizeState.value : 'md'))
-    this.attr('data-color', normalizedColor)
+    this.attr('data-size', resolvedSize)
+    this.attr('data-color', resolvedColor)
   }
 }

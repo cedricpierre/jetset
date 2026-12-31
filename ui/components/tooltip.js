@@ -1,16 +1,12 @@
 import { Box, reactive } from '../../dist/index.js'
+import { mapOption } from './options.js'
 import { ui } from './theme.js'
 
 let nextTooltipId = 0
 
 export class Tooltip extends Box {
-  #visible
-
-  #placement
-
   constructor(content, label, { placement = 'top' } = {}) {
     const visible = reactive(false)
-    const placementState = reactive(placement)
     const id = `jetset-tooltip-${++nextTooltipId}`
     super(
       [
@@ -20,20 +16,20 @@ export class Tooltip extends Box {
           .attr('role', 'tooltip')
           .class([
             ui.tw.tooltip.content,
-            () => (this.#placement.value === 'bottom' ? 'bottom-auto top-[calc(100%+0.5rem)]' : ''),
-            () => (this.#visible.value ? 'visible opacity-100' : 'invisible opacity-0'),
+            mapOption(placement, (value) =>
+              value === 'bottom' ? 'bottom-auto top-[calc(100%+0.5rem)]' : '',
+            ),
+            mapOption(visible, (value) => (value ? 'visible opacity-100' : 'invisible opacity-0')),
             'pointer-events-none transition-opacity',
           ]),
       ],
       'span',
     )
-    this.#visible = visible
-    this.#placement = placementState
     this.attr('aria-describedby', id)
     this.class(ui.tw.tooltip.base)
-    this.on('mouseenter', () => (this.#visible.value = true))
-    this.on('mouseleave', () => (this.#visible.value = false))
-    this.on('focusin', () => (this.#visible.value = true))
-    this.on('focusout', () => (this.#visible.value = false))
+    this.on('mouseenter', () => (visible.value = true))
+    this.on('mouseleave', () => (visible.value = false))
+    this.on('focusin', () => (visible.value = true))
+    this.on('focusout', () => (visible.value = false))
   }
 }
