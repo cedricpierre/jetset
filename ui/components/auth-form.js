@@ -20,7 +20,7 @@ export class AuthForm extends Form {
         new UIButton('Continue', {
           color: 'primary',
           variant: 'solid',
-        }).on('click', onSubmit),
+        }).attr('type', 'submit'),
       ],
       onSubmit,
     )

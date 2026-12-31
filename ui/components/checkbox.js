@@ -1,17 +1,8 @@
-import { Checkbox as NativeCheckbox, reactive } from '../../dist/index.js'
+import { Checkbox as NativeCheckbox } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Checkbox extends NativeCheckbox {
-  #color
-
-  #size
-
-  #disabled
-
-  #invalid
-
-  #indeterminate
-
   constructor(
     checked,
     {
@@ -25,30 +16,36 @@ export class Checkbox extends NativeCheckbox {
     } = {},
   ) {
     super(checked)
-    this.#color = reactive(color)
-    this.#size = reactive(size)
-    this.#disabled = reactive(disabled)
-    this.#invalid = reactive(invalid)
-    this.#indeterminate = reactive(indeterminate)
-
+    const resolvedColor = recipeKey(color, ui.tw.checkbox.colors, 'primary')
+    const resolvedSize = recipeKey(size, ui.tw.checkbox.sizes, 'md')
     this.class([
       ui.tw.checkbox.base,
-      reactive(() => ui.tw.checkbox.sizes[this.#size.value] ?? ui.tw.checkbox.sizes.md),
-      reactive(() => ui.tw.checkbox.colors[this.#color.value] ?? ui.tw.checkbox.colors.primary),
-      () => (this.#disabled.value ? ui.tw.checkbox.disabled : ''),
+      mapOption(resolvedSize, (key) => ui.tw.checkbox.sizes[key]),
+      mapOption(resolvedColor, (key) => ui.tw.checkbox.colors[key]),
+      mapOption(disabled, (value) => (value ? ui.tw.checkbox.disabled : '')),
     ])
-    if (label) this.attr('aria-label', label)
-    if (value !== undefined) this.attr('value', String(value))
-    this.attr('disabled', () => this.#disabled.value)
-    this.attr('aria-invalid', () => (this.#invalid.value ? 'true' : null))
-    this.attr('aria-checked', () => (this.#indeterminate.value ? 'mixed' : null))
-    this.attr('data-color', () =>
-      ui.tw.checkbox.colors[this.#color.value] ? this.#color.value : 'primary',
+    this.attr(
+      'aria-label',
+      mapOption(label, (value) => value || null),
     )
-    this.attr('data-size', () => (ui.tw.checkbox.sizes[this.#size.value] ? this.#size.value : 'md'))
-  }
-
-  onMount() {
-    if (this.element) this.element.indeterminate = this.#indeterminate.value
+    if (value !== undefined) this.attr('value', value)
+    this.attr('disabled', disabled)
+    this.attr('aria-invalid', invalid)
+    this.attr(
+      'aria-checked',
+      mapOption(indeterminate, (value) => (value ? 'mixed' : null)),
+    )
+    this.attr('data-color', resolvedColor)
+    this.attr('data-size', resolvedSize)
+    this.bind(
+      indeterminate,
+      (element, value) => {
+        element.indeterminate = value
+      },
+      {
+        event: 'change',
+        read: (element) => element.indeterminate,
+      },
+    )
   }
 }

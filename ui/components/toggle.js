@@ -1,11 +1,9 @@
-import { Button, reactive } from '../../dist/index.js'
+import { isWritableReactive, toValue } from '../../dist/index.js'
+import { Button } from './button.js'
+import { interactiveState, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class Toggle extends Button {
-  #pressed
-
-  #disabled
-
   constructor(
     label,
     {
@@ -17,26 +15,27 @@ export class Toggle extends Button {
       disabled = false,
     } = {},
   ) {
-    const state = reactive(pressed)
-    const disabledState = reactive(disabled)
+    const state = interactiveState(pressed)
     super(label, {
       color,
       variant,
       size,
       disabled,
     })
-    this.#pressed = state
-    this.#disabled = disabledState
     this.class([
       ui.tw.toggle.base,
-      () => (this.#pressed.value ? ui.tw.toggle.active : ui.tw.toggle.inactive),
+      mapOption(state, (value) => (value ? ui.tw.toggle.active : ui.tw.toggle.inactive)),
     ])
-    this.attr('aria-pressed', () => String(this.#pressed.value))
+    this.attr('aria-pressed', state)
     this.on('click', () => {
-      if (this.#disabled.value) return
-      this.#pressed.value = !this.#pressed.value
-      onChange?.(this.#pressed.value)
+      if (toValue(disabled)) return
+      const next = !toValue(state)
+      if (isWritableReactive(state)) state.value = next
+      onChange?.(next)
     })
-    this.attr('data-state', () => (this.#pressed.value ? 'on' : 'off'))
+    this.attr(
+      'data-state',
+      mapOption(state, (value) => (value ? 'on' : 'off')),
+    )
   }
 }

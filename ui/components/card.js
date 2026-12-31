@@ -1,11 +1,8 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Card extends Box {
-  #inset
-
-  #variant
-
   constructor(
     content,
     { inset = false, variant = 'outline', title, description, header, footer } = {},
@@ -43,15 +40,12 @@ export class Card extends Box {
     if (footer !== undefined) sections.push(new Box(footer, 'footer').class(ui.tw.card.footer))
 
     super(sections, 'section')
-    this.#inset = reactive(inset)
-    this.#variant = reactive(variant)
+    const resolvedVariant = recipeKey(variant, ui.tw.card.variants, 'outline')
     this.class([
       ui.tw.card.base,
-      reactive(() => ui.tw.card.variants[this.#variant.value] ?? ui.tw.card.variants.outline),
-      () => (this.#inset.value ? ui.tw.surface.inset : ''),
+      mapOption(resolvedVariant, (key) => ui.tw.card.variants[key]),
+      mapOption(inset, (value) => (value ? ui.tw.surface.inset : '')),
     ])
-    this.attr('data-variant', () =>
-      ui.tw.card.variants[this.#variant.value] ? this.#variant.value : 'outline',
-    )
+    this.attr('data-variant', resolvedVariant)
   }
 }

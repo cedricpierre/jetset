@@ -1,57 +1,67 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
 import { Icon } from './icon.js'
+import { combineOptions, mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Avatar extends Box {
-  #color
-
-  #size
-
   constructor(
     name = '',
     { image, alt = name, text, icon, color = 'primary', size = 'md', chip = false } = {},
   ) {
-    const colorState = reactive(color)
-    const sizeState = reactive(size)
-    const fallback =
-      text ??
-      name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase()
-    const visual = image
-      ? new Box('', 'img').attr('src', image).attr('alt', alt).class(ui.tw.avatar.image)
-      : icon
-        ? new Icon(icon).class('text-current')
-        : fallback
-    const children = [
-      visual,
-    ]
-    if (chip) {
-      const chipColor = typeof chip === 'string' ? chip : 'success'
-      children.push(
-        new Box('', 'span').class([
-          ui.tw.avatar.chip,
-          ui.tw.avatar.chipColors[chipColor] ?? ui.tw.avatar.chipColors.success,
-        ]),
-      )
-    }
-    super(children, 'span')
-    this.#color = colorState
-    this.#size = sizeState
-    if (alt) this.attr('aria-label', alt)
-    if (!image) this.attr('role', 'img')
-    this.attr('data-color', () =>
-      ui.tw.avatar.colors[this.#color.value] ? this.#color.value : 'primary',
+    const resolvedColor = recipeKey(color, ui.tw.avatar.colors, 'primary')
+    const resolvedSize = recipeKey(size, ui.tw.avatar.sizes, 'md')
+    const fallback = combineOptions(
+      text,
+      name,
+      (value, label) =>
+        value ??
+        String(label ?? '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join('')
+          .toUpperCase(),
     )
+    const media = combineOptions(image, icon, (src, name) =>
+      src
+        ? new Box('', 'img').attr('src', src).attr('alt', alt).class(ui.tw.avatar.image)
+        : name
+          ? new Icon(name).class('text-current')
+          : null,
+    )
+    const visual = combineOptions(media, fallback, (value, initials) => value ?? initials)
+    super(
+      [
+        visual,
+        mapOption(chip, (value) =>
+          value
+            ? new Box('', 'span').class([
+                ui.tw.avatar.chip,
+                ui.tw.avatar.chipColors[
+                  Object.hasOwn(ui.tw.avatar.chipColors, value) ? value : 'success'
+                ],
+              ])
+            : null,
+        ),
+      ],
+      'span',
+    )
+    this.attr(
+      'aria-label',
+      mapOption(alt, (value) => value || null),
+    )
+    this.attr(
+      'role',
+      mapOption(image, (value) => (value ? null : 'img')),
+    )
+    this.attr('data-color', resolvedColor)
+    this.attr('data-size', resolvedSize)
     this.class([
       ui.tw.avatar.base,
-      reactive(() => ui.tw.avatar.sizes[this.#size.value] ?? ui.tw.avatar.sizes.md),
-      reactive(() => ui.tw.avatar.colors[this.#color.value] ?? ui.tw.avatar.colors.primary),
-      chip ? 'overflow-visible' : 'overflow-hidden',
+      mapOption(resolvedSize, (key) => ui.tw.avatar.sizes[key]),
+      mapOption(resolvedColor, (key) => ui.tw.avatar.colors[key]),
+      mapOption(chip, (value) => (value ? 'overflow-visible' : 'overflow-hidden')),
     ])
   }
 }

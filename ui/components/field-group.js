@@ -1,15 +1,13 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
+import { mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class FieldGroup extends Box {
-  #direction
-
   constructor(fields, { direction = 'vertical' } = {}) {
     super(fields)
-    this.#direction = reactive(direction)
     this.class(
-      reactive(() =>
-        this.#direction.value === 'horizontal' ? ui.tw.layout.row : ui.tw.fieldGroup.base,
+      mapOption(direction, (value) =>
+        value === 'horizontal' ? ui.tw.layout.row : ui.tw.fieldGroup.base,
       ),
     )
     this.attr('role', 'group')

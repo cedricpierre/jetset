@@ -1,13 +1,18 @@
-import { Box, reactive } from '../../dist/index.js'
+import { Box } from '../../dist/index.js'
 import { Button } from './button.js'
 import { Icon } from './icon.js'
+import { colorVariant, combineOptions, mapOption } from './options.js'
 import { ui } from './theme.js'
 
+const defaultIcons = {
+  info: 'info',
+  success: 'check',
+  warning: 'warning',
+  error: 'warning',
+  primary: 'sparkle',
+}
+
 export class Alert extends Box {
-  #color
-
-  #variant
-
   constructor(
     title,
     description = '',
@@ -20,27 +25,18 @@ export class Alert extends Box {
       closeLabel = 'Dismiss alert',
     } = {},
   ) {
-    const colorState = reactive(color)
-    const variantState = reactive(variant)
-    const normalizedColor = () => (ui.tw.alert.colors[colorState.value] ? colorState.value : 'info')
-    const normalizedVariant = () =>
-      ui.tw.alert.colors[normalizedColor()][variantState.value] ? variantState.value : 'soft'
-    const iconName =
-      {
-        info: 'info',
-        success: 'check',
-        warning: 'warning',
-        error: 'warning',
-        primary: 'sparkle',
-      }[color] ?? 'info'
-    const children = []
-    if (icon !== false)
-      children.push(
-        (typeof icon === 'string' ? new Icon(icon) : new Icon(iconName)).class([
-          ui.tw.alert.icon,
-          'text-current',
-        ]),
-      )
+    const recipe = colorVariant(color, variant, ui.tw.alert.colors, 'info', 'soft')
+    const iconName = mapOption(recipe.color, (value) => defaultIcons[value])
+    const children = [
+      combineOptions(icon, iconName, (setting, name) =>
+        setting === false
+          ? null
+          : new Icon(typeof setting === 'string' ? setting : name).class([
+              ui.tw.alert.icon,
+              'text-current',
+            ]),
+      ),
+    ]
     children.push(
       new Box(
         [
@@ -76,21 +72,19 @@ export class Alert extends Box {
       )
     }
     super(children, 'aside')
-    this.#color = colorState
-    this.#variant = variantState
     this.class([
       ui.tw.alert.base,
-      reactive(() => {
-        const color = ui.tw.alert.colors[this.#color.value] ? this.#color.value : 'info'
-        const variant = ui.tw.alert.colors[color][this.#variant.value]
-          ? this.#variant.value
-          : 'soft'
-        return ui.tw.alert.colors[color][variant]
-      }),
+      recipe.classes,
     ])
-    this.attr('role', () => (normalizedColor() === 'error' ? 'alert' : 'status'))
-    this.attr('aria-live', () => (normalizedColor() === 'error' ? 'assertive' : 'polite'))
-    this.attr('data-color', normalizedColor)
-    this.attr('data-variant', normalizedVariant)
+    this.attr(
+      'role',
+      mapOption(recipe.color, (value) => (value === 'error' ? 'alert' : 'status')),
+    )
+    this.attr(
+      'aria-live',
+      mapOption(recipe.color, (value) => (value === 'error' ? 'assertive' : 'polite')),
+    )
+    this.attr('data-color', recipe.color)
+    this.attr('data-variant', recipe.variant)
   }
 }

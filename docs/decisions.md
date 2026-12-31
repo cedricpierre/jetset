@@ -18,6 +18,17 @@ Established decisions, synthesized from the current main implementation, publish
 | D12 | **One distribution, no runtime dependencies**. Bun and strict TypeScript build one public ESM package; modules are source boundaries. Earlier pnpm workspace/multi-package layout is superseded.                                                                                                                                                                                                                                          | Root package.json, Bun lockfile, `packages/index.ts`, development guide.                                                                      |
 | D13 | **Evidence before complexity**. Do not add WASM, bit packing or new data structures merely because they might be faster. Measure relevant scenarios and preserve API, cleanup and readability. Benchmark scripts were removed at maintainer request; use temporary controlled measurements unless a persistent harness is approved.                                                                                                       | Historical DOM-first experiment and Dec 29–30 conversations.                                                                                  |
 
+## D05 clarification: Consumer-owned reactivity
+
+Approved by the maintainer on Dec 31, 2026. This applies to every Jetset component, including native widgets and UI.
+
+- The consumer chooses whether an input is a literal, a reactive reference or a getter. The component defines how the input is used; the binding system owns observation and disposal.
+- Forward external inputs directly to `attr()`, `class()`, `style()`, `data()` or `this.bind()` as appropriate. Do not promote literals to proxies, cache them in unnecessary private fields, or wrap all inputs in getters solely for uniformity.
+- When an input requires transformation, preserve its static or reactive nature: compute literal results once and evaluate dynamic results inside the existing binding. Do not snapshot a reactive input while registering its binding.
+- A component may create reactive state when it owns mutable state, such as a tooltip's visibility or an uncontrolled selection. Preserve caller-provided reference identity and write back only when the reference is writable; treat readonly derived inputs as read-only.
+
+Regression evidence: `packages/dom/tests/modifiers.test.ts` and `ui/tests/consistency.js`. The UI helper is an implementation choice, not a second reactive system or public API.
+
 ## Internal implementation choices, not eternal rules
 
 The current effect cursor, per-flush counters, LIS algorithm, specific Maps and WeakMaps, lazy registry representation and helper names are valid implementations, not immutable architecture. They may change with a simpler design or measured benefit if the documented behavior and ownership remain intact. Do not introduce a second implementation to avoid touching the first.

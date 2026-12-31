@@ -21,7 +21,8 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build",
+    "test:ui": "bun ui/tests/consistency.js",
+    "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build && bun run test:ui",
     "test:coverage": "bun test --coverage",
     "test:reactivity": "bun test packages/core/tests",
     "build:pages": "bun run build && bun scripts/build-pages.mjs"

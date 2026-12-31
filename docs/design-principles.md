@@ -20,7 +20,7 @@ Before marking a change ready, answer the following for the affected subsystem:
 - Did a new public API, branch, cache, storage layer or dependency become necessary? What is its benefit and cost?
 - What new allocations happen for an ordinary widget, a static modifier or a reactive update?
 - Are node identity, insertion order, focus/selection where applicable, subscription disposal and state on remount preserved?
-- Does the change work for values, reactive references and getters, including readonly references?
+- Does the change work for values, reactive references and getters, including readonly references? Is reactivity chosen by the consumer, with literals remaining static and component-owned mutable state clearly separated?
 - Are key uniqueness, duplicate occurrences, immutable replacement and sparse arrays handled where applicable?
 - Are equality, batching, dependency switching, cycles and exceptions preserved where applicable?
 - Are tests checking invariants and native behavior, not merely an expected implementation detail? Are failures demonstrated and then fixed?

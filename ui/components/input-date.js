@@ -1,9 +1,10 @@
-import { Input } from '../../dist/index.js'
-import { ui } from './theme.js'
+import { TextInput } from './input.js'
 
-export class InputDate extends Input {
-  constructor(name, value) {
-    super(name, value, 'date')
-    this.class(ui.tw.field.base)
+export class InputDate extends TextInput {
+  constructor(name, value, options = {}) {
+    super(name, value, {
+      ...options,
+      type: 'date',
+    })
   }
 }

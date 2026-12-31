@@ -1,9 +1,14 @@
-import { Box, Button, reactive } from '../../dist/index.js'
+import { Box, isWritableReactive } from '../../dist/index.js'
+import { Button } from './button.js'
+import { interactiveState, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class Carousel extends Box {
   constructor(items = [], { active = 0, onSelect } = {}) {
-    const selection = reactive(Math.max(0, Math.min(active, Math.max(items.length - 1, 0))))
+    const selection = interactiveState(active)
+    const current = mapOption(selection, (value) =>
+      Math.max(0, Math.min(value, Math.max(items.length - 1, 0))),
+    )
     super([
       new Box(
         items.map((item, index) =>
@@ -11,7 +16,10 @@ export class Carousel extends Box {
             .attr('role', 'group')
             .attr('aria-roledescription', 'slide')
             .attr('aria-label', `${index + 1} of ${items.length}`)
-            .attr('hidden', () => (index !== selection.value ? '' : null))
+            .attr(
+              'hidden',
+              mapOption(current, (value) => (index !== value ? '' : null)),
+            )
             .class(ui.tw.carousel.slide),
         ),
         'div',
@@ -24,13 +32,16 @@ export class Carousel extends Box {
             size: 'sm',
           })
             .attr('aria-label', `Show item ${index + 1}`)
-            .attr('aria-pressed', () => String(index === selection.value))
+            .attr(
+              'aria-pressed',
+              mapOption(current, (value) => index === value),
+            )
             .class([
               ui.tw.carousel.control,
-              () => (index === selection.value ? ui.tw.carousel.active : ''),
+              mapOption(current, (value) => (index === value ? ui.tw.carousel.active : '')),
             ])
             .on('click', () => {
-              selection.value = index
+              if (isWritableReactive(selection)) selection.value = index
               onSelect?.(index)
             }),
         ),

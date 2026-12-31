@@ -1,5 +1,36 @@
-import { Box, Button } from '../../dist/index.js'
+import { Box, reactive, toValue } from '../../dist/index.js'
+import { Button } from './button.js'
+import { combineOptions, mapOption } from './options.js'
 import { ui } from './theme.js'
+
+function pageEntries(current, count, siblingCount, showEdges) {
+  const pages = new Set([
+    1,
+    count,
+    current,
+  ])
+  const siblings = Math.min(count, Math.max(0, Math.floor(Number(siblingCount) || 0)))
+  for (let offset = 1; offset <= siblings; offset++) {
+    if (current - offset > 1) pages.add(current - offset)
+    if (current + offset < count) pages.add(current + offset)
+  }
+  const sorted = [
+    ...pages,
+  ]
+    .filter((value) => value >= 1 && value <= count)
+    .sort((a, b) => a - b)
+  const entries = []
+  if (showEdges && count > 0) entries.push('previous')
+  let previous = 0
+  for (const number of sorted) {
+    if (number - previous === 2) entries.push(previous + 1)
+    else if (number - previous > 2) entries.push(`gap-${previous}`)
+    entries.push(number)
+    previous = number
+  }
+  if (showEdges && count > 0) entries.push('next')
+  return entries
+}
 
 export class Pagination extends Box {
   constructor(
@@ -8,73 +39,70 @@ export class Pagination extends Box {
     onSelect,
     { siblingCount = 1, showEdges = true, disabled = false, label = 'Pagination' } = {},
   ) {
-    const current = Math.max(1, Math.min(Number(page) || 1, Math.max(1, total)))
-    const count = Math.max(0, Math.floor(total))
-    const pages = new Set([
-      1,
-      count,
+    const count = mapOption(total, (value) => {
+      const number = Number(value)
+      return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0
+    })
+    const current = combineOptions(page, count, (value, limit) =>
+      Math.max(1, Math.min(Math.floor(Number(value) || 1), Math.max(1, limit))),
+    )
+    const range = combineOptions(current, count, (current, count) => ({
       current,
-    ])
-    for (let offset = 1; offset <= siblingCount; offset++) {
-      if (current - offset > 1) pages.add(current - offset)
-      if (current + offset < count) pages.add(current + offset)
-    }
-    const sorted = [
-      ...pages,
-    ]
-      .filter((value) => value >= 1 && value <= count)
-      .sort((a, b) => a - b)
-    const entries = []
-    if (showEdges && count > 0)
-      entries.push(
-        Pagination.control(
+      count,
+    }))
+    const controls = combineOptions(siblingCount, showEdges, (siblings, edges) => ({
+      siblings,
+      edges,
+    }))
+    const entries = combineOptions(range, controls, ({ current, count }, { siblings, edges }) =>
+      pageEntries(current, count, siblings, edges),
+    )
+    const renderEntry = (entry) => {
+      if (typeof entry === 'number') return Pagination.page(entry, current, onSelect, disabled)
+      if (entry === 'previous')
+        return Pagination.control(
           'Previous',
-          current - 1,
-          current <= 1 || disabled,
+          mapOption(current, (value) => value - 1),
+          combineOptions(current, disabled, (value, off) => value <= 1 || off),
           onSelect,
           'Previous page',
-        ),
-      )
-    let previous = 0
-    for (const number of sorted) {
-      if (number - previous === 2)
-        entries.push(Pagination.page(previous + 1, current, onSelect, disabled))
-      else if (number - previous > 2)
-        entries.push(
-          new Box('…', 'span').attr('aria-hidden', 'true').class(ui.tw.pagination.ellipsis),
         )
-      entries.push(Pagination.page(number, current, onSelect, disabled))
-      previous = number
-    }
-    if (showEdges && count > 0)
-      entries.push(
-        Pagination.control(
+      if (entry === 'next')
+        return Pagination.control(
           'Next',
-          current + 1,
-          current >= count || disabled,
+          mapOption(current, (value) => value + 1),
+          combineOptions(range, disabled, ({ current, count }, off) => current >= count || off),
           onSelect,
           'Next page',
-        ),
-      )
-    super(entries, 'nav')
+        )
+      return new Box('…', 'span').attr('aria-hidden', 'true').class(ui.tw.pagination.ellipsis)
+    }
+    // A dynamic list uses Jetset's keyed projection; a literal list stays static.
+    super(
+      typeof entries === 'function' ? reactive(entries).map(renderEntry) : entries.map(renderEntry),
+      'nav',
+    )
     this.attr('aria-label', label)
-    this.attr('aria-disabled', disabled ? 'true' : null)
+    this.attr('aria-disabled', disabled)
     this.class(ui.tw.pagination.base)
   }
 
   static page(number, current, onSelect, disabled) {
-    const active = number === current
+    const active = mapOption(current, (value) => number === value)
     return new Button(String(number), {
-      color: active ? 'primary' : 'neutral',
-      variant: active ? 'soft' : 'ghost',
+      color: mapOption(active, (value) => (value ? 'primary' : 'neutral')),
+      variant: mapOption(active, (value) => (value ? 'soft' : 'ghost')),
       size: 'sm',
+      disabled,
     })
-      .attr('aria-current', active ? 'page' : null)
+      .attr(
+        'aria-current',
+        mapOption(active, (value) => (value ? 'page' : null)),
+      )
       .attr('aria-label', `Page ${number}`)
-      .attr('disabled', disabled)
       .class(ui.tw.pagination.item)
       .on('click', () => {
-        if (!disabled) onSelect?.(number)
+        if (!toValue(disabled)) onSelect?.(number)
       })
   }
 
@@ -83,12 +111,12 @@ export class Pagination extends Box {
       color: 'neutral',
       variant: 'ghost',
       size: 'sm',
+      disabled,
     })
       .attr('aria-label', label)
-      .attr('disabled', disabled)
       .class(ui.tw.pagination.item)
       .on('click', () => {
-        if (!disabled) onSelect?.(page)
+        if (!toValue(disabled)) onSelect?.(toValue(page))
       })
   }
 }
