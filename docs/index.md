@@ -17,6 +17,8 @@ Jetset is an experimental client-side framework. It has no JSX, template compile
 - [Routing](guide/router.md) covers browser navigation and named routes.
 - [API overview](api/index.md) maps the public modules.
 - [Development](development.md) describes the source architecture and contribution workflow.
+- [Architecture](architecture.md), [engineering principles](design-principles.md) and [decisions](decisions.md) define engineering conventions.
+- [Anti-patterns](anti-patterns.md) and [engineering audit / CI roadmap](engineering-audit.md) guide review and validation.
 
 ## Documentation status
 

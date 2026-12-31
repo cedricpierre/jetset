@@ -11,10 +11,13 @@ bun run check
 
 Bun builds a standard ESM bundle from `packages/index.ts`. TypeScript emits its declarations separately. Both are distributed in the single `@jetset/jetset` package.
 
+Read the repository [agent instructions](../AGENTS.md), [architecture](architecture.md), [engineering principles](design-principles.md), [decisions](decisions.md) and [anti-patterns](anti-patterns.md) before changing framework internals. See the [engineering audit](engineering-audit.md) for the current baseline and proposed CI controls.
+
 ## Module boundaries
 
 ```text
 widgets -> dom -> core
+widgets -> core (where needed)
 router  -> dom -> core
 store   -> core
 ```
@@ -27,7 +30,7 @@ Use `bun run check` before opening a pull request. It does not modify files. Use
 
 ## Limitations
 
-Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it supports history and hash routing, base paths and explicit route outlets but does not provide guards. Reactive array `.map(factory, key?)` subscriptions reconcile factory results with one Map of retained entries, using object identity and occurrence index by default or an explicit key. Keyed plain records have per-entry replaceable reactive sources so field bindings and widget instances survive immutable data refreshes. Entries are cached directly by identifier; occurrence buckets are allocated only for duplicates in unkeyed mappings. Native reactive array enumeration tracks a structural dependency rather than every index, while selectors retain normal fine-grained tracking. DOM reconciliation skips identical entry sequences, preserves a longest increasing subsequence of retained ranges on reorder, and avoids redundant text, attribute and style writes. A sole reactive text expression uses a persistent text node instead of comment boundaries; dynamic fragments still use anchors. DOM mounts and moves the corresponding ranges without wrapper elements. Ordinary dynamic arrays are rebuilt on updates. Core `when()` produces a lazy conditional expression consumed by the ordinary content renderer. SSR, hydration, and broader form controls remain future work. The current two-way bindings cover text input values and checkbox state; native form resets are not synchronized back to reactive values.
+Store persistence is synchronous JSON storage without cross-tab synchronization. The router uses the browser History API and matches literal and parameterized paths; it supports history and hash routing, base paths and explicit route outlets but does not provide guards. Reactive array `.map(factory, key?)` subscriptions reconcile factory results with one Map of retained entries, using object identity and occurrence index by default or an explicit key. Keyed plain records have per-entry replaceable reactive sources so field bindings and widget instances survive immutable data refreshes. Entries are cached directly by identifier; occurrence buckets are allocated only for duplicates in unkeyed mappings. Native reactive array enumeration tracks a structural dependency rather than every index, while selectors retain normal fine-grained tracking. DOM reconciliation skips identical entry sequences, preserves a longest increasing subsequence of retained ranges on reorder, and avoids redundant text, attribute and style writes. A sole reactive text expression uses a persistent text node instead of comment boundaries; dynamic fragments still use anchors. DOM mounts and moves the corresponding ranges without wrapper elements. Ordinary dynamic arrays are rebuilt on updates. Core `when()` produces a lazy conditional expression consumed by the ordinary content renderer. SSR, hydration, and broader form controls remain future work. The current two-way bindings include text inputs, textareas, checkboxes and selects; native form resets are not synchronized back to reactive values.
 
 ## Documentation workflow
 
@@ -39,6 +42,6 @@ Neither generator is configured yet. When adding them, keep their dependencies d
 
 ## GitHub Pages
 
-`bun run build:pages` assembles the homepage, built bundle and both demonstrations in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation, with tests in `example/tests/model.test.js`.
+`bun run build:pages` assembles the homepage, built bundle and both demonstrations in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site uses no new runtime dependencies; the ERP uses a local mock model with stock reservation, order transitions and customer/product creation.
 
 Jetset UI lives in `ui/`. It is a component library built on Jetset, with one native Jetset widget class per component and shared JavaScript design tokens. Its documentation app composes the library's own components, uses the Jetset Router and includes interactive examples for components and typography. The project keeps this layer separate from Jetset's source packages.

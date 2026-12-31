@@ -1,0 +1,25 @@
+# Jetset engineering instructions
+
+Apply these rules to all changes in this repository. Read [architecture](docs/architecture.md), [engineering principles](docs/design-principles.md) and [decisions](docs/decisions.md) before changing an affected subsystem. See [anti-patterns](docs/anti-patterns.md) and [CI and audit](docs/engineering-audit.md) for review criteria.
+
+## Non-negotiable constraints
+
+- Native DOM, persistent widget classes, fine-grained reactivity; no virtual DOM, render loop, JSX or template compiler.
+- One public package, `@jetset/jetset`; preserve internal module boundaries and zero third-party runtime dependencies. Keep the styled UI layer outside the framework.
+- Preserve the Proxy-based primitive path and the single `reactive()` API. A getter creates a lazy, cached, read-only reference, not a second reactive system.
+- Keep native roots persistent, one DOM reference per widget and explicit mount state. Route modifiers and control bindings through `this.bind()` rather than separate registries or observers.
+- Allocate collections, watchers, listeners and anchors only where necessary. Use weak ownership for object-lifetime metadata, not as a substitute for explicit cleanup.
+- Preserve reactive list identity, native browser semantics, and lifecycle cleanup. Use standalone `when()` and reactive `.map(factory, key?)`; do not recreate retired APIs.
+- Keep public signatures strict and predictable; follow Bun, TypeScript and Biome configuration. No `any`, non-null assertions or suppression to hide a design defect.
+
+## Work protocol
+
+1. Inspect the current implementation, affected tests and existing primitives before proposing a change. Treat historical experiments as evidence, not current API.
+2. Identify the smallest coherent design. Prefer removing duplication and obsolete code to adding a parallel mechanism, compatibility layer or speculative abstraction. Keep unrelated refactors out.
+3. Preserve established behavior; ask before changing a public contract, architectural invariant, dependency policy or packaging model. Record approved durable decisions and update relevant guides in the same change.
+4. Add focused regression tests for changed behavior and the relevant failure/lifecycle/identity cases. For hot paths, also test operation counts or allocations and measure before claiming a performance improvement.
+5. Review the diff as a principal engineer: ownership, duplication, lifecycle, type safety, DOM writes, allocation cost, naming and public API. Green tests alone are not acceptance.
+6. Run `bun install --frozen-lockfile` as needed, then `bun run check`. For DOM changes, verify relevant native behavior in a real browser; report if unavailable. Never weaken tests or skip failing checks to obtain a green result.
+7. Report changes, validation actually performed, trade-offs, known baseline failures and remaining risks. Do not merge, publish, or deploy unless explicitly authorized.
+
+If a documented decision conflicts with the code or user request, surface the conflict rather than silently enforcing stale guidance. Explicit maintainer-approved changes supersede earlier decisions; update the decision record.
