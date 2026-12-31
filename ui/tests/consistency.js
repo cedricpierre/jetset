@@ -19,6 +19,7 @@ import { InputTime } from '../components/input-time.js'
 import { NavigationMenu } from '../components/navigation-menu.js'
 import { interactiveState, mapOption } from '../components/options.js'
 import { Pagination } from '../components/pagination.js'
+import { PinInput } from '../components/pin-input.js'
 import { Popover } from '../components/popover.js'
 import { Progress } from '../components/progress.js'
 import { Select } from '../components/select.js'
@@ -633,7 +634,9 @@ run('closed drawers are inert and reactive theme recipes remain consistent', () 
 })
 
 run('checkbox groups reuse writable selection and preserve state on remount', () => {
-  const selection = reactive(['Apple'])
+  const selection = reactive([
+    'Apple',
+  ])
   const group = new CheckboxGroup(
     [
       'Apple',
@@ -650,8 +653,18 @@ run('checkbox groups reuse writable selection and preserve state on remount', ()
     assert.equal(pear.checked, false)
     pear.checked = true
     pear.dispatchEvent(new Event('change'))
-    assert.deepEqual([...selection.value], ['Apple', 'Pear'])
-    selection.value = ['Pear']
+    assert.deepEqual(
+      [
+        ...selection.value,
+      ],
+      [
+        'Apple',
+        'Pear',
+      ],
+    )
+    selection.value = [
+      'Pear',
+    ]
     assert.equal(apple.checked, false)
     assert.equal(pear.checked, true)
     group.unmount()
@@ -764,7 +777,8 @@ run('reactive pagination retains page button identity while updating the list', 
   )
   const node = mount(pagination)
   try {
-    const find = (label) => node.children.find((child) => child.getAttribute('aria-label') === label)
+    const find = (label) =>
+      node.children.find((child) => child.getAttribute('aria-label') === label)
     const retained = find('Page 2')
     assert.ok(retained)
     assert.equal(retained.getAttribute('aria-current'), 'page')
@@ -781,5 +795,36 @@ run('reactive pagination retains page button identity while updating the list', 
     assert.equal(find('Page 3'), undefined)
   } finally {
     pagination.unmount()
+  }
+})
+
+run('pin input shares field recipes and preserves reactive mask and size options', () => {
+  const size = reactive('sm')
+  const mask = reactive(false)
+  const disabled = reactive(false)
+  const pin = new PinInput('code', {
+    length: 2,
+    size,
+    mask,
+    disabled,
+  })
+  const node = mount(pin)
+  try {
+    assert.equal(node.children.length, 2)
+    for (const input of node.children) {
+      assert.equal(input.getAttribute('type'), 'text')
+      assert.equal(input.getAttribute('data-size'), 'sm')
+      assert.equal(input.getAttribute('disabled'), null)
+    }
+    mask.value = true
+    size.value = 'lg'
+    disabled.value = true
+    for (const input of node.children) {
+      assert.equal(input.getAttribute('type'), 'password')
+      assert.equal(input.getAttribute('data-size'), 'lg')
+      assert.equal(input.getAttribute('disabled'), '')
+    }
+  } finally {
+    pin.unmount()
   }
 })

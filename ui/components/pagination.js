@@ -39,7 +39,10 @@ export class Pagination extends Box {
     onSelect,
     { siblingCount = 1, showEdges = true, disabled = false, label = 'Pagination' } = {},
   ) {
-    const count = mapOption(total, (value) => Math.max(0, Math.floor(Number(value) || 0)))
+    const count = mapOption(total, (value) => {
+      const number = Number(value)
+      return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0
+    })
     const current = combineOptions(page, count, (value, limit) =>
       Math.max(1, Math.min(Math.floor(Number(value) || 1), Math.max(1, limit))),
     )

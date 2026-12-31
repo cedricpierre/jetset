@@ -29,7 +29,11 @@ export class RadioGroup extends Box {
             option.value ?? option.label,
             option.description,
           ]
-      const unavailable = combineOptions(disabled, option.disabled, (group, item) => group || Boolean(item))
+      const unavailable = combineOptions(
+        disabled,
+        option.disabled,
+        (group, item) => group || Boolean(item),
+      )
       const radio = new Radio(name, value, selected, {
         color: resolvedColor,
         size: resolvedSize,
@@ -62,7 +66,9 @@ export class RadioGroup extends Box {
     })
     super(
       [
-        mapOption(label, (value) => (value ? new Box(value, 'legend').class(ui.tw.text.label) : null)),
+        mapOption(label, (value) =>
+          value ? new Box(value, 'legend').class(ui.tw.text.label) : null,
+        ),
         mapOption(description, (value) =>
           value ? new Box(value, 'p').class(ui.tw.radioGroup.description) : null,
         ),

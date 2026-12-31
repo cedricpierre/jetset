@@ -10,7 +10,11 @@ export class NavigationMenu extends Box {
     super(
       items.map((item) => {
         const matches = combineOptions(item.href, active, (href, value) => href === value)
-        const selected = combineOptions(item.active, matches, (explicit, matches) => explicit || matches)
+        const selected = combineOptions(
+          item.active,
+          matches,
+          (explicit, matches) => explicit || matches,
+        )
         const disabled = item.disabled ?? false
         return new Box(item.label, 'a')
           .attr('href', item.href)

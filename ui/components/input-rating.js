@@ -16,7 +16,10 @@ export class InputRating extends Box {
           length: max,
         },
         (_, index) =>
-          new Box(mapOption(state, (value) => (index < value ? '★' : '☆')), 'button')
+          new Box(
+            mapOption(state, (value) => (index < value ? '★' : '☆')),
+            'button',
+          )
             .attr('type', 'button')
             .attr('aria-label', `${index + 1} of ${max}`)
             .attr(
@@ -28,7 +31,9 @@ export class InputRating extends Box {
               ui.tw.button.base,
               'px-1 py-0.5',
               mapOption(resolvedSize, (key) => ui.tw.rating.sizes[key]),
-              mapOption(state, (value) => (index < value ? ui.tw.rating.active : ui.tw.rating.inactive)),
+              mapOption(state, (value) =>
+                index < value ? ui.tw.rating.active : ui.tw.rating.inactive,
+              ),
               mapOption(disabled, (value) => (value ? ui.tw.switch.disabled : '')),
             ])
             .on('click', () => {

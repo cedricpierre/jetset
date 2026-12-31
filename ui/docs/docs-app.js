@@ -8,7 +8,6 @@ import {
   Header,
   installTheme,
   Sidebar,
-  ui,
 } from '../components/index.js'
 
 const navigation = [

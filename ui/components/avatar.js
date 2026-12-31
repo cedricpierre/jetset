@@ -10,15 +10,18 @@ export class Avatar extends Box {
   ) {
     const resolvedColor = recipeKey(color, ui.tw.avatar.colors, 'primary')
     const resolvedSize = recipeKey(size, ui.tw.avatar.sizes, 'md')
-    const fallback = combineOptions(text, name, (value, label) =>
-      value ??
-      String(label ?? '')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase(),
+    const fallback = combineOptions(
+      text,
+      name,
+      (value, label) =>
+        value ??
+        String(label ?? '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join('')
+          .toUpperCase(),
     )
     const media = combineOptions(image, icon, (src, name) =>
       src
@@ -35,7 +38,9 @@ export class Avatar extends Box {
           value
             ? new Box('', 'span').class([
                 ui.tw.avatar.chip,
-                ui.tw.avatar.chipColors[Object.hasOwn(ui.tw.avatar.chipColors, value) ? value : 'success'],
+                ui.tw.avatar.chipColors[
+                  Object.hasOwn(ui.tw.avatar.chipColors, value) ? value : 'success'
+                ],
               ])
             : null,
         ),

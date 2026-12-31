@@ -16,7 +16,10 @@ const icons = {
 
 export class Icon extends Box {
   constructor(name, { label = '', size = '1em' } = {}) {
-    super(mapOption(name, (value) => (Object.hasOwn(icons, value) ? icons[value] : value)), 'span')
+    super(
+      mapOption(name, (value) => (Object.hasOwn(icons, value) ? icons[value] : value)),
+      'span',
+    )
     this.attr(
       'aria-hidden',
       mapOption(label, (value) => !value),

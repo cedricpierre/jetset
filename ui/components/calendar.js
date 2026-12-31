@@ -21,7 +21,9 @@ export class Calendar extends Box {
               )
               .class([
                 ui.tw.calendar.day,
-                mapOption(selection, (value) => (index + 1 === value ? ui.tw.calendar.selected : '')),
+                mapOption(selection, (value) =>
+                  index + 1 === value ? ui.tw.calendar.selected : '',
+                ),
               ])
               .on('click', () => {
                 if (isWritableReactive(selection)) selection.value = index + 1
