@@ -1,9 +1,14 @@
-import { Option, Select as NativeSelect } from '../../dist/index.js'
+import { Select as NativeSelect, Option } from '../../dist/index.js'
 import { styleField } from './field-style.js'
 import { mapOption } from './options.js'
 
 export class Select extends NativeSelect {
-  constructor(name, options = [], value, { placeholder = '', multiple = false, ...fieldOptions } = {}) {
+  constructor(
+    name,
+    options = [],
+    value,
+    { placeholder = '', multiple = false, ...fieldOptions } = {},
+  ) {
     const nativeOptions = [
       ...(placeholder
         ? [

@@ -48,8 +48,14 @@ export class Button extends NativeButton {
     this.attr('data-variant', recipe.variant)
     this.attr('data-size', resolvedSize)
     this.attr('aria-label', label)
-    this.attr('aria-pressed', mapOption(active, (value) => (value ? 'true' : null)))
-    this.attr('aria-busy', mapOption(loading, (value) => (value ? 'true' : null)))
+    this.attr(
+      'aria-pressed',
+      mapOption(active, (value) => (value ? 'true' : null)),
+    )
+    this.attr(
+      'aria-busy',
+      mapOption(loading, (value) => (value ? 'true' : null)),
+    )
     this.attr('disabled', unavailable)
   }
 }

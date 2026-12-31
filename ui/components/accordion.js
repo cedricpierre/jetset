@@ -8,14 +8,13 @@ export class Accordion extends Box {
       items.map(({ title, content, open = false }) =>
         new AccordionItem(title, content, {
           open,
-        })
-          .on('toggle', (event) => {
-            if (!multiple && event.currentTarget.open) {
-              for (const sibling of event.currentTarget.parentElement.children) {
-                if (sibling !== event.currentTarget) sibling.open = false
-              }
+        }).on('toggle', (event) => {
+          if (!multiple && event.currentTarget.open) {
+            for (const sibling of event.currentTarget.parentElement.children) {
+              if (sibling !== event.currentTarget) sibling.open = false
             }
-          }),
+          }
+        }),
       ),
       'div',
     )

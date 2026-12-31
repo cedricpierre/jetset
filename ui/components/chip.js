@@ -14,7 +14,10 @@ export class Chip extends Box {
             label,
             new Box('×', 'button')
               .attr('type', 'button')
-              .attr('aria-label', mapOption(label, (value) => `Remove ${value}`))
+              .attr(
+                'aria-label',
+                mapOption(label, (value) => `Remove ${value}`),
+              )
               .attr('disabled', disabled)
               .class([
                 ui.tw.chip.remove,
@@ -34,6 +37,9 @@ export class Chip extends Box {
     ])
     this.attr('data-color', recipe.color)
     this.attr('data-variant', recipe.variant)
-    this.attr('aria-disabled', mapOption(disabled, (value) => (value ? 'true' : null)))
+    this.attr(
+      'aria-disabled',
+      mapOption(disabled, (value) => (value ? 'true' : null)),
+    )
   }
 }

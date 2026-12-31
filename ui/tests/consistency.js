@@ -4,10 +4,10 @@ import { AuthForm } from '../components/auth-form.js'
 import { Badge } from '../components/badge.js'
 import { Button } from '../components/button.js'
 import { Checkbox } from '../components/checkbox.js'
+import { TextInput } from '../components/input.js'
 import { InputDate } from '../components/input-date.js'
 import { InputNumber } from '../components/input-number.js'
 import { InputTime } from '../components/input-time.js'
-import { TextInput } from '../components/input.js'
 import { mapOption } from '../components/options.js'
 import { ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
@@ -121,12 +121,21 @@ function run(name, check) {
 
 run('literals remain literals and refs/getters remain live', () => {
   const size = reactive('sm')
-  assert.equal(mapOption('md', (value) => value.toUpperCase()), 'MD')
+  assert.equal(
+    mapOption('md', (value) => value.toUpperCase()),
+    'MD',
+  )
   const dynamic = mapOption(size, (value) => value.toUpperCase())
   assert.equal(dynamic(), 'SM')
   size.value = 'lg'
   assert.equal(dynamic(), 'LG')
-  assert.equal(mapOption(() => size.value, (value) => value)(), 'lg')
+  assert.equal(
+    mapOption(
+      () => size.value,
+      (value) => value,
+    )(),
+    'lg',
+  )
 })
 
 run('button recipes fall back and reactive loading/disabled preserve native identity', () => {

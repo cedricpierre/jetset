@@ -76,7 +76,10 @@ export class Alert extends Box {
       ui.tw.alert.base,
       recipe.classes,
     ])
-    this.attr('role', mapOption(recipe.color, (value) => (value === 'error' ? 'alert' : 'status')))
+    this.attr(
+      'role',
+      mapOption(recipe.color, (value) => (value === 'error' ? 'alert' : 'status')),
+    )
     this.attr(
       'aria-live',
       mapOption(recipe.color, (value) => (value === 'error' ? 'assertive' : 'polite')),

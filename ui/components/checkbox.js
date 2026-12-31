@@ -24,11 +24,17 @@ export class Checkbox extends NativeCheckbox {
       mapOption(resolvedColor, (key) => ui.tw.checkbox.colors[key]),
       mapOption(disabled, (value) => (value ? ui.tw.checkbox.disabled : '')),
     ])
-    this.attr('aria-label', mapOption(label, (value) => value || null))
+    this.attr(
+      'aria-label',
+      mapOption(label, (value) => value || null),
+    )
     if (value !== undefined) this.attr('value', value)
     this.attr('disabled', disabled)
     this.attr('aria-invalid', invalid)
-    this.attr('aria-checked', mapOption(indeterminate, (value) => (value ? 'mixed' : null)))
+    this.attr(
+      'aria-checked',
+      mapOption(indeterminate, (value) => (value ? 'mixed' : null)),
+    )
     this.attr('data-color', resolvedColor)
     this.attr('data-size', resolvedSize)
     this.bind(indeterminate, (element, value) => {

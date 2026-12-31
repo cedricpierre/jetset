@@ -23,7 +23,8 @@ export class Tabs extends Box {
     const disabledState = reactive(disabled)
     const tabs = items.map((item, index) => {
       const selected = () => item.value === this.#active.value
-      const isDisabled = () => Boolean(toValue(item.disabled) || this.#disabled.value.includes(item.value))
+      const isDisabled = () =>
+        Boolean(toValue(item.disabled) || this.#disabled.value.includes(item.value))
       const button = new Button(item.label, {
         color: 'neutral',
         variant: 'ghost',
