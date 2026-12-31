@@ -1215,3 +1215,222 @@ test('boolean attributes preserve explicit strings, replace sources and remount'
   expect(element.getAttribute('required')).toBeNull()
   input.unmount()
 })
+
+type AttributeValue = string | number | boolean | null | undefined
+
+// Keep the expected HTML names independent of the production lookup table.
+for (const name of [
+  'allowfullscreen',
+  'async',
+  'autofocus',
+  'autoplay',
+  'checked',
+  'controls',
+  'customelementregistry',
+  'default',
+  'defer',
+  'disabled',
+  'formnovalidate',
+  'headingreset',
+  'inert',
+  'ismap',
+  'itemscope',
+  'loop',
+  'multiple',
+  'muted',
+  'nomodule',
+  'novalidate',
+  'open',
+  'playsinline',
+  'readonly',
+  'required',
+  'reversed',
+  'selected',
+  'shadowrootclonable',
+  'shadowrootcustomelementregistry',
+  'shadowrootdelegatesfocus',
+  'shadowrootserializable',
+]) {
+  test(`reactive HTML boolean attribute: ${name}`, () => {
+    const source = reactive<AttributeValue>(false)
+    const widget = new Box().attr(name, source)
+    widget.mountTo(parent)
+    try {
+      expect(element.getAttribute(name)).toBeNull()
+      source.value = true
+      expect(element.getAttribute(name)).toBe('')
+      source.value = false
+      expect(element.getAttribute(name)).toBeNull()
+      source.value = 'false'
+      expect(element.getAttribute(name)).toBe('false')
+      source.value = 0
+      expect(element.getAttribute(name)).toBe('0')
+      source.value = null
+      expect(element.getAttribute(name)).toBeNull()
+      source.value = ''
+      expect(element.getAttribute(name)).toBe('')
+      source.value = undefined
+      expect(element.getAttribute(name)).toBeNull()
+
+      const replacement = reactive(true)
+      widget.attr(name.toUpperCase(), replacement)
+      expect(element.getAttribute(name)).toBe('')
+      source.value = false
+      expect(element.getAttribute(name)).toBe('')
+      replacement.value = false
+      expect(element.getAttribute(name)).toBeNull()
+      widget.unmount()
+      replacement.value = true
+      expect(element.getAttribute(name)).toBeNull()
+      widget.mountTo(parent)
+      expect(element.getAttribute(name)).toBe('')
+      widget.attr(name, undefined)
+      replacement.value = false
+      replacement.value = true
+      expect(element.getAttribute(name)).toBeNull()
+    } finally {
+      widget.unmount()
+    }
+  })
+}
+
+for (const name of [
+  'title',
+  'href',
+  'src',
+  'type',
+  'value',
+  'tabindex',
+  'min',
+  'max',
+  'aria-disabled',
+  'aria-checked',
+  'aria-expanded',
+  'data-active',
+  'draggable',
+  'contenteditable',
+  'spellcheck',
+  'translate',
+  'hidden',
+  'popover',
+  'custom-attribute',
+]) {
+  test(`reactive serialized attribute: ${name}`, () => {
+    const source = reactive<AttributeValue>(false)
+    const widget = new Box().attr(name, source)
+    widget.mountTo(parent)
+    try {
+      expect(element.getAttribute(name)).toBe('false')
+      source.value = true
+      expect(element.getAttribute(name)).toBe('true')
+      source.value = 0
+      expect(element.getAttribute(name)).toBe('0')
+      source.value = -12.5
+      expect(element.getAttribute(name)).toBe('-12.5')
+      source.value = 'mixed'
+      expect(element.getAttribute(name)).toBe('mixed')
+      source.value = ''
+      expect(element.getAttribute(name)).toBe('')
+      source.value = null
+      expect(element.getAttribute(name)).toBeNull()
+      source.value = 'present'
+      source.value = undefined
+      expect(element.getAttribute(name)).toBeNull()
+      widget.unmount()
+      source.value = 'detached'
+      expect(element.getAttribute(name)).toBeNull()
+      widget.mountTo(parent)
+      expect(element.getAttribute(name)).toBe('detached')
+      widget.attr(name, 'literal')
+      source.value = 'ignored'
+      expect(element.getAttribute(name)).toBe('literal')
+    } finally {
+      widget.unmount()
+    }
+  })
+}
+
+test('attr accepts typed reactive references directly without unwrapping', () => {
+  const disabled: Reactive<boolean> = reactive(false)
+  const title: Reactive<string> = reactive('first')
+  const max: Reactive<number> = reactive(10)
+  const label: Reactive<string | null | undefined> = reactive<string | null | undefined>('name')
+  const input = new Input('name')
+    .attr('disabled', disabled)
+    .attr('title', title)
+    .attr('max', max)
+    .attr('aria-label', label)
+  input.mountTo(parent)
+  try {
+    expect(element.getAttribute('disabled')).toBeNull()
+    expect(element.getAttribute('title')).toBe('first')
+    expect(element.getAttribute('max')).toBe('10')
+    expect(element.getAttribute('aria-label')).toBe('name')
+    disabled.value = true
+    title.value = 'second'
+    max.value = 0
+    label.value = null
+    expect(element.getAttribute('disabled')).toBe('')
+    expect(element.getAttribute('title')).toBe('second')
+    expect(element.getAttribute('max')).toBe('0')
+    expect(element.getAttribute('aria-label')).toBeNull()
+    disabled.value = false
+    label.value = 'restored'
+    expect(element.getAttribute('disabled')).toBeNull()
+    expect(element.getAttribute('aria-label')).toBe('restored')
+    label.value = undefined
+    expect(element.getAttribute('aria-label')).toBeNull()
+  } finally {
+    input.unmount()
+  }
+})
+
+test('attributes follow nested refs, derived refs and getters across forwarded roots', () => {
+  const state = reactive({
+    disabled: false,
+    label: 'first',
+  })
+  const usePrimary = reactive(true)
+  const alternate = reactive('alternate')
+  const label = reactive(() => state.value.label.toUpperCase())
+
+  class Wrapper extends Widget {
+    override render() {
+      return new Box()
+    }
+  }
+  const widget = new Wrapper()
+    .attr('disabled', state.disabled)
+    .attr('aria-label', label)
+    .attr('title', () => (usePrimary.value ? state.value.label : alternate.value))
+  widget.mountTo(parent)
+  const first = widget.element as unknown as TestElement
+  expect(first.getAttribute('disabled')).toBeNull()
+  expect(first.getAttribute('aria-label')).toBe('FIRST')
+  expect(first.getAttribute('title')).toBe('first')
+  state.value = {
+    disabled: true,
+    label: 'second',
+  }
+  expect(first.getAttribute('disabled')).toBe('')
+  expect(first.getAttribute('aria-label')).toBe('SECOND')
+  expect(first.getAttribute('title')).toBe('second')
+  usePrimary.value = false
+  state.label.value = 'third'
+  expect(first.getAttribute('title')).toBe('alternate')
+  expect(first.getAttribute('aria-label')).toBe('THIRD')
+  alternate.value = 'updated'
+  expect(first.getAttribute('title')).toBe('updated')
+  widget.unmount()
+  state.disabled.value = false
+  alternate.value = 'remounted'
+  expect(first.getAttribute('disabled')).toBe('')
+  expect(first.getAttribute('title')).toBe('updated')
+  widget.mountTo(parent)
+  const second = widget.element as unknown as TestElement
+  expect(second).not.toBe(first)
+  expect(second.getAttribute('disabled')).toBeNull()
+  expect(second.getAttribute('aria-label')).toBe('THIRD')
+  expect(second.getAttribute('title')).toBe('remounted')
+  widget.unmount()
+})
