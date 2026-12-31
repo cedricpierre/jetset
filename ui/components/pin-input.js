@@ -22,11 +22,15 @@ export class PinInput extends Box {
         length: count,
       },
       (_, index) =>
-        new TextInput(mapOption(name, (value) => `${value}-${index}`), undefined, {
-          type: mapOption(mask, (value) => (value ? 'password' : 'text')),
-          size,
-          disabled,
-        })
+        new TextInput(
+          mapOption(name, (value) => `${value}-${index}`),
+          undefined,
+          {
+            type: mapOption(mask, (value) => (value ? 'password' : 'text')),
+            size,
+            disabled,
+          },
+        )
           .attr('inputmode', 'numeric')
           .attr('maxlength', '1')
           .attr('autocomplete', index === 0 ? 'one-time-code' : 'off')
