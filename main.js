@@ -311,6 +311,52 @@ new Application([
         new Paragraph('Early prototype · Unpublished on npm').class('status'),
       ]).class('hero-copy'),
     ]).class('hero'),
+    concept(
+      'The core concept: everything is a widget.',
+      'A widget is an ordinary JavaScript object representing a real browser element. Construct it, compose it, and mount the application. No JSX or template markup.',
+      `import { Application, Box, Button, Text } from '@jetset/jetset'
+
+const app = new Box([
+  new Text('Hello, Jetset!'),
+  new Button('Say hello').on('click', () => alert('Hello!')),
+])
+
+new Application(app).mount('#app')`,
+      'Each native widget owns its DOM element. Custom widgets can extend Widget and implement render(), without adding unnecessary wrapper elements.',
+    ),
+    concept(
+      'One reactive() API. Two kinds of state.',
+      'Pass a value for writable state. Pass a getter for a read-only, cached derived value. Dependencies are discovered automatically.',
+      `import { Application, Box, Button, reactive, Text } from '@jetset/jetset'
+
+const count = reactive(0)
+const doubled = reactive(() => count.value * 2)
+
+new Application(new Box([
+  new Text(() => \`Count: \${count.value}\`),
+  new Text(() => \`Double: \${doubled.value}\`),
+  new Button('+1').on('click', () => count.value++),
+])).mount('#app')`,
+      'Updating count invalidates doubled and refreshes the subscribed text bindings. The widget tree is not rendered again. Derived values are computed on demand and cached until their dependencies change.',
+    ),
+    concept(
+      'Reactivity follows the data, not a render cycle.',
+      'Use ordinary objects, arrays, JavaScript expressions and native events. Widget modifiers accept plain values, reactive references or getters without asking the component to create extra state.',
+      `const user = reactive({ name: 'Ada', active: true })
+const users = reactive([{ id: 1, name: 'Ada' }])
+
+const view = new Box([
+  new Text(user.name),
+  new Button('Toggle').attr('aria-pressed', user.active)
+    .on('click', () => user.active.value = !user.active.value),
+  new Box(users.map((item) => new Text(item.name), 'id')),
+])
+
+user.name.value = 'Grace'
+users.value.push({ id: 2, name: 'Lin' })`,
+      'Changing a field updates its dependents. Reactive map() preserves widgets for retained keys, and when() handles conditional content without a wrapper. Both are part of Jetset, not additional rendering libraries.',
+    ),
+    frameworkComparison(),
     new Section([
       new Box([
         new Box([
