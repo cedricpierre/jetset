@@ -263,7 +263,7 @@ const principles = [
   ],
   [
     'Zero external dependencies',
-    'The published package needs no third-party runtime or type dependencies. Development tools stay development-only.',
+    'The framework needs no third-party runtime or type dependencies. Development tools stay development-only.',
   ],
   [
     'Build optional',
@@ -297,11 +297,11 @@ new Application([
     new Section([
       new Box([
         new Paragraph('JavaScript · TypeScript · Native DOM').class('eyebrow'),
-        new Heading('Build interfaces with JavaScript. Nothing more.').class('headline'),
+        new Heading('Build reactive interfaces. Just JavaScript or TypeScript.').class('headline'),
         new Paragraph(
           'Jetset keeps UI simple: create widgets, connect reactive values, and let the framework update only what changed. No second language to learn.',
         ).class('intro'),
-        new Paragraph('Persistent widgets. Fine-grained reactivity. Native DOM.').class(
+        new Paragraph('No virtual DOM. No mandatory bundler. No JSX. Zero runtime dependencies.').class(
           'hero-promise',
         ),
         new Box([
@@ -311,6 +311,23 @@ new Application([
         new Paragraph('Early prototype · Unpublished on npm').class('status'),
       ]).class('hero-copy'),
     ]).class('hero'),
+    new Section([
+      new Heading('What Jetset does not require', 2).class('section-title'),
+      new Paragraph(
+        'Use the web platform directly. Jetset adds widgets and reactivity without imposing another language, rendering layer or application toolchain.',
+      ).class('section-copy'),
+      new Box([
+        feature('No virtual DOM', 'Bindings update real DOM nodes directly. No virtual tree or general reconciliation pass.'),
+        feature('No mandatory bundler', 'Load the prebuilt ES module over HTTP and write standard browser JavaScript. Bundling is optional.'),
+        feature('JavaScript or TypeScript', 'Use either language with the same API. TypeScript adds static types and requires transpilation; JavaScript runs directly.'),
+        feature('No JSX or templates', 'Compose widgets with constructors, arrays, functions and ordinary JavaScript expressions.'),
+        feature('No framework-specific compiler', 'No custom syntax or compile-time transformations are required to make reactivity work.'),
+        feature('Zero runtime dependencies', 'The framework relies on JavaScript and browser APIs, not third-party runtime packages.'),
+        feature('No component render loop', 'Reactive changes update subscribed bindings. Structural changes mount or unmount the relevant widgets.'),
+        feature('No imposed styling', 'Use native CSS, utility classes or Jetset UI. Core widgets do not impose a visual theme.'),
+        feature('Not a full-stack meta-framework', 'Jetset is client-side, with routing and an optional persistent store. SSR and hydration are not implemented yet.'),
+      ]).class('principles-grid'),
+    ]).class('principles'),
     concept(
       'The core concept: everything is a widget.',
       'A widget is an ordinary JavaScript object representing a real browser element. Construct it, compose it, and mount the application. No JSX or template markup.',
@@ -399,23 +416,6 @@ users.value.push({ id: 2, name: 'Lin' })`,
     example('Computed values', 'Derive state without manual synchronization.', computed),
     example('Reactive attributes', 'Bind native attributes directly to reactive state.', toggle),
     new Quickstart(),
-    new Section([
-      new Heading('What Jetset is not', 2).class('section-title'),
-      new Box([
-        feature(
-          'Not a UI design system',
-          'Jetset provides DOM primitives, not styled cards or layout rules. The application owns the appearance.',
-        ),
-        feature(
-          'Not a component render loop',
-          'Widgets mount once per lifecycle. Reactive properties update the affected bindings directly. Structural changes mount or unmount the corresponding widgets.',
-        ),
-        feature(
-          'Not a full-stack meta-framework',
-          'Jetset provides client-side widgets, reactivity, a router and an optional persistent store. SSR and hydration are not implemented yet.',
-        ),
-      ]).class('principles-grid'),
-    ]).class('principles'),
   ]).class('content'),
   new Footer([
     new Text('Jetset'),
