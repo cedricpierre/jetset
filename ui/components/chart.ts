@@ -1,30 +1,35 @@
-import { Box, type Content, type Value } from '../../dist/index.js'
+import { Box, type Content, reactive, toValue, type Value } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Chart extends Box {
   constructor(
-    values: readonly { label: Content; value: number }[] = [],
+    values: Value<readonly { label: Content; value: Value<number> }[]> = [],
     { label = 'Data chart' }: { label?: Value<string> } = {},
   ) {
-    const max = Math.max(1, ...values.map((entry) => entry.value))
+    const max = reactive(() => Math.max(1, ...toValue(values).map((entry) => toValue(entry.value))))
     super(
-      values.map((entry) =>
+      reactive(() => toValue(values)).map((entry) =>
         new Box(
           [
-            new Box('', 'span').class([
-              ui.tw.chart.bar,
-              ui.tw.chart.heights[
-                Math.max(0, Math.min(9, Math.ceil((entry.value / max) * 10) - 1))
-              ],
-            ]),
-            new Box(entry.label, 'small').class(ui.tw.chart.label),
+            new Box('', 'span')
+              .attr('aria-hidden', 'true')
+              .class(ui.tw.chart.bar)
+              .style({
+                height: () =>
+                  `${Math.max(0, Math.min(100, (toValue(toValue(entry.value)) / max.value) * 100))}%`,
+              }),
+            new Box([entry.label, () => `: ${toValue(toValue(entry.value))}`], 'small').class(
+              ui.tw.chart.label,
+            ),
           ],
           'div',
-        ).class(ui.tw.chart.column),
+        )
+          .attr('role', 'listitem')
+          .class(ui.tw.chart.column),
       ),
       'div',
     )
-    this.attr('role', 'img').attr('aria-label', label)
+    this.attr('role', 'list').attr('aria-label', label)
     this.class(ui.tw.chart.base)
   }
 }

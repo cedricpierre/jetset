@@ -4,9 +4,9 @@ import { define, number, text } from '../playground-controls.js'
 export default {
   playground: define(
     'Chart(values?, { label })',
-    'Show a simple comparison as vertical bars.',
+    'Show a reactive comparison as vertical bars with readable numeric values.',
     {
-      value: number(68, [25, 50, 68, 80, 100], true),
+      value: number(68, [25, 50, 68, 80, 100]),
       label: text('Weekly activity'),
     },
     ({ value, label }) =>

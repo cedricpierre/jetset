@@ -31,6 +31,6 @@ export default {
         ),
         new UI.Paragraph(() => selected.value || 'Select a command'),
       ]).class('grid gap-3'),
-    'The search field is presentational; filtering and keyboard command orchestration are not implemented.',
+    'Search is case-insensitive. Use Arrow Down/Up to move between results and Enter to select. For rich labels, provide searchText explicitly.',
   ),
 }

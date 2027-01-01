@@ -19,14 +19,20 @@ export default {
             {
               label: 'Overview',
               value: 'overview',
+              id: 'example-tab-overview',
+              panelId: 'example-panel-overview',
             },
             {
               label: 'Activity',
               value: 'activity',
+              id: 'example-tab-activity',
+              panelId: 'example-panel-activity',
             },
             {
               label: 'Settings',
               value: 'settings',
+              id: 'example-tab-settings',
+              panelId: 'example-panel-settings',
               disabled: disableSettings,
             },
           ],
@@ -34,11 +40,15 @@ export default {
           undefined,
           options,
         ),
-        new Box(() => `Selected: ${active.value}`)
-          .attr('id', 'jetset-tab-panel-1')
-          .attr('role', 'tabpanel')
-          .attr('aria-labelledby', 'jetset-tab-1')
-          .class(UI.ui.tw.tabs.panel),
+        ...['overview', 'activity', 'settings'].map((value) =>
+          new Box(`Selected: ${value}`)
+            .attr('id', `example-panel-${value}`)
+            .attr('role', 'tabpanel')
+            .attr('aria-labelledby', `example-tab-${value}`)
+            .attr('hidden', () => (active.value === value ? null : ''))
+            .attr('tabindex', 0)
+            .class(UI.ui.tw.tabs.panel),
+        ),
       ]).class('grid gap-3'),
   ),
   api: [
@@ -50,6 +60,6 @@ export default {
     ['label / disabled', 'string / array', 'Tablist label and disabled values.'],
   ],
   notes:
-    'Compose each panel with Box and bind its hidden attribute. Use unique tab and panel IDs for each instance. Click selection and tab ARIA wiring are provided; full arrow-key navigation is not implemented.',
+    'Compose each panel with Box and bind its hidden attribute. Default IDs are unique per group. Supply matching explicit tab and panel IDs when composing panels. Arrow keys follow the orientation, skip disabled tabs and wrap; Home and End select the first and last enabled tabs.',
   theme: 'ui.tw.tabs',
 }
