@@ -26,11 +26,10 @@ function importLine(names, path) {
 function applicationSource(core, ui, body) {
   return [
     importLine(['Application', ...core], '@jetset/jetset'),
-    importLine(['installTheme', ...ui], './components/index.js'),
+    importLine(ui, './components/index.js'),
     '',
     body,
     '',
-    'installTheme()',
     "new Application(example).mount('#app')",
   ].join('\n')
 }

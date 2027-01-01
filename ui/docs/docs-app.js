@@ -1,5 +1,4 @@
 import { Application, Box, Input, reactive, RouterView, watch, Widget } from '../../dist/index.js'
-import { installTheme } from '../components/index.js'
 import { groups } from './catalog.js'
 import { componentPath } from './component-pages.js'
 
@@ -9,7 +8,6 @@ export class DocsApp extends Widget {
     this.router = router
     this.search = reactive('')
     this.mobileNav = reactive(false)
-    installTheme()
   }
 
   navigationLink(label, path) {

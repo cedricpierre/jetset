@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { Box, reactive, Widget } from '../../dist/index.js'
 import { Alert } from '../components/alert.js'
@@ -27,8 +28,9 @@ import { Progress } from '../components/progress.js'
 import { Select } from '../components/select.js'
 import { Switch } from '../components/switch.js'
 import { Tabs } from '../components/tabs.js'
+import { Theme } from '../components/theme-component.js'
 import { ThemeSwitcher } from '../components/theme-switcher.js'
-import { ui } from '../components/theme.js'
+import { designTokens, ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
 import { groups } from '../docs/catalog.js'
 import { componentDetails, componentPages, componentPath } from '../docs/component-pages.js'
@@ -819,7 +821,7 @@ run('component references render and every catalog link has a unique registered 
     Object.keys(components)
       .filter(
         (name) =>
-          !['Error', 'TextInput', 'UIButton', 'designTokens', 'installTheme', 'ui'].includes(name),
+          !['Error', 'TextInput', 'UIButton', 'designTokens', 'ui'].includes(name),
       )
       .sort(),
     [...names].sort(),
@@ -921,9 +923,10 @@ run('all playground and supplementary snippets use direct, runnable constructors
   }
 
   const core = { Application, Box, reactive }
-  const ui = { ...components, installTheme: () => {} }
+  const ui = components
   const check = (source) => {
     assert.ok(!source.includes('const create ='))
+    assert.ok(!source.includes('installTheme'))
     assert.ok(!source.includes('create(props)'))
     assert.ok(!source.includes('import * as UI'))
     assert.ok(source.includes('const example = new '))
@@ -939,7 +942,7 @@ run('all playground and supplementary snippets use direct, runnable constructors
       return ''
     })
     // Execute the displayed construction body with the real exports, but
-    // replace mounting and theme installation for this simulated DOM.
+    // replace application mounting for this simulated DOM.
     new Function(...names, body)(...values)
   }
   for (const example of Object.values(examples)) {
@@ -963,6 +966,41 @@ run('all playground and supplementary snippets use direct, runnable constructors
   const structural = playgroundSource(examples.Calendar, calendar.state)
   assert.ok(structural.includes('days: 28,'))
   assert.ok(!structural.includes('reactive(28)'))
+})
+
+run('CSS owns the default theme and scoped primary overrides remain reactive', () => {
+  const css = readFileSync(new URL('../theme.css', import.meta.url), 'utf8')
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.ok(html.includes('href="./theme.css"'))
+  assert.ok(html.includes('@theme inline'))
+  assert.ok(!Object.hasOwn(components, 'installTheme'))
+  for (const group of Object.values(designTokens)) {
+    for (const token of Object.values(group)) {
+      const match = token.match(/^var\((--[^)]+)\)$/)
+      assert.ok(match, `Expected CSS variable reference: ${token}`)
+      assert.ok(css.includes(`${match[1]}:`), `Missing CSS token: ${token}`)
+    }
+  }
+
+  const theme = new Theme('Content')
+  const defaultNode = mount(theme)
+  try {
+    assert.equal(defaultNode.style.getPropertyValue('--ui-color-primary'), '')
+  } finally {
+    theme.unmount()
+  }
+  const primary = reactive('#60a5fa')
+  const scoped = new Theme('Content', { primary })
+  const node = mount(scoped)
+  try {
+    assert.equal(node.style.getPropertyValue('--ui-color-primary'), '#60a5fa')
+    primary.value = '#f59e0b'
+    assert.equal(node.style.getPropertyValue('--ui-color-primary'), '#f59e0b')
+    primary.value = null
+    assert.equal(node.style.getPropertyValue('--ui-color-primary'), '')
+  } finally {
+    scoped.unmount()
+  }
 })
 
 run('highlight.js escapes source and returns syntax markup', () => {

@@ -14,6 +14,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 
 Open `/ui/`. The overview, searchable catalog and component references are hash routes, so direct links work on GitHub Pages. Tailwind's existing browser compiler and Highlight.js are bundled locally for the documentation only; the distributed Jetset runtime still has zero third-party runtime dependencies. When editing only UI source, `bun run build:ui` assembles these documentation assets.
 
+## Styling
+
+Load `theme.css` in the UI HTML before the application script, and keep the Tailwind utility configuration in `index.html` when hosting the examples elsewhere. CSS variables are the source of truth for the design tokens; `designTokens` contains CSS variable references only. Theme scopes use `data-theme` and optional explicit overrides. No JavaScript initialization is required.
+
 ## Add a component
 
 1. Export the widget from `ui/components/index.js` and add it to the relevant category in `catalog.js`.
