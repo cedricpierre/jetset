@@ -1161,3 +1161,57 @@ test('reuses LIS storage across rotations, growth and complete replacement', () 
     list.unmount()
   }
 })
+
+test('retains the right rows across permutations, equal-size replacements and remounts', () => {
+  const values = reactive(['a', 'b', 'c', 'd'])
+  const removed: string[] = []
+  class Row extends Text {
+    constructor(readonly label: string) {
+      super(label)
+    }
+    override onUnmount() {
+      removed.push(this.label)
+    }
+  }
+  const list = new Box(values.map((value) => new Row(value)))
+  list.mountTo(parent)
+  try {
+    operations.moves = 0
+    values.value = ['d', 'a', 'b', 'c']
+    expect(operations.moves).toBe(1)
+    expect(removed).toEqual([])
+    values.value = ['b', 'e', 'd', 'f']
+    expect(parent.textContent).toBe('bedf')
+    expect(removed.sort()).toEqual(['a', 'c'])
+    list.unmount()
+    expect(removed.sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+    list.mountTo(parent)
+    values.value = ['f', 'd', 'b']
+    expect(parent.textContent).toBe('fdb')
+    expect(removed.slice(6)).toEqual(['e'])
+  } finally {
+    list.unmount()
+  }
+})
+
+test('drops partially mounted rows when retrying after a failed list update', () => {
+  class Broken extends Text {
+    override onMount() {
+      throw new Error('row failed')
+    }
+  }
+  const values = reactive(['a', 'b', 'c'])
+  const list = new Box(values.map((value) => (value === 'x' ? new Broken(value) : new Text(value))))
+  list.mountTo(parent)
+  try {
+    values.value = ['c', 'a', 'b']
+    expect(() => {
+      values.value = ['b', 'd', 'x', 'c']
+    }).toThrow('row failed')
+    values.value = ['c', 'e', 'b']
+    expect(parent.textContent).toBe('ceb')
+    expect(list.element?.childNodes.length).toBe(5)
+  } finally {
+    list.unmount()
+  }
+})
