@@ -492,7 +492,7 @@ export const ui = Object.freeze({
       },
     },
     avatar: {
-      base: 'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 font-semibold text-primary',
+      base: 'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold',
       image: 'h-full w-full rounded-full object-cover',
       sizes: {
         '2xs': 'size-5 text-[0.5rem]',
@@ -523,7 +523,7 @@ export const ui = Object.freeze({
       },
     },
     card: {
-      base: 'overflow-hidden rounded-card border border-line bg-surface text-text',
+      base: 'overflow-hidden rounded-card border border-line bg-surface',
       variants: {
         outline: 'border-line bg-surface shadow-card',
         soft: 'border-transparent bg-raised',
@@ -580,7 +580,7 @@ export const ui = Object.freeze({
       },
     },
     checkbox: {
-      base: 'size-4 cursor-pointer accent-primary',
+      base: 'size-4 cursor-pointer',
       sizes: {
         xs: 'size-3',
         sm: 'size-3.5',
@@ -663,7 +663,7 @@ export const ui = Object.freeze({
       },
     },
     slider: {
-      base: 'my-0 h-5 w-full cursor-pointer accent-primary',
+      base: 'my-0 h-5 w-full cursor-pointer',
       sizes: {
         xs: 'h-3',
         sm: 'h-4',
