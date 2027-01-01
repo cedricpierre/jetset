@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
@@ -24,24 +24,17 @@ export class Alert extends Box {
       closeLabel = 'Dismiss alert',
     } = {},
   ) {
-    const colorChanges = isReactive(color) || typeof color === 'function'
     const children = [
-      isReactive(icon) || typeof icon === 'function' || colorChanges
-        ? () => {
-            const resolvedSetting = toValue(icon)
-            return resolvedSetting === false
-              ? null
-              : new Icon(
-                  typeof resolvedSetting === 'string'
-                    ? resolvedSetting
-                    : (defaultIcons[toValue(color)] ?? defaultIcons.info),
-                ).class([ui.tw.alert.icon, 'text-current'])
-          }
-        : icon === false
+      () => {
+        const setting = toValue(icon)
+        return setting === false
           ? null
           : new Icon(
-              typeof icon === 'string' ? icon : (defaultIcons[color] ?? defaultIcons.info),
-            ).class([ui.tw.alert.icon, 'text-current']),
+              typeof setting === 'string'
+                ? setting
+                : (defaultIcons[toValue(color)] ?? defaultIcons.info),
+            ).class([ui.tw.alert.icon, 'text-current'])
+      },
     ]
     children.push(
       new Box(
@@ -67,22 +60,8 @@ export class Alert extends Box {
     }
     super(children, 'aside')
     this.class([ui.tw.alert.base, () => ui.tw.alert.colors[toValue(color)]?.[toValue(variant)]])
-    this.attr(
-      'role',
-      colorChanges
-        ? () => (toValue(color) === 'error' ? 'alert' : 'status')
-        : color === 'error'
-          ? 'alert'
-          : 'status',
-    )
-    this.attr(
-      'aria-live',
-      colorChanges
-        ? () => (toValue(color) === 'error' ? 'assertive' : 'polite')
-        : color === 'error'
-          ? 'assertive'
-          : 'polite',
-    )
+    this.attr('role', () => (toValue(color) === 'error' ? 'alert' : 'status'))
+    this.attr('aria-live', () => (toValue(color) === 'error' ? 'assertive' : 'polite'))
     this.data('color', color)
     this.data('variant', variant)
   }

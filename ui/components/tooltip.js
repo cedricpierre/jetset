@@ -1,4 +1,4 @@
-import { Box, isReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 let nextTooltipId = 0
@@ -15,16 +15,8 @@ export class Tooltip extends Box {
           .attr('role', 'tooltip')
           .class([
             ui.tw.tooltip.content,
-            isReactive(placement) || typeof placement === 'function'
-              ? () => (toValue(placement) === 'bottom' ? 'bottom-auto top-[calc(100%+0.5rem)]' : '')
-              : placement === 'bottom'
-                ? 'bottom-auto top-[calc(100%+0.5rem)]'
-                : '',
-            isReactive(visible) || typeof visible === 'function'
-              ? () => (toValue(visible) ? 'visible opacity-100' : 'invisible opacity-0')
-              : visible
-                ? 'visible opacity-100'
-                : 'invisible opacity-0',
+            () => (toValue(placement) === 'bottom' ? 'bottom-auto top-[calc(100%+0.5rem)]' : ''),
+            () => (toValue(visible) ? 'visible opacity-100' : 'invisible opacity-0'),
             'pointer-events-none transition-opacity',
           ]),
       ],

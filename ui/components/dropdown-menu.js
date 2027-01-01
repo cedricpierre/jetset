@@ -1,4 +1,4 @@
-import { Box, isReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 

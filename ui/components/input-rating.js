@@ -1,4 +1,4 @@
-import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputRating extends Box {
@@ -6,14 +6,8 @@ export class InputRating extends Box {
     value = 0,
     { max = 5, onChange, label = 'Rating', disabled = false, readOnly = false, size = 'md' } = {},
   ) {
-    const state = isReactive(value) || typeof value === 'function' ? value : reactive(value)
-    const unavailable =
-      isReactive(disabled) ||
-      typeof disabled === 'function' ||
-      isReactive(readOnly) ||
-      typeof readOnly === 'function'
-        ? () => toValue(disabled) || toValue(readOnly)
-        : disabled || readOnly
+    const state = typeof value === 'function' ? value : reactive(value)
+    const unavailable = () => toValue(disabled) || toValue(readOnly)
     super(
       Array.from(
         {
@@ -41,14 +35,7 @@ export class InputRating extends Box {
       'div',
     )
     this.attr('role', 'group').attr('aria-label', label)
-    this.attr(
-      'data-readonly',
-      isReactive(readOnly) || typeof readOnly === 'function'
-        ? () => (toValue(readOnly) ? 'true' : null)
-        : readOnly
-          ? 'true'
-          : null,
-    )
+    this.attr('data-readonly', () => (toValue(readOnly) ? 'true' : null))
     this.data('size', size)
     this.class(ui.tw.rating.base)
   }

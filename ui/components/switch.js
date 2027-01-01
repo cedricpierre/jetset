@@ -1,4 +1,4 @@
-import { Box, Checkbox, isReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, Checkbox, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Switch extends Box {
@@ -7,7 +7,7 @@ export class Switch extends Box {
     onChange,
     { label = 'Switch', description = '', size = 'md', color = 'primary', disabled = false } = {},
   ) {
-    const state = isReactive(checked) || typeof checked === 'function' ? checked : reactive(checked)
+    const state = typeof checked === 'function' ? checked : reactive(checked)
     const input = new Checkbox(state)
       .attr('role', 'switch')
       .attr('aria-label', label)
@@ -30,34 +30,21 @@ export class Switch extends Box {
       [
         input,
         control,
-        isReactive(label) ||
-        typeof label === 'function' ||
-        isReactive(description) ||
-        typeof description === 'function'
-          ? () => {
-              const resolvedLabel = toValue(label)
-              const resolvedDescription = toValue(description)
-              return resolvedLabel || resolvedDescription
-                ? new Box(
-                    [
-                      resolvedLabel ? new Box(resolvedLabel, 'span').class(ui.tw.text.label) : null,
-                      resolvedDescription
-                        ? new Box(resolvedDescription, 'span').class(ui.tw.switch.description)
-                        : null,
-                    ],
-                    'span',
-                  ).class('grid gap-0.5')
-                : null
-            }
-          : label || description
+        () => {
+          const resolvedLabel = toValue(label)
+          const resolvedDescription = toValue(description)
+          return resolvedLabel || resolvedDescription
             ? new Box(
                 [
-                  label ? new Box(label, 'span').class(ui.tw.text.label) : null,
-                  description ? new Box(description, 'span').class(ui.tw.switch.description) : null,
+                  resolvedLabel ? new Box(resolvedLabel, 'span').class(ui.tw.text.label) : null,
+                  resolvedDescription
+                    ? new Box(resolvedDescription, 'span').class(ui.tw.switch.description)
+                    : null,
                 ],
                 'span',
               ).class('grid gap-0.5')
-            : null,
+            : null
+        },
       ],
       'label',
     )

@@ -1,4 +1,4 @@
-import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
@@ -9,16 +9,11 @@ export class Tabs extends Box {
     onSelect,
     { variant = 'pill', orientation = 'horizontal', label = 'Tabs', disabled = [] } = {},
   ) {
-    const selection = isReactive(active) || typeof active === 'function' ? active : reactive(active)
+    const selection = typeof active === 'function' ? active : reactive(active)
     const tabs = items.map((item, index) => {
       const selected = () => item.value === toValue(selection)
-      const isDisabled =
-        isReactive(item.disabled) ||
-        typeof item.disabled === 'function' ||
-        isReactive(disabled) ||
-        typeof disabled === 'function'
-          ? () => Boolean(toValue(item.disabled) || toValue(disabled).includes(item.value))
-          : Boolean(item.disabled || disabled.includes(item.value))
+      const isDisabled = () =>
+        Boolean(toValue(item.disabled) || toValue(disabled).includes(item.value))
       return new Button(item.label, {
         color: 'neutral',
         variant: 'ghost',
@@ -48,11 +43,7 @@ export class Tabs extends Box {
     this.class([
       ui.tw.tabs.base,
       () => ui.tw.tabs.variants[toValue(variant)]?.list,
-      isReactive(orientation) || typeof orientation === 'function'
-        ? () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row')
-        : orientation === 'vertical'
-          ? 'flex-col items-stretch'
-          : 'flex-row',
+      () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row'),
     ])
   }
 }

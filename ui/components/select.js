@@ -1,4 +1,4 @@
-import { Box, isReactive, Select as NativeSelect, toValue } from '../../dist/index.js'
+import { Box, isWritableReactive, Select as NativeSelect, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Select extends NativeSelect {
@@ -22,18 +22,8 @@ export class Select extends NativeSelect {
         : option !== null && typeof option === 'object'
           ? [option.label, option.value ?? option.label, option.disabled]
           : [option, option, false]
-      const nativeOption = new Box(
-        isReactive(label) || typeof label === 'function'
-          ? () => String(toValue(label))
-          : String(label),
-        'option',
-      )
-        .attr(
-          'value',
-          isReactive(optionValue) || typeof optionValue === 'function'
-            ? () => String(toValue(optionValue))
-            : String(optionValue),
-        )
+      const nativeOption = new Box(() => String(toValue(label)), 'option')
+        .attr('value', () => String(toValue(optionValue)))
         .attr('disabled', optionDisabled ?? false)
       choices?.push({ nativeOption, optionValue })
       return nativeOption
@@ -42,13 +32,9 @@ export class Select extends NativeSelect {
     super(name, nativeOptions, isMultiple ? value : undefined, { multiple: isMultiple })
 
     if (choices) {
-      const hasReactiveOptions = choices.some(
-        ({ optionValue }) => isReactive(optionValue) || typeof optionValue === 'function',
-      )
       this.bindSelection(
-        hasReactiveOptions && !isReactive(value) && typeof value !== 'function'
-          ? () => value
-          : value,
+        // Keep writable refs intact; one-way bindings still need to track the option values.
+        isWritableReactive(value) ? value : () => toValue(value),
         (element, selection) => {
           if (selection === undefined) return
           // Match the source value without changing the text submitted by the form.

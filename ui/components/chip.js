@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Chip extends Box {
@@ -12,12 +12,7 @@ export class Chip extends Box {
             label,
             new Box('×', 'button')
               .attr('type', 'button')
-              .attr(
-                'aria-label',
-                isReactive(label) || typeof label === 'function'
-                  ? () => `Remove ${toValue(label)}`
-                  : `Remove ${label}`,
-              )
+              .attr('aria-label', () => `Remove ${toValue(label)}`)
               .attr('disabled', disabled)
               .class([ui.tw.chip.remove, { [ui.tw.switch.disabled]: disabled }])
               .on('click', () => {

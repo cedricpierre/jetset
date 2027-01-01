@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Banner extends Box {
@@ -23,13 +23,7 @@ export class Banner extends Box {
     this.class([ui.tw.banner.base, () => ui.tw.alert.colors[toValue(color)]?.[toValue(variant)]])
     this.attr('role', 'status')
     this.attr('data-ui', 'banner')
-    this.attr(
-      'aria-label',
-      label ??
-        (isReactive(color) || typeof color === 'function'
-          ? () => `Banner ${toValue(color)}`
-          : `Banner ${color}`),
-    )
+    this.attr('aria-label', label ?? (() => `Banner ${toValue(color)}`))
     this.data('color', color)
     this.data('variant', variant)
     this.attr('data-has-icon', icon ? 'true' : null)

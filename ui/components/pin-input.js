@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { TextInput } from './input.js'
 import { ui } from './theme.js'
 
@@ -21,31 +21,15 @@ export class PinInput extends Box {
         length: count,
       },
       (_, index) =>
-        new TextInput(
-          isReactive(name) || typeof name === 'function'
-            ? () => `${toValue(name)}-${index}`
-            : `${name}-${index}`,
-          undefined,
-          {
-            type:
-              isReactive(mask) || typeof mask === 'function'
-                ? () => (toValue(mask) ? 'password' : 'text')
-                : mask
-                  ? 'password'
-                  : 'text',
-            size,
-            disabled,
-          },
-        )
+        new TextInput(() => `${toValue(name)}-${index}`, undefined, {
+          type: () => (toValue(mask) ? 'password' : 'text'),
+          size,
+          disabled,
+        })
           .attr('inputmode', 'numeric')
           .attr('maxlength', '1')
           .attr('autocomplete', index === 0 ? 'one-time-code' : 'off')
-          .attr(
-            'aria-label',
-            isReactive(label) || typeof label === 'function'
-              ? () => `${toValue(label)}, digit ${index + 1} of ${count}`
-              : `${label}, digit ${index + 1} of ${count}`,
-          )
+          .attr('aria-label', () => `${toValue(label)}, digit ${index + 1} of ${count}`)
           .class('w-11 text-center')
           .on('input', (event) => {
             const input = event.currentTarget
@@ -62,14 +46,7 @@ export class PinInput extends Box {
     )
     super(fields, 'div')
     this.attr('role', 'group').attr('aria-label', label)
-    this.attr(
-      'data-disabled',
-      isReactive(disabled) || typeof disabled === 'function'
-        ? () => (toValue(disabled) ? 'true' : null)
-        : disabled
-          ? 'true'
-          : null,
-    )
+    this.attr('data-disabled', () => (toValue(disabled) ? 'true' : null))
     this.class(ui.tw.layout.row)
   }
 }

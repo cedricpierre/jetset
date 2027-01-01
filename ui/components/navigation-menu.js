@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class NavigationMenu extends Box {
@@ -8,30 +8,11 @@ export class NavigationMenu extends Box {
   ) {
     super(
       items.map((item) => {
-        const matches =
-          isReactive(item.href) ||
-          typeof item.href === 'function' ||
-          isReactive(active) ||
-          typeof active === 'function'
-            ? () => toValue(item.href) === toValue(active)
-            : item.href === active
-        const selected =
-          isReactive(item.active) ||
-          typeof item.active === 'function' ||
-          typeof matches === 'function'
-            ? () => toValue(item.active) || toValue(matches)
-            : item.active || matches
+        const selected = () => toValue(item.active) || toValue(item.href) === toValue(active)
         const disabled = item.disabled ?? false
         return new Box(item.label, 'a')
           .attr('href', item.href)
-          .attr(
-            'aria-current',
-            typeof selected === 'function'
-              ? () => (toValue(selected) ? 'page' : null)
-              : selected
-                ? 'page'
-                : null,
-          )
+          .attr('aria-current', () => (selected() ? 'page' : null))
           .attr('aria-disabled', disabled)
           .class([
             ui.tw.navigation.item,
@@ -49,11 +30,7 @@ export class NavigationMenu extends Box {
     this.attr('aria-orientation', orientation)
     this.class([
       ui.tw.navigation.menu,
-      isReactive(orientation) || typeof orientation === 'function'
-        ? () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row')
-        : orientation === 'vertical'
-          ? 'flex-col items-stretch'
-          : 'flex-row',
+      () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row'),
     ])
   }
 }

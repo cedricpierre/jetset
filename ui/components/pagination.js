@@ -1,4 +1,4 @@
-import { Box, isReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
@@ -9,15 +9,7 @@ export class Pagination extends Box {
     onSelect,
     { siblingCount = 1, showEdges = true, disabled = false, label = 'Pagination' } = {},
   ) {
-    const rangeChanges = [page, total].some(
-      (option) => isReactive(option) || typeof option === 'function',
-    )
-    const layoutChanges =
-      rangeChanges ||
-      [siblingCount, showEdges].some((option) => isReactive(option) || typeof option === 'function')
-    const disabledChanges = isReactive(disabled) || typeof disabled === 'function'
-
-    const layout = () => {
+    const layout = reactive(() => {
       const limit = Number(toValue(total))
       const count = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0
       const current = Math.max(1, Math.min(Math.floor(Number(toValue(page)) || 1), count))
@@ -44,26 +36,19 @@ export class Pagination extends Box {
       }
       if (edges) entries.push('next')
       return { count, current, entries }
-    }
-
-    const state = layoutChanges ? reactive(layout) : layout()
-    const entries = isReactive(state) ? reactive(() => state.value.entries) : state.entries
+    })
+    const entries = reactive(() => layout.value.entries)
 
     super(
       entries.map((entry) => {
         if (typeof entry === 'number') {
-          const active = !rangeChanges && toValue(state).current === entry
-          let color = active ? 'primary' : 'neutral'
-          let variant = active ? 'soft' : 'ghost'
-          let ariaCurrent = active ? 'page' : null
-          if (rangeChanges) {
-            const active = () => toValue(state).current === entry
-            color = () => (active() ? 'primary' : 'neutral')
-            variant = () => (active() ? 'soft' : 'ghost')
-            ariaCurrent = () => (active() ? 'page' : null)
-          }
-          return new Button(String(entry), { color, variant, size: 'sm', disabled })
-            .attr('aria-current', ariaCurrent)
+          return new Button(String(entry), {
+            color: () => (layout.value.current === entry ? 'primary' : 'neutral'),
+            variant: () => (layout.value.current === entry ? 'soft' : 'ghost'),
+            size: 'sm',
+            disabled,
+          })
+            .attr('aria-current', () => (layout.value.current === entry ? 'page' : null))
             .attr('aria-label', `Page ${entry}`)
             .class(ui.tw.pagination.item)
             .on('click', () => {
@@ -74,20 +59,19 @@ export class Pagination extends Box {
         if (entry === 'previous' || entry === 'next') {
           const previous = entry === 'previous'
           const unavailable = () => {
-            const { current, count } = toValue(state)
+            const { current, count } = layout.value
             return (previous ? current <= 1 : current >= count) || toValue(disabled)
           }
-          const off = rangeChanges || disabledChanges ? unavailable : unavailable()
           return new Button(previous ? 'Previous' : 'Next', {
             color: 'neutral',
             variant: 'ghost',
             size: 'sm',
-            disabled: off,
+            disabled: unavailable,
           })
             .attr('aria-label', previous ? 'Previous page' : 'Next page')
             .class(ui.tw.pagination.item)
             .on('click', () => {
-              if (!toValue(off)) onSelect?.(toValue(state).current + (previous ? -1 : 1))
+              if (!unavailable()) onSelect?.(layout.value.current + (previous ? -1 : 1))
             })
         }
 

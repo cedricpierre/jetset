@@ -22,12 +22,12 @@ Established decisions, synthesized from the current main implementation, publish
 
 Approved by the maintainer on Dec 31, 2026. This applies to every Jetset component, including native widgets and UI.
 
-- The consumer chooses whether an input is a literal, a reactive reference or a getter. The component defines how the input is used; the binding system owns observation and disposal.
-- Forward external inputs directly to `attr()`, `class()`, `style()`, `data()` or `this.bind()` as appropriate. Do not promote literals to proxies, cache them in unnecessary private fields, or wrap all inputs in getters solely for uniformity.
-- When an input requires transformation, preserve its static or reactive nature: compute literal results once and evaluate dynamic results inside the existing binding. Do not snapshot a reactive input while registering its binding.
+- The consumer chooses whether an input is a literal, a reactive reference or a getter. The component defines how the input is used; the binding system owns evaluation, dependency tracking and disposal.
+- Forward external inputs directly to `attr()`, `class()`, `style()`, `data()` or `this.bind()` when no transformation is needed. Do not promote inputs to proxies or cache them in unnecessary private fields.
+- When a modifier needs a transformed input, pass one inline getter and read the input with `toValue()`. Use the same expression for literal, reference and getter inputs. Do not test `isReactive()` or `typeof` to choose between duplicating the transformation in a static branch and supplying a getter. This supersedes the earlier rule to compute literal transformations separately.
 - A component may create reactive state when it owns mutable state, such as a tooltip's visibility or an uncontrolled selection. Preserve caller-provided reference identity and write back only when the reference is writable; treat readonly derived inputs as read-only.
 
-UI components use Jetset APIs directly. Do not introduce local or shared helper functions for component logic. Pass options directly to modifiers and keep reactive lookups and transformations in inline getters.
+UI components use Jetset APIs directly. Do not introduce local or shared helper functions for component logic. For example, `this.data('direction', direction)` forwards an input unchanged, while `this.class(() => toValue(direction) === 'horizontal' ? ui.tw.layout.row : ui.tw.fieldGroup.base)` derives a class from that input.
 
 Tab panels are composed directly with `Box`, native attributes and the panel class from the theme.
 

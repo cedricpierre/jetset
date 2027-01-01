@@ -1,4 +1,4 @@
-import { Box, isReactive, toValue } from '../../dist/index.js'
+import { Box, toValue } from '../../dist/index.js'
 import { Icon } from './icon.js'
 import { ui } from './theme.js'
 
@@ -15,24 +15,14 @@ export class Badge extends Box {
       trailing,
     } = {},
   ) {
-    const leadingContent =
-      isReactive(dot) || typeof dot === 'function' || isReactive(icon) || typeof icon === 'function'
-        ? () => {
-            const resolvedName = toValue(icon)
-            return toValue(dot)
-              ? new Box('', 'span').class([
-                  ui.tw.badge.dot.base,
-                  () => ui.tw.badge.dot[toValue(color)],
-                ])
-              : resolvedName
-                ? new Icon(resolvedName).class('text-current')
-                : leading
-          }
-        : dot
-          ? new Box('', 'span').class([ui.tw.badge.dot.base, () => ui.tw.badge.dot[toValue(color)]])
-          : icon
-            ? new Icon(icon).class('text-current')
-            : leading
+    const leadingContent = () => {
+      const resolvedName = toValue(icon)
+      return toValue(dot)
+        ? new Box('', 'span').class([ui.tw.badge.dot.base, () => ui.tw.badge.dot[toValue(color)]])
+        : resolvedName
+          ? new Icon(resolvedName).class('text-current')
+          : leading
+    }
     super([leadingContent, content, trailing], 'span')
     this.class([
       ui.tw.badge.base,

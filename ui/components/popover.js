@@ -1,4 +1,4 @@
-import { Box, Details, isReactive, toValue } from '../../dist/index.js'
+import { Box, Details, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Popover extends Details {
@@ -10,11 +10,7 @@ export class Popover extends Details {
           .attr('role', 'dialog')
           .class([
             ui.tw.overlay.panel,
-            isReactive(placement) || typeof placement === 'function'
-              ? () => (toValue(placement) === 'bottom' ? ui.tw.overlay.popover : '')
-              : placement === 'bottom'
-                ? ui.tw.overlay.popover
-                : '',
+            () => (toValue(placement) === 'bottom' ? ui.tw.overlay.popover : ''),
           ]),
       ],
       open,

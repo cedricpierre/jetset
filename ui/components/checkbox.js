@@ -1,4 +1,4 @@
-import { Checkbox as NativeCheckbox, isReactive, toValue } from '../../dist/index.js'
+import { Checkbox as NativeCheckbox, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Checkbox extends NativeCheckbox {
@@ -21,23 +21,11 @@ export class Checkbox extends NativeCheckbox {
       () => ui.tw.checkbox.colors[toValue(color)],
       { [ui.tw.checkbox.disabled]: disabled },
     ])
-    this.attr(
-      'aria-label',
-      isReactive(label) || typeof label === 'function'
-        ? () => toValue(label) || null
-        : label || null,
-    )
+    this.attr('aria-label', () => toValue(label) || null)
     if (value !== undefined) this.attr('value', value)
     this.attr('disabled', disabled)
     this.attr('aria-invalid', invalid)
-    this.attr(
-      'aria-checked',
-      isReactive(indeterminate) || typeof indeterminate === 'function'
-        ? () => (toValue(indeterminate) ? 'mixed' : null)
-        : indeterminate
-          ? 'mixed'
-          : null,
-    )
+    this.attr('aria-checked', () => (toValue(indeterminate) ? 'mixed' : null))
     this.data('color', color)
     this.data('size', size)
     this.bind(
