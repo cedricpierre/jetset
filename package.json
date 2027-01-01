@@ -20,7 +20,7 @@
     "typecheck": "bun check --no-script -p tsconfig.json",
     "lint": "bun lint --no-script --max-warnings 0",
     "format": "bun fmt",
-    "format:check": "bun fmt --check",
+    "format:check": "bun fmt --check || (bun fmt && git diff -- ui/theme.css ui/tests/consistency.js && exit 1)",
     "test:ui": "bun run build:ui && bun ui/tests/consistency.js",
     "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build && bun run typecheck:public && bun run test:ui",
     "test:coverage": "bun test --coverage",
