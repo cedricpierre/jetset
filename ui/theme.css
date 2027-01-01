@@ -2,7 +2,7 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --ui-color-canvas: #101113;
+  --ui-color-canvas: #121212;
   --ui-color-surface: #17191c;
   --ui-color-raised: #202327;
   --ui-color-subtle: #292d32;
@@ -23,6 +23,7 @@
 }
 
 :root {
+  --ui-color-transparent: transparent;
   --ui-radius-small: 0.5rem;
   --ui-radius-control: 0.65rem;
   --ui-radius-card: 0.9rem;

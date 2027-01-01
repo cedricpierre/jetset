@@ -29,7 +29,16 @@ export class Select extends NativeSelect {
     name: Value<string>,
     options: readonly SelectOption[] = [],
     value?: Value<SelectValue>,
-    { placeholder = '', multiple = false, ...fieldOptions }: SelectOptions = {},
+    {
+      placeholder = '',
+      multiple = false,
+      color = 'neutral',
+      variant = 'outline',
+      size = 'md',
+      invalid = false,
+      disabled = false,
+      highlight = false,
+    }: SelectOptions = {},
   ) {
     const placeholderOption = placeholder
       ? new Box(placeholder, 'option')
@@ -98,14 +107,7 @@ export class Select extends NativeSelect {
         },
       )
     }
-    const {
-      color = 'primary',
-      variant = 'outline',
-      size = 'md',
-      invalid = false,
-      disabled = false,
-      highlight = false,
-    } = fieldOptions
+
     this.style({ paddingRight: '1rem' })
     this.class([
       ui.tw.field.base,

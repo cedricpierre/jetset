@@ -20,18 +20,21 @@ export class TextInput extends NativeInput {
   constructor(
     name: Value<string>,
     value?: Value<string>,
-    { type = 'text', placeholder = '', readOnly = false, ...options }: InputOptions = {},
-  ) {
-    super(name, value)
-    this.attr('type', type)
-    const {
-      color = 'primary',
+    {
+      type = 'text',
+      placeholder = '',
+      readOnly = false,
+      color = 'neutral',
       variant = 'outline',
       size = 'md',
       invalid = false,
       disabled = false,
       highlight = false,
-    } = options
+    }: InputOptions = {},
+  ) {
+    super(name, value)
+    this.attr('type', type)
+
     this.class([
       ui.tw.field.base,
       () => ui.tw.field.variants[toValue(variant)],
