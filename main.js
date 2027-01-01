@@ -230,7 +230,7 @@ function frameworkComparison() {
       new Box([
         new Box(columns.map((name) => new Box(name, 'th').attr('scope', 'col')), 'tr'),
         ...comparison.map((cells) =>
-          new Box(cells.map((value, index) => new Box(value, index === 0 ? 'th' : 'td')), 'tr'),
+          new Box(cells.map((value, index) => index === 0 ? new Box(value, 'th').attr('scope', 'row') : new Box(value, 'td')), 'tr'),
         ),
       ], 'table').class('comparison-table'),
     ).class('comparison-scroll'),
@@ -342,7 +342,7 @@ new Application(new Box([
     concept(
       'Reactivity follows the data, not a render cycle.',
       'Use ordinary objects, arrays, JavaScript expressions and native events. Widget modifiers accept plain values, reactive references or getters without asking the component to create extra state.',
-      `const user = reactive({ name: 'Ada', active: true })
+      `import { Box, Button, reactive, Text } from '@jetset/jetset'\n\nconst user = reactive({ name: 'Ada', active: true })
 const users = reactive([{ id: 1, name: 'Ada' }])
 
 const view = new Box([
