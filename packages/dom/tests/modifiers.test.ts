@@ -1414,3 +1414,34 @@ test('generates distinct IDs without randomUUID and preserves explicit IDs', () 
     else Reflect.deleteProperty(globalThis, 'crypto')
   }
 })
+
+test('replacing one binding keeps sibling subscriptions independent across remounts', () => {
+  const label = reactive('first')
+  let reads = 0
+  const widget = new Box().attr('title', label).attr('aria-label', () => {
+    reads++
+    return label.value
+  })
+  expect(reads).toBe(0)
+  widget.mountTo(parent)
+  const root = widget.element
+  widget.attr('title', 'fixed')
+  label.value = 'second'
+  expect(root?.getAttribute('title')).toBe('fixed')
+  expect(root?.getAttribute('aria-label')).toBe('second')
+  expect(reads).toBe(2)
+  widget.unmount()
+  label.value = 'third'
+  expect(reads).toBe(2)
+  widget.mountTo(parent)
+  try {
+    expect(widget.element).toBe(root)
+    expect(root?.getAttribute('title')).toBe('fixed')
+    expect(root?.getAttribute('aria-label')).toBe('third')
+    expect(reads).toBe(3)
+    label.value = 'fourth'
+    expect(reads).toBe(4)
+  } finally {
+    widget.unmount()
+  }
+})

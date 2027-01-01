@@ -1,4 +1,4 @@
-import { isReactive, isWritableReactive, type Value, watchValue } from '../../core/src/index.js'
+import { isReactive, isWritableReactive, toValue, type Value, watch } from '../../core/src/index.js'
 import { ensureScope, inScope } from './scope.js'
 
 export type Binding<E extends HTMLElement> = {
@@ -33,7 +33,7 @@ function createBinding<E extends HTMLElement, T>(
     once,
     start(el, owner) {
       if (literal) write(el, value as T)
-      const stop = literal ? undefined : watchValue(value, (next) => write(el, next))
+      const stop = literal ? undefined : watch(() => write(el, toValue(value)))
       if (update && isWritableReactive(value)) {
         ensureScope(owner)
         const read = () => {
@@ -94,8 +94,8 @@ export abstract class BoundElement<E extends HTMLElement> {
     }
 
     const binding = createBinding(value, options, literal, once)
-    this.bindings ??= []
-    this.bindings.push(binding)
+    if (this.bindings) this.bindings.push(binding)
+    else this.bindings = [binding]
     if (this.element) this.activate(binding)
     return this
   }

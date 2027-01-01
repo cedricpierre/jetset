@@ -59,7 +59,7 @@ type Effect = {
   runs: number
   deps: Dependency[]
   invalidate: (() => void) | undefined
-  run(): void
+  fn: () => void
 }
 // Derived references have no explicit disposal API. Sources must not retain an
 // otherwise unreachable derived reference, its getter or its cached value.
@@ -131,7 +131,7 @@ function flush(): void {
         throw new Error('Reactive update cycle detected')
       }
       try {
-        observer.run()
+        runEffect(observer)
       } catch (error) {
         failure ??= {
           error,
@@ -190,7 +190,7 @@ function arrayIndex(key: PropertyKey): number | undefined {
 }
 
 function createEffect(fn: () => void, invalidate?: () => void): Effect {
-  const observer: Effect = {
+  return {
     active: true,
     running: false,
     deps: [],
@@ -198,22 +198,24 @@ function createEffect(fn: () => void, invalidate?: () => void): Effect {
     lastFlush: 0,
     runs: 0,
     invalidate,
-    run() {
-      if (!observer.active || observer.running) return
-      observer.cursor = 0
-      observer.running = true
-      const previous = active
-      active = observer
-      try {
-        fn()
-      } finally {
-        active = previous
-        observer.running = false
-        trim(observer, observer.cursor)
-      }
-    },
+    fn,
   }
-  return observer
+}
+
+function runEffect(observer: Effect): void {
+  if (!observer.active || observer.running) return
+  observer.cursor = 0
+  observer.running = true
+  const previous = active
+  active = observer
+  try {
+    const { fn } = observer
+    fn()
+  } finally {
+    active = previous
+    observer.running = false
+    trim(observer, observer.cursor)
+  }
 }
 
 function observe(fn: () => void): () => void {
@@ -224,7 +226,7 @@ function observe(fn: () => void): () => void {
     trim(observer, 0)
   }
   try {
-    observer.run()
+    runEffect(observer)
   } catch (error) {
     dispose()
     throw error
@@ -553,7 +555,7 @@ function createDerived<T>(getter: () => T): DerivedReactive<T> {
     get value(): T {
       if (effect.running) throw new Error('Reactive derivation cycle detected')
       track(result, 'value')
-      if (dirty) effect.run()
+      if (dirty) runEffect(effect)
       return cached
     },
     map<R>(
