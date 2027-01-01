@@ -11,6 +11,7 @@ import {
   reactive,
   Section,
   Text,
+  toValue,
   Widget,
 } from './dist/index.js'
 import { highlight } from './ui/vendor/highlight.js'
@@ -20,11 +21,7 @@ class HighlightedSource extends Box {
     super(undefined, 'code')
     this.class('hljs')
     this.bind(
-      () =>
-        highlight(
-          typeof source === 'string' ? source : source.value,
-          typeof language === 'function' ? language() : language,
-        ),
+      () => highlight(toValue(source), toValue(language)),
       (element, html) => {
         element.innerHTML = html
       },
@@ -155,7 +152,7 @@ class Quickstart extends Widget {
 function counter() {
   const count = reactive(0)
   return new Box([
-    new Heading(() => String(count.value), 2),
+    new Heading(count),
     new Button('Increment').on('click', () => count.value++),
     new Button('Reset').on('click', () => (count.value = 0)),
   ])
