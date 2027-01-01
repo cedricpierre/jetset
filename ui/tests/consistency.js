@@ -929,18 +929,15 @@ run('all playground and supplementary snippets use direct, runnable constructors
     assert.ok(source.includes('const example = new '))
     const names = []
     const values = []
-    const body = source.replace(
-      /^import \{ ([^}]+) \} from '([^']+)'$/gm,
-      (_, imports, path) => {
-        const exports = path === '@jetset/jetset' ? core : ui
-        for (const name of imports.split(', ')) {
-          assert.ok(Object.hasOwn(exports, name), `Missing import: ${name}`)
-          names.push(name)
-          values.push(exports[name])
-        }
-        return ''
-      },
-    )
+    const body = source.replace(/^import \{ ([^}]+) \} from '([^']+)'$/gm, (_, imports, path) => {
+      const exports = path === '@jetset/jetset' ? core : ui
+      for (const name of imports.split(', ')) {
+        assert.ok(Object.hasOwn(exports, name), `Missing import: ${name}`)
+        names.push(name)
+        values.push(exports[name])
+      }
+      return ''
+    })
     // Execute the displayed construction body with the real exports, but
     // replace mounting and theme installation for this simulated DOM.
     new Function(...names, body)(...values)

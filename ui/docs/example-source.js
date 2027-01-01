@@ -62,9 +62,7 @@ export function playgroundSource(example, state) {
     declarations.push(objectDeclaration(parameters, entries, value))
   }
   const ui = [...body.matchAll(/\bUI\.(\w+)/g)].map(([, name]) => name)
-  const source = [declarations.join('\n'), body.replace(/\bUI\./g, '')]
-    .filter(Boolean)
-    .join('\n\n')
+  const source = [declarations.join('\n'), body.replace(/\bUI\./g, '')].filter(Boolean).join('\n\n')
   const core = ['Box', 'reactive'].filter((name) => new RegExp(`\\b${name}\\b`).test(source))
   return applicationSource(core, ui, source)
 }
