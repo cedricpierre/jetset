@@ -22,19 +22,23 @@ export class Button extends NativeButton {
   ) {
     const start = leadingIcon ?? icon ?? leading
     const end = trailingIcon ?? trailing
+    let loadingIcon
+    let startIcon
+    let endIcon
     super([
       () => {
-        if (toValue(loading)) return new Icon('loading', { label: 'Loading' }).class('text-current')
+        if (toValue(loading))
+          return (loadingIcon ??= new Icon('loading', { label: 'Loading' }).class('text-current'))
         const value = toValue(start)
         return typeof value === 'string' && value !== ''
-          ? new Icon(value).class('text-current')
+          ? (startIcon ??= new Icon(start).class('text-current'))
           : value
       },
       content,
       () => {
         const value = toValue(end)
         return typeof value === 'string' && value !== ''
-          ? new Icon(value).class('text-current')
+          ? (endIcon ??= new Icon(end).class('text-current'))
           : value
       },
     ])

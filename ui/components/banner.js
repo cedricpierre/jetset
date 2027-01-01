@@ -22,7 +22,7 @@ export class Banner extends Box {
     )
     this.class([ui.tw.banner.base, () => ui.tw.alert.colors[toValue(color)]?.[toValue(variant)]])
     this.attr('role', 'status')
-    this.attr('data-ui', 'banner')
+    this.data('ui', 'banner')
     this.attr('aria-label', label ?? (() => `Banner ${toValue(color)}`))
     this.data('color', color)
     this.data('variant', variant)

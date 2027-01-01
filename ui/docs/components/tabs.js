@@ -1,6 +1,5 @@
 import { Box } from '../../../dist/index.js'
 import * as UI from '../../components/index.js'
-import { ui } from '../../components/theme.js'
 import { choice, define, flag, keys, orientation } from '../playground-controls.js'
 
 export default {
@@ -20,14 +19,20 @@ export default {
             {
               label: 'Overview',
               value: 'overview',
+              id: 'overview-tab',
+              panelId: 'overview-panel',
             },
             {
               label: 'Activity',
               value: 'activity',
+              id: 'activity-tab',
+              panelId: 'activity-panel',
             },
             {
               label: 'Settings',
               value: 'settings',
+              id: 'settings-tab',
+              panelId: 'settings-panel',
               disabled: disableSettings,
             },
           ],
@@ -35,11 +40,24 @@ export default {
           undefined,
           options,
         ),
-        new Box(() => `Selected: ${active.value}`)
-          .attr('id', 'jetset-tab-panel-1')
+        new Box('Overview')
+          .attr('id', 'overview-panel')
           .attr('role', 'tabpanel')
-          .attr('aria-labelledby', 'jetset-tab-1')
-          .class(ui.tw.tabs.panel),
+          .attr('aria-labelledby', 'overview-tab')
+          .attr('hidden', () => active.value !== 'overview')
+          .class(UI.ui.tw.tabs.panel),
+        new Box('Activity')
+          .attr('id', 'activity-panel')
+          .attr('role', 'tabpanel')
+          .attr('aria-labelledby', 'activity-tab')
+          .attr('hidden', () => active.value !== 'activity')
+          .class(UI.ui.tw.tabs.panel),
+        new Box('Settings')
+          .attr('id', 'settings-panel')
+          .attr('role', 'tabpanel')
+          .attr('aria-labelledby', 'settings-tab')
+          .attr('hidden', () => active.value !== 'settings')
+          .class(UI.ui.tw.tabs.panel),
       ]).class('grid gap-3'),
   ),
   api: [
@@ -51,6 +69,6 @@ export default {
     ['label / disabled', 'string / array', 'Tablist label and disabled values.'],
   ],
   notes:
-    'Compose each panel with Box and bind its hidden attribute. Use unique tab and panel IDs for each instance. Click selection and tab ARIA wiring are provided; full arrow-key navigation is not implemented.',
+    'Compose each panel with Box and bind its hidden attribute. Default IDs are instance-scoped; provide matching explicit IDs when composing panels. Click selection and tab ARIA wiring are provided; full arrow-key navigation is not implemented.',
   theme: 'ui.tw.tabs',
 }

@@ -5,6 +5,6 @@ export class ChatReasoning extends AccordionItem {
     super(title, content, {
       open,
     })
-    this.attr('data-ui', 'chat-reasoning')
+    this.data('ui', 'chat-reasoning')
   }
 }

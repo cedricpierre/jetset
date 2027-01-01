@@ -1,10 +1,10 @@
-import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
 export class Carousel extends Box {
   constructor(items = [], { active = 0, onSelect } = {}) {
-    const selection = typeof active === 'function' ? active : reactive(active)
+    const selection = typeof active === 'function' || isReactive(active) ? active : reactive(active)
     const current = () => Math.max(0, Math.min(toValue(selection), Math.max(items.length - 1, 0)))
     super([
       new Box(

@@ -1,9 +1,10 @@
-import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Calendar extends Box {
   constructor({ month = 'June 2026', days = 30, selected = 18, onSelect } = {}) {
-    const selection = typeof selected === 'function' ? selected : reactive(selected)
+    const selection =
+      typeof selected === 'function' || isReactive(selected) ? selected : reactive(selected)
     super([
       new Box(month, 'h3').class(ui.tw.text.label),
       new Box(

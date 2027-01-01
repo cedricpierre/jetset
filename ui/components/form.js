@@ -8,7 +8,7 @@ export class Form extends NativeForm {
       event.preventDefault()
       onSubmit?.(event)
     })
-    this.attr('data-ui-form', 'true')
+    this.data('uiForm', 'true')
     this.class(ui.tw.form)
   }
 }

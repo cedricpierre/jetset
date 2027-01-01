@@ -53,9 +53,9 @@ export class Select extends NativeSelect {
             if (option === currentOption) return
             matchingOption ??= option
           }
-          if (matchingOption) {
-            if (matchingOption !== currentOption) matchingOption.selected = true
-          } else if (element.selectedIndex !== -1) {
+          if (matchingOption === currentOption) return
+          if (matchingOption) matchingOption.selected = true
+          else if (element.selectedIndex !== -1) {
             element.selectedIndex = -1
           }
         },
@@ -91,6 +91,5 @@ export class Select extends NativeSelect {
       .data('color', color)
       .data('variant', variant)
       .data('size', size)
-    this.attr('aria-required', null)
   }
 }

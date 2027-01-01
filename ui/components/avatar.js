@@ -7,14 +7,18 @@ export class Avatar extends Box {
     name = '',
     { image, alt = name, text, icon, color = 'primary', size = 'md', chip = false } = {},
   ) {
+    let picture
+    let fallbackIcon
+    let marker
     super(
       [
         () => {
-          const src = toValue(image)
-          const iconName = toValue(icon)
-          if (src)
-            return new Box('', 'img').attr('src', src).attr('alt', alt).class(ui.tw.avatar.image)
-          if (iconName) return new Icon(iconName).class('text-current')
+          if (toValue(image))
+            return (picture ??= new Box('', 'img')
+              .attr('src', image)
+              .attr('alt', alt)
+              .class(ui.tw.avatar.image))
+          if (toValue(icon)) return (fallbackIcon ??= new Icon(icon).class('text-current'))
           return (
             toValue(text) ??
             String(toValue(name) ?? '')
@@ -27,14 +31,16 @@ export class Avatar extends Box {
           )
         },
         () => {
-          const resolvedValue = toValue(chip)
-          return resolvedValue
-            ? new Box('', 'span').class([
+          return toValue(chip)
+            ? (marker ??= new Box('', 'span').class([
                 ui.tw.avatar.chip,
-                ui.tw.avatar.chipColors[
-                  Object.hasOwn(ui.tw.avatar.chipColors, resolvedValue) ? resolvedValue : 'success'
-                ],
-              ])
+                () => {
+                  const value = toValue(chip)
+                  return ui.tw.avatar.chipColors[
+                    Object.hasOwn(ui.tw.avatar.chipColors, value) ? value : 'success'
+                  ]
+                },
+              ]))
             : null
         },
       ],

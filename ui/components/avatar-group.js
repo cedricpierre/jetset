@@ -6,6 +6,6 @@ export class AvatarGroup extends Box {
     super(avatars)
     this.class(ui.tw.avatarGroup)
     this.attr('aria-label', 'Team members')
-    this.attr('data-ui', 'avatar-group')
+    this.data('ui', 'avatar-group')
   }
 }

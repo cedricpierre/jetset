@@ -1,4 +1,4 @@
-import { isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
@@ -14,7 +14,7 @@ export class Toggle extends Button {
       disabled = false,
     } = {},
   ) {
-    const state = typeof pressed === 'function' ? pressed : reactive(pressed)
+    const state = typeof pressed === 'function' || isReactive(pressed) ? pressed : reactive(pressed)
     super(label, {
       color,
       variant,

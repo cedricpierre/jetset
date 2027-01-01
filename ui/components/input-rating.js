@@ -1,4 +1,4 @@
-import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputRating extends Box {
@@ -6,7 +6,7 @@ export class InputRating extends Box {
     value = 0,
     { max = 5, onChange, label = 'Rating', disabled = false, readOnly = false, size = 'md' } = {},
   ) {
-    const state = typeof value === 'function' ? value : reactive(value)
+    const state = typeof value === 'function' || isReactive(value) ? value : reactive(value)
     const unavailable = () => toValue(disabled) || toValue(readOnly)
     super(
       Array.from(

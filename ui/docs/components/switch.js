@@ -16,7 +16,7 @@ export default {
     ({ checked, ...options }) => new UI.Switch(checked, undefined, options),
   ),
   api: [
-    ['checked', 'boolean | Reactive<boolean>', 'Initial or reactive checked state.'],
+    ['checked', 'boolean | reactive value | getter', 'Initial or reactive checked state.'],
     ['onChange', '(checked: boolean) => void', 'Called when the user changes the value.'],
     ['label', 'string', 'Accessible visible control label.'],
     ['description', 'string', 'Optional supporting text.'],
@@ -29,6 +29,6 @@ export default {
     ['disabled', 'boolean', 'Disables user interaction.'],
   ],
   notes:
-    'Pass a writable boolean when the application needs to observe the current checked state. Use an accessible visible label.',
+    'Pass a writable reactive boolean to observe and update checked state. A getter or readonly reference is controlled by the caller; onChange reports the requested value. A literal uses native checkbox state.',
   theme: 'ui.tw.switch',
 }

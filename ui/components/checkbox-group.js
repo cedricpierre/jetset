@@ -1,10 +1,11 @@
-import { Box, isWritableReactive, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Checkbox } from './checkbox.js'
 import { ui } from './theme.js'
 
 export class CheckboxGroup extends Box {
   constructor(options, { label = 'Options', selected = [] } = {}) {
-    const selection = typeof selected === 'function' ? selected : reactive(selected)
+    const selection =
+      typeof selected === 'function' || isReactive(selected) ? selected : reactive(selected)
     super(
       options.map((text) =>
         new Box(

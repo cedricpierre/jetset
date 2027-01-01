@@ -1,4 +1,4 @@
-import { Box, reactive, toValue } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
@@ -16,17 +16,18 @@ export class DropdownMenu extends Box {
       disabled,
     } = {},
   ) {
-    const isOpen = reactive(open)
+    const isOpen = typeof open === 'function' || isReactive(open) ? open : reactive(open)
+    let menu
     super([
-      new Button(label, { variant, color, size })
+      new Button(label, { variant, color, size, disabled })
         .attr('aria-haspopup', 'menu')
-        .attr('disabled', disabled)
+        .attr('aria-expanded', isOpen)
         .on('click', () => {
-          isOpen.value = !isOpen.value
+          if (isWritableReactive(isOpen)) isOpen.value = !isOpen.value
         }),
       () => {
-        if (isOpen.value) {
-          return new Box(
+        if (toValue(isOpen)) {
+          return (menu ??= new Box(
             items.map((item) =>
               new Box(item.label, 'button')
                 .attr('type', 'button')
@@ -47,7 +48,7 @@ export class DropdownMenu extends Box {
               () =>
                 toValue(placement).startsWith('top') ? 'bottom-[calc(100%+0.35rem)] top-auto' : '',
               () => (toValue(placement).endsWith('end') ? 'left-auto right-0' : ''),
-            ])
+            ]))
         }
       },
     ])
