@@ -10,42 +10,78 @@ function range(start: Node, end: Node): Node[] {
   return nodes
 }
 
+// Each subscription owns its entries. Keep the dense DOM position separate
+// from the reactive source index, which can include holes.
+const previousPosition = Symbol('previousPosition')
+type RowEntry = MappedEntry<Content> & { [previousPosition]?: number }
+
+function createBuffers(capacity: number) {
+  return {
+    indices: new Int32Array(capacity),
+    tails: new Uint32Array(capacity),
+    predecessors: new Int32Array(capacity),
+    stable: new Uint8Array(capacity),
+  }
+}
+
 /** Positions of retained entries in a longest increasing subsequence of their old indices. */
 function stablePositions(
-  entries: readonly MappedEntry<Content>[],
-  previous: readonly MappedEntry<Content>[],
-): Set<number> {
-  const positions = new Map<MappedEntry<Content>, number>()
+  entries: readonly RowEntry[],
+  previous: readonly RowEntry[],
+  { indices, tails, predecessors, stable }: ReturnType<typeof createBuffers>,
+): Uint8Array {
   previous.forEach((entry, index) => {
-    positions.set(entry, index)
+    entry[previousPosition] = index
   })
-  const indices = entries.map((entry) => positions.get(entry) ?? -1)
-  const tails: number[] = []
-  const predecessors: (number | undefined)[] = []
-  for (const [index, oldIndex] of indices.entries()) {
-    if (oldIndex < 0) continue
+  stable.fill(0, 0, entries.length)
+  let length = 0
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index]
+    const oldIndex = entry?.[previousPosition]
+    if (oldIndex === undefined || previous[oldIndex] !== entry) continue
+    indices[index] = oldIndex
     // Find the first subsequence tail not smaller than this old index.
     let low = 0
-    let high = tails.length
-    const last = tails[high - 1]
-    if (last !== undefined && (indices[last] ?? -1) < oldIndex) {
-      // Common append-only/in-order case: no binary search needed.
-      low = high
-    }
+    let high = length
+    const last = tails[length - 1]
+    if (last !== undefined && (indices[last] ?? -1) < oldIndex) low = high
     while (low < high) {
       const middle = (low + high) >>> 1
       const position = tails[middle]
       if (position !== undefined && (indices[position] ?? -1) < oldIndex) low = middle + 1
       else high = middle
     }
-    predecessors[index] = tails[low - 1]
+    predecessors[index] = tails[low - 1] ?? -1
     tails[low] = index
+    if (low === length) length++
   }
-  const stable = new Set<number>()
-  for (let index = tails[tails.length - 1]; index !== undefined; index = predecessors[index]) {
-    stable.add(index)
+  for (let index = tails[length - 1] ?? -1; index >= 0; index = predecessors[index] ?? -1) {
+    stable[index] = 1
   }
   return stable
+}
+
+// A swap needs one move for adjacent rows and two otherwise. Fragments
+// and permutations with any other changed position use the general LIS path.
+function swapRows(
+  old: readonly MappedEntry<Content>[],
+  entries: readonly MappedEntry<Content>[],
+  first: number,
+  last: number,
+  rows: Map<MappedEntry<Content>, MountedRange>,
+  parent: Node,
+): boolean {
+  const a = old[first]
+  const b = old[last]
+  if (!a || !b || a !== entries[last] || b !== entries[first]) return false
+  for (let i = first + 1; i < last; i++) if (old[i] !== entries[i]) return false
+  const left = rows.get(a)
+  const right = rows.get(b)
+  if (!left || !right || left.first !== left.last || right.first !== right.last) return false
+  const after = right.last.nextSibling
+  parent.insertBefore(right.first, left.first)
+  if (last > first + 1) parent.insertBefore(left.first, after)
+  return true
 }
 
 export function mountMapped(
@@ -60,11 +96,13 @@ export function mountMapped(
   parent.insertBefore(end, before)
   const rows = new Map<MappedEntry<Content>, MountedRange>()
   let previous: readonly MappedEntry<Content>[] | undefined = []
+  let buffers: ReturnType<typeof createBuffers> | undefined
   let stop: (() => void) | undefined
   function dispose() {
     stop?.()
     for (const row of rows.values()) row.dispose()
     rows.clear()
+    buffers = undefined
     previous = []
     start.remove()
     end.remove()
@@ -79,21 +117,44 @@ export function mountMapped(
 
       // A failed mount invalidates the known order until a full reconciliation succeeds.
       previous = undefined
-      if (old && prefix === shared) {
-        for (let i = prefix; i < old.length; i++) {
-          const entry = old[i]
-          if (!entry) continue
-          rows.get(entry)?.dispose()
-          rows.delete(entry)
+      if (old) {
+        let suffix = 0
+        while (
+          suffix < shared - prefix &&
+          old[old.length - 1 - suffix] === entries[entries.length - 1 - suffix]
+        )
+          suffix++
+
+        // Append, truncate or remove one contiguous block without scanning DOM siblings.
+        if (prefix === old.length || prefix + suffix === entries.length) {
+          for (let i = prefix; i < old.length - suffix; i++) {
+            const entry = old[i]
+            if (!entry) continue
+            rows.get(entry)?.dispose()
+            rows.delete(entry)
+          }
+          if (prefix === old.length) {
+            for (let i = prefix; i < entries.length; i++) {
+              const entry = entries[i]
+              if (entry) rows.set(entry, mount(entry.content, parent, end))
+            }
+          }
+          previous = entries
+          return
         }
-        for (let i = prefix; i < entries.length; i++) {
-          const entry = entries[i]
-          if (entry) rows.set(entry, mount(entry.content, parent, end))
+        if (
+          old.length === entries.length &&
+          swapRows(old, entries, prefix, shared - suffix - 1, rows, parent)
+        ) {
+          previous = entries
+          return
         }
-        previous = entries
-        return
       }
-      const stable = stablePositions(entries, old ?? [])
+      if (!buffers || buffers.stable.length < entries.length) {
+        const capacity = Math.ceil((buffers?.stable.length ?? 0) * 1.5)
+        buffers = createBuffers(Math.max(capacity, entries.length))
+      }
+      const stable = stablePositions(entries, old ?? [], buffers)
       const retained = new Set(entries)
       for (const [entry, row] of rows) {
         if (retained.has(entry)) continue
@@ -112,7 +173,7 @@ export function mountMapped(
         if (!row) continue
         // Keep the longest already-ordered subsequence in place. Move other
         // ranges only if their trailing anchor is not already in position.
-        if (!stable.has(index) && row.last.nextSibling !== next) {
+        if (!stable[index] && row.last.nextSibling !== next) {
           if (row.first === row.last) parent.insertBefore(row.first, next)
           else {
             for (const node of range(row.first, row.last).reverse()) {

@@ -123,14 +123,22 @@ function cacheEntry<T, R>(
 type SnapshotItem<T> = { item: T; index: number; identifier: unknown }
 type Cache<T, R> = Map<unknown, Cached<T, R>>
 
-function readSnapshot<T>(
+type Previous<T, R> = {
+  cursor: MappingCursor
+  entries: readonly Entry<T, R>[]
+  keyed: readonly SnapshotItem<T>[] | undefined
+}
+
+function readSnapshot<T, R>(
   items: readonly T[],
   key: MappingKey<T> | undefined,
-  cursor?: MappingCursor,
+  last?: Previous<T, R>,
 ) {
   const snapshot: SnapshotItem<T>[] = []
   let identifiers: Set<unknown> | undefined
   let duplicates = false
+  const keyed = last?.keyed
+  let keysChanged = false
   const change = forEachMappedItem(
     items,
     (item, index) => {
@@ -141,26 +149,35 @@ function readSnapshot<T>(
         duplicates = true
       }
       identifiers.add(identifier)
-      snapshot.push({ item, index, identifier })
+      const old = keyed?.[index]
+      if (old && Object.is(old.item, item) && Object.is(old.identifier, identifier))
+        snapshot.push(old)
+      else {
+        if (old) keysChanged = true
+        snapshot.push({ item, index, identifier })
+      }
     },
-    key === undefined,
-    cursor,
+    typeof key !== 'function',
+    last?.cursor,
+    keyed,
   )
+  if (keysChanged) change.prefix = 0
   return { snapshot, duplicates, ...change }
 }
 
-// Only dense unkeyed lists reuse a prefix. Publish first so a failed update
-// cannot leave the cache pointing at entries the subscriber never accepted.
+// Commit only after the subscriber accepts the update. Removed rows may have
+// changed keys in the same batch, so evict by the previously published key.
 function commitTail<T, R>(
   cache: Cache<T, R>,
-  old: readonly Entry<T, R>[],
+  old: Previous<T, R>,
   entries: readonly Entry<T, R>[],
   prefix: number,
+  snapshot: readonly SnapshotItem<T>[],
 ) {
-  for (let i = prefix; i < old.length; i++) {
-    const entry = old[i]
+  for (let i = prefix; i < old.entries.length; i++) {
+    const entry = old.entries[i]
     if (!entry) continue
-    const id = normalizeIdentifier(entry.item)
+    const id = old.keyed?.[i]?.identifier ?? normalizeIdentifier(entry.item)
     const cached = cache.get(id)
     if (cached instanceof Map) {
       cached.delete(i)
@@ -170,7 +187,8 @@ function commitTail<T, R>(
   }
   for (let i = prefix; i < entries.length; i++) {
     const entry = entries[i]
-    if (entry) cacheEntry(cache, normalizeIdentifier(entry.item), entry, entry.position)
+    const row = snapshot[old.keyed ? i : i - prefix]
+    if (entry && row) cacheEntry(cache, row.identifier, entry, entry.position)
   }
 }
 
@@ -235,27 +253,29 @@ export function createMapping<T, R>(
     [mappingBrand]: true,
     subscribe(update) {
       let cache: Cache<T, R> = new Map()
-      let last: { cursor: MappingCursor; entries: readonly Entry<T, R>[] } | undefined
+      let last: Previous<T, R> | undefined
       const stop = watch(
-        () => readSnapshot(items(), key, last?.cursor),
+        () => readSnapshot(items(), key, last),
         ({ snapshot, duplicates, prefix, cursor }) =>
           batch(() => {
-            const old = last?.entries
+            const old = last
             last = undefined
             let entries: Entry<T, R>[]
             if (prefix && old) {
-              entries = old.slice(0, prefix)
-              for (const { item, index } of snapshot)
-                entries.push(reconcileEntry(create, item, index))
+              entries = old.entries.slice(0, prefix)
+              for (let i = old.keyed ? prefix : 0; i < snapshot.length; i++) {
+                const row = snapshot[i]
+                if (row) entries.push(reconcileEntry(create, row.item, row.index))
+              }
               update(entries)
-              commitTail(cache, old, entries, prefix)
+              commitTail(cache, old, entries, prefix, snapshot)
             } else {
               const result = reconcile(snapshot, duplicates, cache, create)
               entries = result.entries
               update(entries)
               cache = result.next
             }
-            if (cursor) last = { cursor, entries }
+            if (cursor) last = { cursor, entries, keyed: key === undefined ? undefined : snapshot }
           }),
         { immediate: true },
       )

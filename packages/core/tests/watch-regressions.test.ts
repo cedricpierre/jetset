@@ -333,3 +333,24 @@ test('stopping an effect during its run releases both retained and new dependenc
   a.value = false
   expect(calls).toBe(2)
 })
+
+test('nested effect execution preserves the caller and passes no receiver to user callbacks', () => {
+  const count = reactive(1)
+  const suffix = reactive('a')
+  const seen: string[] = []
+  const doubled = reactive(function (this: void) {
+    expect(this).toBeUndefined()
+    return count.value * 2
+  })
+  const stop = watch(function (this: void) {
+    expect(this).toBeUndefined()
+    seen.push(doubled.value + suffix.value)
+  })
+  try {
+    suffix.value = 'b'
+    count.value = 2
+    expect(seen).toEqual(['2a', '2b', '4b'])
+  } finally {
+    stop()
+  }
+})

@@ -36,10 +36,11 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> extends BoundE
   private handlers: Handler[] | undefined
 
   constructor(
-    ...[content, tagName]: HTMLElement extends E
+    ...args: HTMLElement extends E
       ? [content?: Content, tagName?: WidgetTag<E>]
       : [content: Content, tagName: WidgetTag<E>]
-  ) {
+  )
+  constructor(content?: Content, tagName?: string) {
     super()
     this.content = content
     this.tagName = tagName?.toLowerCase()
