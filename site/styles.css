@@ -380,3 +380,31 @@ button:focus-visible {
     gap: 28px;
   }
 }
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal {
+  color: #c4b5fd;
+}
+.hljs-string,
+.hljs-regexp {
+  color: #86efac;
+}
+.hljs-number,
+.hljs-symbol {
+  color: #fbbf24;
+}
+.hljs-title,
+.hljs-name {
+  color: #7dd3fc;
+}
+.hljs-property,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable {
+  color: #f9c5a6;
+}
+.hljs-comment {
+  color: #8992a2;
+  font-style: italic;
+}

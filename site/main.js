@@ -11,8 +11,27 @@ import {
   reactive,
   Section,
   Text,
+  watch,
   Widget,
 } from './dist/index.js'
+import { highlight } from './ui/generated/highlight.js'
+
+class HighlightedSource extends Box {
+  constructor(source, active) {
+    super('', 'code')
+    this.class('hljs')
+    this.source = source
+    this.active = active
+  }
+
+  onMount() {
+    watch(() => {
+      const source = this.source.value
+      const language = this.active.value.split('.').pop()
+      if (this.element) this.element.innerHTML = highlight(source, language)
+    })
+  }
+}
 
 const repository = 'https://github.com/cedricpierre/jetset'
 const documentation = `${repository}/tree/main/docs`
@@ -103,7 +122,7 @@ class Quickstart extends Widget {
               .on('click', () => void this.copySource())
               .class('copy-source'),
           ]).class('editor-bar'),
-          new Box(new Box(this.source, 'code'), 'pre').class('code'),
+          new Box(new HighlightedSource(this.source, this.active), 'pre').class('code'),
           new Box([
             new Text(this.status).attr('aria-live', 'polite'),
             new Box('Download file', 'a')
