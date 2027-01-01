@@ -12,8 +12,8 @@ function range(start: Node, end: Node): Node[] {
 
 // Each subscription owns its entries. Keep the dense DOM position separate
 // from the reactive source index, which can include holes.
-const previousPosition = Symbol('previousPosition')
-type RowEntry = MappedEntry<Content> & { [previousPosition]?: number }
+const rowPosition = Symbol('rowPosition')
+type RowEntry = MappedEntry<Content> & { [rowPosition]?: number }
 
 function createBuffers(capacity: number) {
   return {
@@ -24,21 +24,26 @@ function createBuffers(capacity: number) {
   }
 }
 
-/** Positions of retained entries in a longest increasing subsequence of their old indices. */
-function stablePositions(
+/** Mark a longest increasing subsequence and count entries shared by both orders. */
+function markStablePositions(
   entries: readonly RowEntry[],
   previous: readonly RowEntry[],
   { indices, tails, predecessors, stable }: ReturnType<typeof createBuffers>,
-): Uint8Array {
+): number {
   previous.forEach((entry, index) => {
-    entry[previousPosition] = index
+    entry[rowPosition] = index
   })
   stable.fill(0, 0, entries.length)
+  let retained = 0
   let length = 0
   for (let index = 0; index < entries.length; index++) {
     const entry = entries[index]
-    const oldIndex = entry?.[previousPosition]
+    if (!entry) continue
+    const oldIndex = entry[rowPosition]
+    // Reuse the slot for membership checks once the old position has been read.
+    entry[rowPosition] = index
     if (oldIndex === undefined || previous[oldIndex] !== entry) continue
+    retained++
     indices[index] = oldIndex
     // Find the first subsequence tail not smaller than this old index.
     let low = 0
@@ -58,7 +63,7 @@ function stablePositions(
   for (let index = tails[length - 1] ?? -1; index >= 0; index = predecessors[index] ?? -1) {
     stable[index] = 1
   }
-  return stable
+  return retained
 }
 
 // A swap needs one move for adjacent rows and two otherwise. Fragments
@@ -94,7 +99,7 @@ export function mountMapped(
   const end = document.createComment('jetset:end')
   parent.insertBefore(start, before)
   parent.insertBefore(end, before)
-  const rows = new Map<MappedEntry<Content>, MountedRange>()
+  const rows = new Map<RowEntry, MountedRange>()
   let previous: readonly MappedEntry<Content>[] | undefined = []
   let buffers: ReturnType<typeof createBuffers> | undefined
   let stop: (() => void) | undefined
@@ -154,16 +159,21 @@ export function mountMapped(
         const capacity = Math.ceil((buffers?.stable.length ?? 0) * 1.5)
         buffers = createBuffers(Math.max(capacity, entries.length))
       }
-      const stable = stablePositions(entries, old ?? [], buffers)
-      const retained = new Set(entries)
-      for (const [entry, row] of rows) {
-        if (retained.has(entry)) continue
-        row.dispose()
-        rows.delete(entry)
+      const retained = markStablePositions(entries, old ?? [], buffers)
+      const { stable } = buffers
+      if (retained < rows.size) {
+        for (const [entry, row] of rows) {
+          const index = entry[rowPosition]
+          if (index !== undefined && entries[index] === entry) continue
+          row.dispose()
+          rows.delete(entry)
+        }
       }
-      for (const entry of entries) {
-        if (rows.has(entry)) continue
-        rows.set(entry, mount(entry.content, parent, end))
+      if (retained < entries.length) {
+        for (const entry of entries) {
+          if (rows.has(entry)) continue
+          rows.set(entry, mount(entry.content, parent, end))
+        }
       }
       let next: Node = end
       for (let index = entries.length - 1; index >= 0; index--) {
