@@ -425,3 +425,81 @@ button:focus-visible {
 .example-preview + .editor .code {
   height: auto;
 }
+
+/* Homepage: explain the programming model before the feature inventory. */
+.concept-section,
+.comparison-section {
+  border-top: 1px solid var(--line);
+  padding-block: 48px;
+}
+.concept-section .section-copy {
+  max-width: 760px;
+}
+.concept-code {
+  margin-top: 24px;
+}
+.concept-code .filename {
+  display: block;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.concept-code .code {
+  height: auto;
+  max-height: 430px;
+  line-height: 1.65;
+  white-space: pre;
+}
+.concept-section > .example-note {
+  max-width: 800px;
+}
+.comparison-scroll {
+  overflow-x: auto;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 840px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+.comparison-table th,
+.comparison-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.comparison-table tr:last-child th,
+.comparison-table tr:last-child td {
+  border-bottom: none;
+}
+.comparison-table tr:first-child th {
+  color: #fff;
+  background: #232a34;
+  font-weight: 700;
+}
+.comparison-table th:first-child {
+  min-width: 130px;
+  font-weight: 650;
+}
+.comparison-table th:nth-child(2),
+.comparison-table td:nth-child(2) {
+  background: #2a2038;
+  color: #ead9ff;
+}
+.comparison-table tr:first-child th:nth-child(2) {
+  background: #48315f;
+}
+@media (max-width: 760px) {
+  .concept-section,
+  .comparison-section {
+    padding-block: 32px;
+  }
+  .concept-code .code {
+    padding: 18px 14px;
+    font-size: 12px;
+  }
+}
