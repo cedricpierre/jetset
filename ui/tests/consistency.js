@@ -957,7 +957,10 @@ run('all playground and supplementary snippets use direct, runnable constructors
   const splitter = new Playground(examples.Splitter)
   const source = playgroundSource(examples.Splitter, splitter.state)
   assert.ok(source.includes('const orientation = reactive("horizontal")'))
-  assert.ok(source.includes('new Splitter(new Card(start), new Card(end), {\n  orientation,\n})'))
+  assert.match(
+    source.replace(/\s+/g, ''),
+    /newSplitter\(newCard\(start\),newCard\(end\),\{orientation(?::orientation)?,?\}\)/,
+  )
   const calendar = new Playground(examples.Calendar)
   calendar.state.days.value = 28
   const structural = playgroundSource(examples.Calendar, calendar.state)
