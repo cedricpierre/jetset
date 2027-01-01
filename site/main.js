@@ -329,3 +329,4 @@ new Application([
     link('Source code', repository),
   ]).class('site-footer'),
 ]).mount('#app')
+
