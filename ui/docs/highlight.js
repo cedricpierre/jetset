@@ -1,0 +1,8 @@
+import hljs from 'highlight.js/lib/core'
+import javascript from 'highlight.js/lib/languages/javascript'
+
+hljs.registerLanguage('javascript', javascript)
+export const highlight = (source) =>
+  hljs.highlight(source, {
+    language: 'javascript',
+  }).value

@@ -615,7 +615,7 @@ export const ui = Object.freeze({
       },
     },
     switch: {
-      base: 'inline-flex items-center gap-2.5 font-sans text-sm text-text',
+      base: 'relative inline-flex items-center gap-2.5 font-sans text-sm text-text',
       control: 'relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors',
       sizes: {
         sm: {

@@ -9,9 +9,9 @@ import {
   ProseH2,
   ProseList,
   ProseParagraph,
-  ProsePre,
   ui,
 } from '../../components/index.js'
+import { CodeBlock } from '../code-block.js'
 
 export class TypographyDocsPage extends Page {
   constructor() {
@@ -34,7 +34,7 @@ export class TypographyDocsPage extends Page {
       ),
       new PageSection(
         'Code',
-        new ProsePre(
+        new CodeBlock(
           "import { ProseCode } from './components/index.js'\n\nnew ProseCode('designTokens.color.primary')",
         ),
       ),

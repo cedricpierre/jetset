@@ -2,10 +2,16 @@ import { Application, Router } from '../dist/index.js'
 import { componentPages, componentPath, componentSlug } from './docs/component-pages.js'
 import { DocsApp } from './docs/docs-app.js'
 import { ComponentsIndexPage } from './docs/pages/components-index.js'
+import { HomePage } from './docs/pages/home.js'
 import { TypographyDocsPage } from './docs/pages/typography.js'
 
 const router = new Router(
   [
+    {
+      path: '/',
+      name: 'home',
+      component: HomePage,
+    },
     {
       path: '/docs/components',
       name: 'components',
@@ -31,7 +37,7 @@ const router = new Router(
 if (!router.current.value.matched.length) {
   router.navigate(
     {
-      name: 'components',
+      name: 'home',
     },
     {
       replace: true,

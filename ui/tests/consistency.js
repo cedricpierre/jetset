@@ -13,6 +13,7 @@ import { Checkbox } from '../components/checkbox.js'
 import { Drawer } from '../components/drawer.js'
 import { FormField } from '../components/field.js'
 import { Icon } from '../components/icon.js'
+import * as components from '../components/index.js'
 import { InputDate } from '../components/input-date.js'
 import { InputNumber } from '../components/input-number.js'
 import { InputTime } from '../components/input-time.js'
@@ -30,8 +31,11 @@ import { ThemeSwitcher } from '../components/theme-switcher.js'
 import { ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
 import { groups } from '../docs/catalog.js'
-import { componentPages, componentPath } from '../docs/component-pages.js'
+import { componentDetails, componentPages, componentPath } from '../docs/component-pages.js'
+import { examples } from '../docs/examples/index.js'
 import { ComponentsIndexPage } from '../docs/pages/components-index.js'
+import { Playground, playgroundSource } from '../docs/playground.js'
+import { highlight } from '../generated/highlight.js'
 
 class TestElement extends EventTarget {
   children = []
@@ -808,6 +812,17 @@ run('component references render and every catalog link has a unique registered 
   const names = groups.flatMap((group) => group.names)
   const paths = Object.keys(componentPages).map(componentPath)
   assert.equal(new Set(paths).size, paths.length)
+  assert.deepEqual(Object.keys(componentPages).sort(), [...names].sort())
+  assert.deepEqual(Object.keys(examples).sort(), [...names].sort())
+  assert.deepEqual(
+    Object.keys(components)
+      .filter(
+        (name) =>
+          !['Error', 'TextInput', 'UIButton', 'designTokens', 'installTheme', 'ui'].includes(name),
+      )
+      .sort(),
+    [...names].sort(),
+  )
   const catalog = new ComponentsIndexPage()
   // The fake DOM does not simulate browser option mutations. Native behavior is
   // covered separately; this test only mounts and unmounts documentation pages.
@@ -833,6 +848,13 @@ run('component references render and every catalog link has a unique registered 
         assert.ok(rendered.textContent.includes(name))
         assert.ok(rendered.textContent.includes('Usage'))
         assert.ok(rendered.textContent.includes('API'))
+        assert.equal(
+          descendants(rendered).filter(
+            (element) => element.getAttribute('data-playground-preview') !== null,
+          ).length,
+          1,
+        )
+        assert.ok(componentDetails[name].playground.signature.startsWith(`${name}(`))
       } finally {
         page.unmount()
       }
@@ -842,4 +864,54 @@ run('component references render and every catalog link has a unique registered 
     if (originalObserver === undefined) delete globalThis.MutationObserver
     else globalThis.MutationObserver = originalObserver
   }
+})
+
+run(
+  'playground controls change live refs, generate matching code and reset without replacing the button',
+  () => {
+    const OriginalObserver = globalThis.MutationObserver
+    globalThis.MutationObserver = class {
+      observe() {}
+      disconnect() {}
+    }
+    const playground = new Playground(examples.Button)
+    try {
+      const node = mount(playground)
+      const descendants = (element) => [element, ...element.children.flatMap(descendants)]
+      const find = (predicate) => descendants(node).find(predicate)
+      const button = find(
+        (element) =>
+          element.localName === 'button' && element.getAttribute('data-color') === 'primary',
+      )
+      assert.ok(button)
+      const colorControl = find(
+        (element) => element.getAttribute('data-playground-control') === 'color',
+      )
+      assert.ok(colorControl)
+      colorControl.value = JSON.stringify('error')
+      colorControl.dispatchEvent(new Event('change'))
+      assert.equal(playground.state.color.value, 'error')
+      assert.equal(button.getAttribute('data-color'), 'error')
+      assert.ok(descendants(node).includes(button))
+      assert.ok(playgroundSource(examples.Button, playground.state).includes('reactive("error")'))
+      playground.state.disabled.value = true
+      assert.equal(button.getAttribute('disabled'), '')
+      playground.reset()
+      assert.equal(button.getAttribute('data-color'), 'primary')
+      assert.equal(button.getAttribute('disabled'), null)
+      assert.ok(descendants(node).includes(button))
+    } finally {
+      playground.unmount()
+      if (OriginalObserver === undefined) delete globalThis.MutationObserver
+      else globalThis.MutationObserver = OriginalObserver
+    }
+  },
+)
+
+run('highlight.js escapes source and returns syntax markup', () => {
+  const source = 'const text = "<img onerror=alert(1)>"'
+  const html = highlight(source)
+  assert.ok(html.includes('hljs-keyword'))
+  assert.ok(html.includes('&lt;img'))
+  assert.ok(!html.includes('<img'))
 })
