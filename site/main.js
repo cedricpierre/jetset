@@ -11,25 +11,24 @@ import {
   reactive,
   Section,
   Text,
-  watch,
   Widget,
 } from './dist/index.js'
 import { highlight } from './ui/generated/highlight.js'
 
 class HighlightedSource extends Box {
-  constructor(source, active) {
-    super('', 'code')
+  constructor(source, language = 'javascript') {
+    super(undefined, 'code')
     this.class('hljs')
-    this.source = source
-    this.active = active
-  }
-
-  onMount() {
-    watch(() => {
-      const source = this.source.value
-      const language = this.active.value.split('.').pop()
-      if (this.element) this.element.innerHTML = highlight(source, language)
-    })
+    this.bind(
+      () =>
+        highlight(
+          typeof source === 'string' ? source : source.value,
+          typeof language === 'function' ? language() : language,
+        ),
+      (element, html) => {
+        element.innerHTML = html
+      },
+    )
   }
 }
 
@@ -122,7 +121,10 @@ class Quickstart extends Widget {
               .on('click', () => void this.copySource())
               .class('copy-source'),
           ]).class('editor-bar'),
-          new Box(new HighlightedSource(this.source, this.active), 'pre').class('code'),
+          new Box(
+            new HighlightedSource(this.source, () => this.active.value.split('.').pop()),
+            'pre',
+          ).class('code'),
           new Box([
             new Text(this.status).attr('aria-live', 'polite'),
             new Box('Download file', 'a')
@@ -148,6 +150,48 @@ class Quickstart extends Widget {
       ]).class('example-note'),
     ]).class('quickstart')
   }
+}
+
+function counter() {
+  const count = reactive(0)
+  return new Box([
+    new Heading(() => String(count.value), 2),
+    new Button('Increment').on('click', () => count.value++),
+    new Button('Reset').on('click', () => (count.value = 0)),
+  ])
+}
+
+function computed() {
+  const quantity = reactive(1)
+  const total = reactive(() => quantity.value * 12)
+  return new Box([
+    new Text(() => `Quantity: ${quantity.value}`),
+    new Paragraph(() => `Total: €${total.value}`),
+    new Button('Add one').on('click', () => quantity.value++),
+  ])
+}
+
+function toggle() {
+  const enabled = reactive(false)
+  return new Box([
+    new Paragraph(() => (enabled.value ? 'Enabled' : 'Disabled')),
+    new Button('Toggle')
+      .attr('aria-pressed', enabled)
+      .on('click', () => (enabled.value = !enabled.value)),
+  ])
+}
+
+function example(title, description, create) {
+  return new Section([
+    new Heading(title, 2),
+    new Paragraph(description).class('example-note'),
+    new Box([
+      new Box(new Box(new HighlightedSource(create.toString()), 'pre').class('code')).class(
+        'editor',
+      ),
+      new Box(create()).class('editor example-preview'),
+    ]).class('example-grid'),
+  ]).class('quickstart')
 }
 
 function feature(title, description) {
@@ -259,6 +303,9 @@ new Application([
       ).class('section-copy'),
       new Box([link('Explore Jetset UI', './ui/', 'primary')]).class('actions'),
     ]).class('ui-showcase'),
+    example('Counter', 'Update a reactive value with native events.', counter),
+    example('Computed values', 'Derive state without manual synchronization.', computed),
+    example('Reactive attributes', 'Bind native attributes directly to reactive state.', toggle),
     new Quickstart(),
     new Section([
       new Heading('What Jetset is not', 2).class('section-title'),
