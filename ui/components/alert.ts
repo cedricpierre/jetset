@@ -39,21 +39,19 @@ export class Alert extends Box {
     const children: Content[] = [
       () => {
         const setting = toValue(icon)
-        return setting === false
-          ? null
-          : new Icon(
-              typeof setting === 'string'
-                ? setting
-                : (defaultIcons[toValue(color)] ?? defaultIcons.info),
-            ).class([ui.tw.alert.icon, 'text-current'])
+        if (setting === false) return null
+
+        const name =
+          setting === true ? (defaultIcons[toValue(color)] ?? defaultIcons.info) : setting
+        return new Icon(name).class([ui.tw.alert.icon, 'text-current'])
       },
     ]
     children.push(
       new Box(
         [
-          ...(title ? [new Box(title, 'strong').class(ui.tw.alert.title)] : []),
-          ...(description ? [new Box(description, 'p').class(ui.tw.alert.description)] : []),
-          ...(action ? [new Box(action, 'div').class(ui.tw.alert.action)] : []),
+          title ? new Box(title, 'strong').class(ui.tw.alert.title) : null,
+          description ? new Box(description, 'p').class(ui.tw.alert.description) : null,
+          action ? new Box(action, 'div').class(ui.tw.alert.action) : null,
         ],
         'div',
       ).class(ui.tw.alert.content),

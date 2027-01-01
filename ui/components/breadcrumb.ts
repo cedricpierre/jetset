@@ -18,15 +18,13 @@ export class Breadcrumb extends Box {
     { label = 'Breadcrumb', separator = '/', separatorIcon }: BreadcrumbOptions = {},
   ) {
     super(
-      items.flatMap((item, index) => [
-        ...(index
-          ? [
-              separatorIcon ??
-                new Box(separator, 'span')
-                  .attr('aria-hidden', 'true')
-                  .class(ui.tw.breadcrumb.separator),
-            ]
-          : []),
+      items.map((item, index) => [
+        index
+          ? (separatorIcon ??
+            new Box(separator, 'span')
+              .attr('aria-hidden', 'true')
+              .class(ui.tw.breadcrumb.separator))
+          : null,
         new Box(item.label, item.href && index < items.length - 1 ? 'a' : 'span')
           .attr(
             item.href && index < items.length - 1 ? 'href' : 'aria-current',

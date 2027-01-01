@@ -9,12 +9,8 @@ export class Theme extends Box {
     { mode = 'dark', primary }: { mode?: Value<ThemeMode>; primary?: Value<string> } = {},
   ) {
     super(content, 'div')
-    const resolved = () => {
-      const key = toValue(mode)
-      return Object.hasOwn(ui.tw.themeMode, key) ? key : 'dark'
-    }
-    this.attr('data-theme', resolved)
-    this.class(() => ui.tw.themeMode[resolved()])
+    this.attr('data-theme', () => (toValue(mode) === 'light' ? 'light' : 'dark'))
+    this.class(() => (toValue(mode) === 'light' ? ui.tw.themeMode.light : ui.tw.themeMode.dark))
     if (primary !== undefined) {
       this.style({
         '--ui-color-primary': primary,

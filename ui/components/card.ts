@@ -21,12 +21,12 @@ export class Card extends Box {
       sections.push(
         new Box(
           header ?? [
-            ...(title !== undefined
-              ? [new Box(title, 'h3').class([ui.tw.text.heading, 'text-lg'])]
-              : []),
-            ...(description !== undefined
-              ? [new Box(description, 'p').class([ui.tw.text.body, 'm-0'])]
-              : []),
+            title !== undefined
+              ? new Box(title, 'h3').class([ui.tw.text.heading, 'text-lg'])
+              : null,
+            description !== undefined
+              ? new Box(description, 'p').class([ui.tw.text.body, 'm-0'])
+              : null,
           ],
           'header',
         ).class(ui.tw.card.header),

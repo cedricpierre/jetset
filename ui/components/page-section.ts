@@ -6,7 +6,7 @@ export class PageSection extends Box {
     super(
       [
         new Box(title, 'h2').class([ui.tw.text.heading, 'text-2xl']),
-        ...(description ? [new Box(description, 'p').class(ui.tw.text.body)] : []),
+        description ? new Box(description, 'p').class(ui.tw.text.body) : null,
         content,
       ],
       'section',

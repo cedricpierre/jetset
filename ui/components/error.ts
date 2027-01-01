@@ -20,7 +20,7 @@ export class ErrorPage extends Box {
         new Box(code, 'strong').class(ui.tw.typography.h1),
         new Box(title, 'h1').class(ui.tw.typography.h2),
         new Box(description, 'p').class(ui.tw.typography.p),
-        ...(action ? [action] : []),
+        action,
       ],
       'main',
     )

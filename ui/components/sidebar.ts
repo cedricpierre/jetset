@@ -11,8 +11,9 @@ export class Sidebar extends Box {
     this.class([
       ui.tw.sidebar.base,
       () => {
-        const key = toValue(width)
-        return ui.tw.sidebar.sizes[Object.hasOwn(ui.tw.sidebar.sizes, key) ? key : '16rem']
+        const sizes = ui.tw.sidebar.sizes
+        const widthClass = sizes[toValue(width)]
+        return typeof widthClass === 'string' ? widthClass : sizes['16rem']
       },
     ])
   }

@@ -10,10 +10,10 @@ export class Empty extends Box {
   ) {
     super(
       [
-        ...(icon ? [icon] : []),
+        icon,
         new Box(title, 'h3').class(ui.tw.empty.title),
         new Box(description, 'p').class(ui.tw.empty.description),
-        ...(action ? [action] : []),
+        action,
       ],
       'section',
     )

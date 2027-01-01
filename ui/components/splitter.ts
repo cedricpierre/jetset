@@ -8,11 +8,11 @@ export class Splitter extends Box {
     { orientation = 'horizontal' }: { orientation?: Value<keyof typeof ui.tw.splitter> } = {},
   ) {
     super([start, end])
-    const resolved = () => {
-      const key = toValue(orientation)
-      return Object.hasOwn(ui.tw.splitter, key) ? key : 'horizontal'
-    }
-    this.attr('role', 'group').attr('aria-orientation', resolved)
-    this.class(() => ui.tw.splitter[resolved()])
+    this.attr('role', 'group').attr('aria-orientation', () =>
+      toValue(orientation) === 'vertical' ? 'vertical' : 'horizontal',
+    )
+    this.class(() =>
+      toValue(orientation) === 'vertical' ? ui.tw.splitter.vertical : ui.tw.splitter.horizontal,
+    )
   }
 }

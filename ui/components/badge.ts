@@ -25,15 +25,22 @@ export class Badge extends Box {
       trailing,
     }: BadgeOptions = {},
   ) {
-    const leadingContent = () => {
-      const resolvedName = toValue(icon)
-      return toValue(dot)
-        ? new Box('', 'span').class([ui.tw.badge.dot.base, () => ui.tw.badge.dot[toValue(color)]])
-        : resolvedName
-          ? new Icon(resolvedName).class('text-current')
-          : leading
-    }
-    super([leadingContent, content, trailing], 'span')
+    super(
+      [
+        () => {
+          const iconName = toValue(icon)
+          if (toValue(dot))
+            return new Box('', 'span').class([
+              ui.tw.badge.dot.base,
+              () => ui.tw.badge.dot[toValue(color)],
+            ])
+          return iconName ? new Icon(iconName).class('text-current') : leading
+        },
+        content,
+        trailing,
+      ],
+      'span',
+    )
     this.class([
       ui.tw.badge.base,
       () => ui.tw.badge.sizes[toValue(size)],

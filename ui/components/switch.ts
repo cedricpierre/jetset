@@ -48,15 +48,13 @@ export class Switch extends Box {
         input,
         control,
         () => {
-          const resolvedLabel = toValue(label)
-          const resolvedDescription = toValue(description)
-          return resolvedLabel || resolvedDescription
+          const title = toValue(label)
+          const details = toValue(description)
+          return title || details
             ? new Box(
                 [
-                  resolvedLabel ? new Box(resolvedLabel, 'span').class(ui.tw.text.label) : null,
-                  resolvedDescription
-                    ? new Box(resolvedDescription, 'span').class(ui.tw.switch.description)
-                    : null,
+                  title ? new Box(title, 'span').class(ui.tw.text.label) : null,
+                  details ? new Box(details, 'span').class(ui.tw.switch.description) : null,
                 ],
                 'span',
               ).class('grid gap-0.5')

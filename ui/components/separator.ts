@@ -6,12 +6,12 @@ export class Separator extends Box {
     orientation = 'horizontal',
   }: { orientation?: Value<keyof typeof ui.tw.separator> } = {}) {
     super('', 'div')
-    const resolved = () => {
-      const key = toValue(orientation)
-      return Object.hasOwn(ui.tw.separator, key) ? key : 'horizontal'
-    }
     this.attr('role', 'separator')
-    this.attr('aria-orientation', resolved)
-    this.class(() => ui.tw.separator[resolved()])
+    this.attr('aria-orientation', () =>
+      toValue(orientation) === 'vertical' ? 'vertical' : 'horizontal',
+    )
+    this.class(() =>
+      toValue(orientation) === 'vertical' ? ui.tw.separator.vertical : ui.tw.separator.horizontal,
+    )
   }
 }

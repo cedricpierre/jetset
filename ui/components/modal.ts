@@ -21,18 +21,16 @@ export class Modal extends Dialog {
     }: ModalOptions = {},
   ) {
     const body = [
-      ...(title ? [new Box(title, 'h2').class([ui.tw.text.heading, 'text-xl'])] : []),
-      ...(description ? [new Box(description, 'p').class(ui.tw.text.body)] : []),
+      title ? new Box(title, 'h2').class([ui.tw.text.heading, 'text-xl']) : null,
+      description ? new Box(description, 'p').class(ui.tw.text.body) : null,
       content,
-      ...(onClose
-        ? [
-            new Box('×', 'button')
-              .attr('type', 'button')
-              .attr('aria-label', closeLabel)
-              .class(ui.tw.navigation.item)
-              .on('click', onClose),
-          ]
-        : []),
+      onClose
+        ? new Box('×', 'button')
+            .attr('type', 'button')
+            .attr('aria-label', closeLabel)
+            .class(ui.tw.navigation.item)
+            .on('click', onClose)
+        : null,
     ]
     super(body)
     this.attr('aria-label', label)

@@ -54,8 +54,8 @@ export class RadioGroup extends Box {
             [
               new Box(text, 'span').class(ui.tw.text.label),
               () => {
-                const resolvedValue = toValue(itemDescription)
-                return resolvedValue ? new Box(resolvedValue, 'small').class(ui.tw.text.body) : null
+                const details = toValue(itemDescription)
+                return details ? new Box(details, 'small').class(ui.tw.text.body) : null
               },
             ],
             'span',
@@ -71,14 +71,12 @@ export class RadioGroup extends Box {
     super(
       [
         () => {
-          const resolvedValue = toValue(label)
-          return resolvedValue ? new Box(resolvedValue, 'legend').class(ui.tw.text.label) : null
+          const legend = toValue(label)
+          return legend ? new Box(legend, 'legend').class(ui.tw.text.label) : null
         },
         () => {
-          const resolvedValue = toValue(description)
-          return resolvedValue
-            ? new Box(resolvedValue, 'p').class(ui.tw.radioGroup.description)
-            : null
+          const details = toValue(description)
+          return details ? new Box(details, 'p').class(ui.tw.radioGroup.description) : null
         },
         ...items,
       ],

@@ -45,18 +45,14 @@ export class Avatar extends Box {
           )
         },
         () => {
-          const resolvedValue = toValue(chip)
-          return resolvedValue
-            ? new Box('', 'span').class([
-                ui.tw.avatar.chip,
-                ui.tw.avatar.chipColors[
-                  typeof resolvedValue === 'string' &&
-                  Object.hasOwn(ui.tw.avatar.chipColors, resolvedValue)
-                    ? resolvedValue
-                    : 'success'
-                ],
-              ])
-            : null
+          const indicator = toValue(chip)
+          if (!indicator) return null
+          const colors = ui.tw.avatar.chipColors
+          const colorClass = typeof indicator === 'string' ? colors[indicator] : undefined
+          return new Box('', 'span').class([
+            ui.tw.avatar.chip,
+            typeof colorClass === 'string' ? colorClass : colors.success,
+          ])
         },
       ],
       'span',
