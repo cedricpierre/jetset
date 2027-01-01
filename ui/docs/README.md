@@ -14,13 +14,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
 
 Open `/ui/`. The overview, searchable catalog and component references are hash routes, so direct links work on GitHub Pages. Tailwind's existing browser compiler and Highlight.js are bundled locally for the documentation only; the distributed Jetset runtime still has zero third-party runtime dependencies. When editing only UI source, `bun run build:ui` assembles these documentation assets.
 
+## Styling
+
+Load `theme.css` in the UI HTML before the application script, and keep the Tailwind utility configuration in `index.html` when hosting the examples elsewhere. CSS variables are the source of truth for the design tokens; `designTokens` contains CSS variable references only. Theme scopes use `data-theme` and optional explicit overrides. No JavaScript initialization is required.
+
 ## Add a component
 
 1. Export the widget from `ui/components/index.js` and add it to the relevant category in `catalog.js`.
 2. Add a `define(signature, description, controls, create, notes?)` entry in the corresponding `examples/` file. Do not write a separate page or route.
 3. Use `text`, `choice`, `flag`, `number` and recipe-derived controls. The playground owns their reactive references and passes them directly to the factory. For structural constructor parameters (e.g. heading level or PIN length), mark the control as structural; the playground then reads it as a literal and rebuilds the preview only when needed.
-4. Return fresh Jetset content from `create(props)`. Import component classes via the `UI` namespace and native widgets from the public entry, so the displayed factory source is also runnable. Keep application callbacks and complex sample content explicit. Never claim a component supports options that it does not.
-5. The generated page includes the live preview, constructor controls, the actual factory plus current values as highlighted JavaScript, the constructor signature, and any notes or previously authored examples. Controls can also target nested sample content. Label construction-time parameters honestly and do not pretend event callbacks or complex objects are ordinary enum options.
+4. Return fresh Jetset content from `create(props)`. Import component classes via the `UI` namespace and native widgets from the public entry. Use a parenthesized arrow with an expression body or a block with a final top-level return. Keep the factory private to the playground. Keep application callbacks and complex sample content explicit. Never claim a component supports options that it does not.
+5. The generated page includes the live preview, constructor controls, direct constructor calls with current values as highlighted JavaScript (no factory, named imports from the framework and local UI entry), the constructor signature, and any notes or previously authored examples. Controls can also target nested sample content. Label construction-time parameters honestly and do not pretend event callbacks or complex objects are ordinary enum options.
+
+Construction-time controls are shown as literals; other controls use caller-owned reactive references. The copied code is a standalone snapshot and does not include preview rebuild machinery. Jetset UI is source code in this repository, not a separate npm package; the local `./components/index.js` import assumes the UI files are present.
 
 Existing detailed examples in `pages/*-reference.js` and the individual reference files remain supplemental. Do not duplicate the common page layout.
 

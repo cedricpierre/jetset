@@ -1,0 +1,65 @@
+/* Default palette and scoped dark mode. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ui-color-canvas: #101113;
+  --ui-color-surface: #17191c;
+  --ui-color-raised: #202327;
+  --ui-color-subtle: #292d32;
+  --ui-color-line: #343940;
+  --ui-color-text: #f4f4f5;
+  --ui-color-muted: #a1a1aa;
+  --ui-color-faint: #71717a;
+  --ui-color-primary: #34d399;
+  --ui-color-primaryHover: #6ee7b7;
+  --ui-color-primarySoft: #12352b;
+  --ui-color-secondary: #a78bfa;
+  --ui-color-success: #34d399;
+  --ui-color-info: #38bdf8;
+  --ui-color-warning: #fbbf24;
+  --ui-color-error: #fb7185;
+  --ui-color-white: #ffffff;
+  --ui-color-black: #09090b;
+}
+
+:root {
+  --ui-radius-small: 0.5rem;
+  --ui-radius-control: 0.65rem;
+  --ui-radius-card: 0.9rem;
+  --ui-radius-large: 1.25rem;
+  --ui-radius-pill: 9999px;
+  --ui-font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ui-space-xsmall: 0.35rem;
+  --ui-space-small: 0.65rem;
+  --ui-space-medium: 1rem;
+  --ui-space-large: 1.5rem;
+  --ui-space-xlarge: 2rem;
+  --ui-shadow-card: 0 12px 35px rgb(0 0 0 / 0.22);
+  --ui-shadow-overlay: 0 24px 80px rgb(0 0 0 / 0.5);
+  --ui-focus-outline: 2px solid var(--ui-color-primary);
+  --ui-focus-outlineOffset: 2px;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --ui-color-canvas: #ffffff;
+  --ui-color-surface: #f9fafb;
+  --ui-color-raised: #f3f4f6;
+  --ui-color-subtle: #e5e7eb;
+  --ui-color-line: #d1d5db;
+  --ui-color-text: #18181b;
+  --ui-color-muted: #52525b;
+  --ui-color-faint: #71717a;
+  --ui-color-primaryHover: #047857;
+  --ui-color-primarySoft: #d1fae5;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ui-color-canvas);
+  color: var(--ui-color-text);
+  font-family: var(--ui-font-sans);
+}

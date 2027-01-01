@@ -40,3 +40,7 @@ The current effect cursor, per-flush counters, LIS algorithm, specific Maps and 
 ## Unresolved design questions
 
 HTML boolean presence is handled centrally by `attr()`; historical modifier inconsistency is recorded in the [audit](engineering-audit.md). Native form resets, SSR/hydration and additional routing features are not implemented contracts.
+
+## D10 clarification: CSS-owned UI theme
+
+Approved by the maintainer on Jan 1, 2027. Static token values, default body styling and mode palettes belong to `ui/theme.css`. JavaScript recipes and `designTokens` reference those CSS variables; components may bind explicit scoped overrides but must not initialize global theme state. The HTML host loads the stylesheet normally and Tailwind utilities reference the tokens through inline aliases.

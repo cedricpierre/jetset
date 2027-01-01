@@ -1,57 +1,49 @@
-const color = {
-  canvas: '#101113',
-  surface: '#17191c',
-  raised: '#202327',
-  subtle: '#292d32',
-  line: '#343940',
-  text: '#f4f4f5',
-  muted: '#a1a1aa',
-  faint: '#71717a',
-  primary: '#34d399',
-  primaryHover: '#6ee7b7',
-  primarySoft: '#12352b',
-  secondary: '#a78bfa',
-  success: '#34d399',
-  info: '#38bdf8',
-  warning: '#fbbf24',
-  error: '#fb7185',
-  white: '#ffffff',
-  black: '#09090b',
-}
-
-const radius = {
-  small: '0.5rem',
-  control: '0.65rem',
-  card: '0.9rem',
-  large: '1.25rem',
-  pill: '9999px',
-}
-
-const font = {
-  sans: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-  mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-}
-
-const focus = {
-  outline: `2px solid ${color.primary}`,
-  outlineOffset: '2px',
-}
-
 export const designTokens = Object.freeze({
-  color,
-  radius,
-  font,
-  focus,
+  color: {
+    canvas: 'var(--ui-color-canvas)',
+    surface: 'var(--ui-color-surface)',
+    raised: 'var(--ui-color-raised)',
+    subtle: 'var(--ui-color-subtle)',
+    line: 'var(--ui-color-line)',
+    text: 'var(--ui-color-text)',
+    muted: 'var(--ui-color-muted)',
+    faint: 'var(--ui-color-faint)',
+    primary: 'var(--ui-color-primary)',
+    primaryHover: 'var(--ui-color-primaryHover)',
+    primarySoft: 'var(--ui-color-primarySoft)',
+    secondary: 'var(--ui-color-secondary)',
+    success: 'var(--ui-color-success)',
+    info: 'var(--ui-color-info)',
+    warning: 'var(--ui-color-warning)',
+    error: 'var(--ui-color-error)',
+    white: 'var(--ui-color-white)',
+    black: 'var(--ui-color-black)',
+  },
+  radius: {
+    small: 'var(--ui-radius-small)',
+    control: 'var(--ui-radius-control)',
+    card: 'var(--ui-radius-card)',
+    large: 'var(--ui-radius-large)',
+    pill: 'var(--ui-radius-pill)',
+  },
+  font: {
+    sans: 'var(--ui-font-sans)',
+    mono: 'var(--ui-font-mono)',
+  },
   space: {
-    xsmall: '0.35rem',
-    small: '0.65rem',
-    medium: '1rem',
-    large: '1.5rem',
-    xlarge: '2rem',
+    xsmall: 'var(--ui-space-xsmall)',
+    small: 'var(--ui-space-small)',
+    medium: 'var(--ui-space-medium)',
+    large: 'var(--ui-space-large)',
+    xlarge: 'var(--ui-space-xlarge)',
   },
   shadow: {
-    card: '0 12px 35px rgb(0 0 0 / 0.22)',
-    overlay: '0 24px 80px rgb(0 0 0 / 0.5)',
+    card: 'var(--ui-shadow-card)',
+    overlay: 'var(--ui-shadow-overlay)',
+  },
+  focus: {
+    outline: 'var(--ui-focus-outline)',
+    outlineOffset: 'var(--ui-focus-outlineOffset)',
   },
 })
 
@@ -314,7 +306,7 @@ export const ui = Object.freeze({
     },
     themeMode: {
       dark: 'dark bg-canvas text-text',
-      light: 'light bg-white text-zinc-900',
+      light: 'light bg-canvas text-text',
     },
     tree: 'm-0 grid list-none gap-1 p-0',
     commandPalette:
@@ -699,14 +691,3 @@ export const ui = Object.freeze({
       'h-auto p-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-text hover:file:bg-subtle',
   },
 })
-
-export function installTheme() {
-  const root = document.documentElement
-  for (const [name, value] of Object.entries(color))
-    root.style.setProperty(`--ui-color-${name}`, value)
-  root.style.setProperty('--ui-radius-control', radius.control)
-  root.style.setProperty('--ui-radius-card', radius.card)
-  root.style.setProperty('--ui-font-sans', font.sans)
-  root.style.setProperty('--ui-font-mono', font.mono)
-  document.body.classList.add('m-0', 'min-h-screen', 'bg-canvas', 'font-sans', 'text-text')
-}

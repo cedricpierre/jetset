@@ -1,6 +1,7 @@
 import { Box, Widget } from '../../../dist/index.js'
 import { Table } from '../../components/index.js'
 import { CodeBlock } from '../code-block.js'
+import { supplementarySource } from '../example-source.js'
 import { Playground } from '../playground.js'
 
 function section(title, content, description) {
@@ -54,9 +55,7 @@ export class ComponentDocsPage extends Widget {
               title,
               new Box([
                 new Box(create()).class('docs-preview docs-supplementary'),
-                new CodeBlock(
-                  `${imports}\n\nconst example = ${create.toString().replace(/^ {6}/gm, '')}\n\nexample()`,
-                ),
+                new CodeBlock(supplementarySource(create, imports)),
               ]).class('docs-playground'),
               description,
             ),

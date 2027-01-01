@@ -6,9 +6,10 @@
     <meta name="theme-color" content="#101113" />
     <meta name="description" content="Jetset UI — native, token-driven component documentation." />
     <title>Jetset UI — Native component library</title>
+    <link rel="stylesheet" href="./theme.css" />
     <script src="./generated/tailwind.js"></script>
     <style type="text/tailwindcss">
-      @theme {
+      @theme inline {
         --color-canvas: var(--ui-color-canvas);
         --color-surface: var(--ui-color-surface);
         --color-raised: var(--ui-color-raised);
@@ -27,13 +28,13 @@
         --color-error: var(--ui-color-error);
         --font-sans: var(--ui-font-sans);
         --font-mono: var(--ui-font-mono);
-        --radius-small: 0.5rem;
+        --radius-small: var(--ui-radius-small);
         --radius-control: var(--ui-radius-control);
         --radius-card: var(--ui-radius-card);
-        --radius-large: 1.25rem;
-        --radius-pill: 9999px;
-        --shadow-card: 0 12px 35px rgb(0 0 0 / 0.22);
-        --shadow-overlay: 0 24px 80px rgb(0 0 0 / 0.5);
+        --radius-large: var(--ui-radius-large);
+        --radius-pill: var(--ui-radius-pill);
+        --shadow-card: var(--ui-shadow-card);
+        --shadow-overlay: var(--ui-shadow-overlay);
       }
     </style>
     <link rel="stylesheet" href="./docs/styles.css" />

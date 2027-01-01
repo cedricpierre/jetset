@@ -100,7 +100,10 @@ export const layout = {
       start: text('First panel'),
       end: text('Second panel'),
     },
-    ({ start, end, ...options }) => new UI.Splitter(new UI.Card(start), new UI.Card(end), options),
+    ({ orientation, start, end }) =>
+      new UI.Splitter(new UI.Card(start), new UI.Card(end), {
+        orientation,
+      }),
     'This layout does not implement draggable resizing.',
   ),
   Theme: define(

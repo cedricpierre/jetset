@@ -1,11 +1,10 @@
 :root {
-  color-scheme: dark;
-  --docs-bg: #101113;
+  --docs-bg: var(--ui-color-canvas);
   --docs-panel: #181a1e;
-  --docs-muted: #a1a1aa;
+  --docs-muted: var(--ui-color-muted);
   --docs-line: #30343a;
-  --docs-green: #34d399;
-  --docs-ink: #f4f4f5;
+  --docs-green: var(--ui-color-primary);
+  --docs-ink: var(--ui-color-text);
   font-family: var(--ui-font-sans, system-ui, sans-serif);
 }
 

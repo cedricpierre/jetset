@@ -18,7 +18,6 @@ import {
   EditorToolbar,
   FormField,
   Heading,
-  installTheme,
   PageHero,
   Paragraph,
   PricingPlan,
@@ -47,7 +46,6 @@ import {
 export class StudioApp extends Widget {
   constructor() {
     super()
-    installTheme()
     this.activeTab = reactive('Overview')
   }
 
