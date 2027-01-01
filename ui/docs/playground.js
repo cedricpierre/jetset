@@ -1,5 +1,6 @@
 import { batch, Box, Input, Option, reactive, Select, Widget } from '../../dist/index.js'
 import { CodeBlock } from './code-block.js'
+import { playgroundSource } from './example-source.js'
 
 function displayValue(value) {
   if (Array.isArray(value)) return value.length ? value.join(', ') : 'None'
@@ -52,31 +53,6 @@ export function previewContent(example, state) {
       ...state,
       ...Object.fromEntries(structural.map(([name]) => [name, state[name].value])),
     })
-}
-
-export function playgroundSource(example, state) {
-  const entries = Object.entries(example.controls)
-  const declarations = entries
-    .map(([name]) => `  ${name}: reactive(${JSON.stringify(state[name].value)}),`)
-    .join('\n')
-  const structural = entries.filter(([, control]) => control.structural)
-  const args = structural.length
-    ? `{ ...props, ${structural.map(([name]) => `${name}: props.${name}.value`).join(', ')} }`
-    : 'props'
-  return [
-    "import { Application, Box, reactive } from '@jetset/jetset'",
-    "import * as UI from './components/index.js'",
-    '',
-    'const props = {',
-    declarations,
-    '}',
-    '',
-    `const create = ${example.create.toString()}`,
-    '',
-    `const example = ${structural.length ? '() => ' : ''}create(${args})`,
-    'UI.installTheme()',
-    "new Application(example).mount('#app')",
-  ].join('\n')
 }
 
 export class Playground extends Widget {

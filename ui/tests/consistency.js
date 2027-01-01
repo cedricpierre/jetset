@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { reactive } from '../../dist/index.js'
+import { Box, reactive, Widget } from '../../dist/index.js'
 import { Alert } from '../components/alert.js'
 import { AuthForm } from '../components/auth-form.js'
 import { Avatar } from '../components/avatar.js'
@@ -32,9 +32,10 @@ import { ui } from '../components/theme.js'
 import { Toggle } from '../components/toggle.js'
 import { groups } from '../docs/catalog.js'
 import { componentDetails, componentPages, componentPath } from '../docs/component-pages.js'
+import { playgroundSource, supplementarySource } from '../docs/example-source.js'
 import { examples } from '../docs/examples/index.js'
 import { ComponentsIndexPage } from '../docs/pages/components-index.js'
-import { Playground, playgroundSource } from '../docs/playground.js'
+import { Playground } from '../docs/playground.js'
 import { highlight } from '../generated/highlight.js'
 
 class TestElement extends EventTarget {
@@ -907,6 +908,62 @@ run(
     }
   },
 )
+
+run('all playground and supplementary snippets use direct, runnable constructors', () => {
+  class Application {
+    constructor(content) {
+      assert.ok(content instanceof Widget)
+    }
+
+    mount(selector) {
+      assert.equal(selector, '#app')
+    }
+  }
+
+  const core = { Application, Box, reactive }
+  const ui = { ...components, installTheme: () => {} }
+  const check = (source) => {
+    assert.ok(!source.includes('const create ='))
+    assert.ok(!source.includes('create(props)'))
+    assert.ok(!source.includes('import * as UI'))
+    assert.ok(source.includes('const example = new '))
+    const names = []
+    const values = []
+    const body = source.replace(
+      /^import \{ ([^}]+) \} from '([^']+)'$/gm,
+      (_, imports, path) => {
+        const exports = path === '@jetset/jetset' ? core : ui
+        for (const name of imports.split(', ')) {
+          assert.ok(Object.hasOwn(exports, name), `Missing import: ${name}`)
+          names.push(name)
+          values.push(exports[name])
+        }
+        return ''
+      },
+    )
+    // Execute the displayed construction body with the real exports, but
+    // replace mounting and theme installation for this simulated DOM.
+    new Function(...names, body)(...values)
+  }
+  for (const example of Object.values(examples)) {
+    const state = new Playground(example).state
+    check(playgroundSource(example, state))
+  }
+  for (const details of Object.values(componentDetails)) {
+    for (const { title, create, imports } of details.examples ?? []) {
+      if (title !== 'Usage') check(supplementarySource(create, imports))
+    }
+  }
+  const splitter = new Playground(examples.Splitter)
+  const source = playgroundSource(examples.Splitter, splitter.state)
+  assert.ok(source.includes('const orientation = reactive("horizontal")'))
+  assert.ok(source.includes('new Splitter(new Card(start), new Card(end), {\n  orientation,\n})'))
+  const calendar = new Playground(examples.Calendar)
+  calendar.state.days.value = 28
+  const structural = playgroundSource(examples.Calendar, calendar.state)
+  assert.ok(structural.includes('days: 28,'))
+  assert.ok(!structural.includes('reactive(28)'))
+})
 
 run('highlight.js escapes source and returns syntax markup', () => {
   const source = 'const text = "<img onerror=alert(1)>"'
