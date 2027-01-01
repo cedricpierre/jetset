@@ -121,7 +121,10 @@ class Quickstart extends Widget {
               .on('click', () => void this.copySource())
               .class('copy-source'),
           ]).class('editor-bar'),
-          new Box(new HighlightedSource(this.source, () => this.active.value.split('.').pop()), 'pre').class('code'),
+          new Box(
+            new HighlightedSource(this.source, () => this.active.value.split('.').pop()),
+            'pre',
+          ).class('code'),
           new Box([
             new Text(this.status).attr('aria-live', 'polite'),
             new Box('Download file', 'a')
@@ -183,9 +186,7 @@ function example(title, description, create) {
     new Heading(title, 2),
     new Paragraph(description).class('example-note'),
     new Box([
-      new Box(new Box(new HighlightedSource(create.toString()), 'pre').class('code')).class(
-        'editor',
-      ),
+      new Box(new Box(new HighlightedSource(create.toString()), 'pre').class('code')).class('editor'),
       new Box(create()).class('editor example-preview'),
     ]).class('example-grid'),
   ]).class('quickstart')
