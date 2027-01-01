@@ -186,7 +186,9 @@ function example(title, description, create) {
     new Heading(title, 2),
     new Paragraph(description).class('example-note'),
     new Box([
-      new Box(new Box(new HighlightedSource(create.toString()), 'pre').class('code')).class('editor'),
+      new Box(new Box(new HighlightedSource(create.toString()), 'pre').class('code')).class(
+        'editor',
+      ),
       new Box(create()).class('editor example-preview'),
     ]).class('example-grid'),
   ]).class('quickstart')
@@ -329,4 +331,3 @@ new Application([
     link('Source code', repository),
   ]).class('site-footer'),
 ]).mount('#app')
-
