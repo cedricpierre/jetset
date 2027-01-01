@@ -10,6 +10,8 @@ import {
 import { Button } from './button.js'
 import { ui } from './theme.js'
 
+let nextTabGroup = 0
+
 export interface TabItem {
   label: Content
   value: string
@@ -38,6 +40,7 @@ export class Tabs extends Box {
     }: TabsOptions = {},
   ) {
     const selection = typeof active === 'function' || isReactive(active) ? active : reactive(active)
+    const group = ++nextTabGroup
     const tabs = items.map((item, index) => {
       const selected = () => item.value === toValue(selection)
       const isDisabled = () =>
@@ -48,11 +51,24 @@ export class Tabs extends Box {
         size: 'sm',
         disabled: isDisabled,
       })
-        .attr('id', item.id ?? `jetset-tab-${index + 1}`)
+        .attr('id', item.id ?? `jetset-tab-${group}-${index + 1}`)
         .attr('role', 'tab')
-        .attr('aria-controls', item.panelId ?? `jetset-tab-panel-${index + 1}`)
+        .attr('aria-controls', item.panelId ?? `jetset-tab-panel-${group}-${index + 1}`)
         .attr('aria-selected', selected)
-        .attr('tabindex', () => (selected() ? 0 : -1))
+        .attr('tabindex', () => {
+          if (isDisabled()) return -1
+          const excluded = toValue(disabled)
+          const activeTab = items.find(
+            (tab) =>
+              tab.value === toValue(selection) &&
+              !toValue(tab.disabled) &&
+              !excluded.includes(tab.value),
+          )
+          const firstEnabled =
+            activeTab ??
+            items.find((tab) => !toValue(tab.disabled) && !excluded.includes(tab.value))
+          return firstEnabled === item ? 0 : -1
+        })
         .class([
           ui.tw.navigation.item,
           () => (selected() ? ui.tw.tabs.variants[toValue(variant)]?.active : ''),
@@ -67,6 +83,25 @@ export class Tabs extends Box {
     super(tabs, 'div')
     this.attr('role', 'tablist').attr('aria-label', label)
     this.attr('aria-orientation', orientation)
+    this.on('keydown', (event) => {
+      const enabled = tabs
+        .map((tab) => tab.element)
+        .filter((element): element is HTMLButtonElement => Boolean(element && !element.disabled))
+      const index = enabled.findIndex((element) => element === event.target)
+      if (index < 0) return
+      const vertical = toValue(orientation) === 'vertical'
+      let next: number
+      if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = enabled.length - 1
+      else if (event.key === (vertical ? 'ArrowDown' : 'ArrowRight'))
+        next = (index + 1) % enabled.length
+      else if (event.key === (vertical ? 'ArrowUp' : 'ArrowLeft'))
+        next = (index + enabled.length - 1) % enabled.length
+      else return
+      event.preventDefault()
+      enabled[next]?.focus()
+      enabled[next]?.click()
+    })
     this.data('variant', variant)
     this.class([
       ui.tw.tabs.base,

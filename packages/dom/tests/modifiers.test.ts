@@ -1388,3 +1388,29 @@ test('attributes follow nested refs, derived refs and getters across forwarded r
   expect(second.getAttribute('title')).toBe('remounted')
   widget.unmount()
 })
+
+test('generates distinct IDs without randomUUID and preserves explicit IDs', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: {} })
+  try {
+    const first = new Box().id()
+    const second = new Box().id()
+    const explicit = new Box().id('explicit')
+    first.mountTo(parent)
+    second.mountTo(parent)
+    explicit.mountTo(parent)
+    const id = first.element?.getAttribute('id')
+    expect(id).toBeTruthy()
+    expect(second.element?.getAttribute('id')).not.toBe(id)
+    expect(explicit.element?.getAttribute('id')).toBe('explicit')
+    first.unmount()
+    first.mountTo(parent)
+    expect(first.element?.getAttribute('id')).toBe(id)
+    first.unmount()
+    second.unmount()
+    explicit.unmount()
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor)
+    else Reflect.deleteProperty(globalThis, 'crypto')
+  }
+})

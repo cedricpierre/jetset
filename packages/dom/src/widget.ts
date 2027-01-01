@@ -19,6 +19,8 @@ type WidgetTag<E extends HTMLElement> = HTMLElement extends E
       [K in keyof HTMLElementTagNameMap]: HTMLElementTagNameMap[K] extends E ? K : never
     }[keyof HTMLElementTagNameMap]
 
+let nextFallbackId = 0
+
 type Handler = {
   name: string
   callback: EventListener
@@ -58,7 +60,10 @@ export abstract class Widget<E extends HTMLElement = HTMLElement> extends BoundE
   }
 
   id(value?: Value<string>): this {
-    return this.attr('id', value ?? crypto.randomUUID())
+    return this.attr(
+      'id',
+      value ?? globalThis.crypto?.randomUUID?.() ?? `jetset-id-${++nextFallbackId}`,
+    )
   }
 
   attr(name: string, value: Value<string | number | boolean | null | undefined>): this {
