@@ -43,6 +43,8 @@ Documentation asset clarification (Jan 1, 2027): maintainer-approved Tailwind an
 
 Static hosting clarification (Jan 1, 2027): the maintainer approved moving the homepage to the repository root alongside `quickstart/` and `ui/`, removing the site assembly script. Local and deployed paths match. GitHub Actions stages only public assets and the compiled browser bundle for Pages; it must not upload the whole repository.
 
+UI documentation: each component keeps its playground and optional reference sections together in `ui/docs/components/<component-slug>.js`. The catalog supplies the categories and routes, and `ui/docs/pages/` holds standalone views and the shared component template. See the [UI documentation authoring guide](../ui/docs/README.md).
+
 The current effect cursor, per-flush counters, LIS algorithm, specific Maps and WeakMaps, lazy registry representation and helper names are valid implementations, not immutable architecture. They may change with a simpler design or measured benefit if the documented behavior and ownership remain intact. Do not introduce a second implementation to avoid touching the first.
 
 ## Unresolved design questions

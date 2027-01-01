@@ -48,18 +48,16 @@ export class ComponentDocsPage extends Widget {
           'docs-page-heading',
         ),
         section('Usage', new Playground(playground)),
-        ...examples
-          .filter(({ title }) => title !== 'Usage')
-          .map(({ title, description, create, imports }) =>
-            section(
-              title,
-              new Box([
-                new Box(create()).class('docs-preview docs-supplementary'),
-                new CodeBlock(supplementarySource(create, imports)),
-              ]).class('docs-playground'),
-              description,
-            ),
+        ...examples.map(({ title, description, create, imports }) =>
+          section(
+            title,
+            new Box([
+              new Box(create()).class('docs-preview docs-supplementary'),
+              new CodeBlock(supplementarySource(create, imports)),
+            ]).class('docs-playground'),
+            description,
           ),
+        ),
         section(
           'API',
           new Box([
@@ -102,8 +100,6 @@ export class ComponentDocsPage extends Widget {
 
 export function componentPage(details) {
   return class extends ComponentDocsPage {
-    static details = details
-
     constructor() {
       super(details)
     }
