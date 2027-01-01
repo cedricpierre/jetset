@@ -1075,3 +1075,49 @@ test('mounts and trims only the changed tail without scanning DOM siblings', () 
     list.unmount()
   }
 })
+
+test('adjacent and distant swaps move only the exchanged nodes and preserve surrounding content', () => {
+  const values = reactive([1, 2, 3, 4, 5])
+  const list = new Box(['[', values.map((value) => new Text(String(value))), ']'])
+  list.mountTo(parent)
+  try {
+    operations.moves = 0
+    values.value = [1, 3, 2, 4, 5]
+    expect(parent.textContent).toBe('[13245]')
+    expect(operations.moves).toBe(1)
+    operations.moves = 0
+    values.value = [5, 3, 2, 4, 1]
+    expect(parent.textContent).toBe('[53241]')
+    expect(operations.moves).toBe(2)
+    values.value = [1, 4, 2, 3, 5]
+    expect(parent.textContent).toBe('[14235]')
+  } finally {
+    list.unmount()
+  }
+})
+
+test('middle deletions dispose only removed fragments without moving survivors', () => {
+  const values = reactive([1, 2, 3, 4, 5])
+  const labels: Text[] = []
+  const list = new Box(
+    values.map((value) => {
+      const label = new Text(String(value))
+      labels.push(label)
+      return [label, '.']
+    }),
+  )
+  list.mountTo(parent)
+  try {
+    const last = labels[4]?.element
+    operations.moves = 0
+    values.value.splice(1, 3)
+    expect(parent.textContent).toBe('1.5.')
+    expect(operations.moves).toBe(0)
+    expect(labels.slice(1, 4).every((label) => !label.element)).toBe(true)
+    expect(labels[4]?.element).toBe(last)
+    values.value.reverse()
+    expect(parent.textContent).toBe('5.1.')
+  } finally {
+    list.unmount()
+  }
+})

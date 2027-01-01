@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
 
-import { isReactive, isWritableReactive, type MappedEntry, reactive, watch } from '../src/index.js'
+import {
+  batch,
+  isReactive,
+  isWritableReactive,
+  type MappedEntry,
+  reactive,
+  watch,
+} from '../src/index.js'
 
 test('retains keyed entries and their writable nested bindings across immutable replacement', () => {
   const first = {
@@ -399,6 +406,70 @@ test('keyed record views follow own properties including frozen and replaced fie
     expect(values.value[0]?.optional).toBe('again')
     expect(optional.value).toBe('again')
     expect(view.optional).toBe(optional)
+  } finally {
+    stop()
+  }
+})
+
+test('keyed tail changes reuse retained array slots and keep ID dependencies live', () => {
+  let reads = 0
+  const source = new Proxy([{ id: 1 }, { id: 2 }], {
+    get(target, key, receiver) {
+      if (key === '0') reads++
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  const values = reactive(source)
+  let created = 0
+  let rendered: number[] = []
+  const stop = values
+    .map(() => ++created, 'id')
+    .subscribe((entries) => {
+      rendered = entries.map((entry) => entry.content)
+    })
+  try {
+    reads = 0
+    values.value.push({ id: 3 })
+    values.value.pop()
+    expect(reads).toBe(0)
+    const first = values.value[0]
+    if (!first) throw new Error('missing row')
+    first.id = 4
+    expect(rendered).toEqual([4, 2])
+    expect(() => values.value.push({ id: 4 })).toThrow('Duplicate mapping key')
+    values.value.pop()
+    values.value.push({ id: 3 })
+    expect(rendered).toEqual([4, 2, 5])
+  } finally {
+    stop()
+  }
+})
+
+test('key changes batched with an append or truncation preserve the right identities', () => {
+  const values = reactive([{ id: 1 }, { id: 2 }])
+  let created = 0
+  let rendered: number[] = []
+  const stop = values
+    .map(() => ++created, 'id')
+    .subscribe((entries) => {
+      rendered = entries.map((entry) => entry.content)
+    })
+  try {
+    const first = values.value[0]
+    if (!first) throw new Error('missing row')
+    batch(() => {
+      first.id = 3
+      values.value.push({ id: 1 })
+    })
+    expect(rendered).toEqual([3, 2, 1])
+    batch(() => {
+      const removed = values.value.pop()
+      if (removed) removed.id = 3
+    })
+    values.value.push({ id: 1 })
+    expect(rendered).toEqual([3, 2, 4])
+    values.value.reverse()
+    expect(rendered).toEqual([4, 2, 3])
   } finally {
     stop()
   }

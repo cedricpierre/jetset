@@ -48,6 +48,29 @@ function stablePositions(
   return stable
 }
 
+// A swap needs one move for adjacent rows and two otherwise. Fragments
+// and permutations with any other changed position use the general LIS path.
+function swapRows(
+  old: readonly MappedEntry<Content>[],
+  entries: readonly MappedEntry<Content>[],
+  first: number,
+  last: number,
+  rows: Map<MappedEntry<Content>, MountedRange>,
+  parent: Node,
+): boolean {
+  const a = old[first]
+  const b = old[last]
+  if (!a || !b || a !== entries[last] || b !== entries[first]) return false
+  for (let i = first + 1; i < last; i++) if (old[i] !== entries[i]) return false
+  const left = rows.get(a)
+  const right = rows.get(b)
+  if (!left || !right || left.first !== left.last || right.first !== right.last) return false
+  const after = right.last.nextSibling
+  parent.insertBefore(right.first, left.first)
+  if (last > first + 1) parent.insertBefore(left.first, after)
+  return true
+}
+
 export function mountMapped(
   mapping: Mapped<Content>,
   parent: Node,
@@ -79,19 +102,38 @@ export function mountMapped(
 
       // A failed mount invalidates the known order until a full reconciliation succeeds.
       previous = undefined
-      if (old && prefix === shared) {
-        for (let i = prefix; i < old.length; i++) {
-          const entry = old[i]
-          if (!entry) continue
-          rows.get(entry)?.dispose()
-          rows.delete(entry)
+      if (old) {
+        let suffix = 0
+        while (
+          suffix < shared - prefix &&
+          old[old.length - 1 - suffix] === entries[entries.length - 1 - suffix]
+        )
+          suffix++
+
+        // Append, truncate or remove one contiguous block without scanning DOM siblings.
+        if (prefix === old.length || prefix + suffix === entries.length) {
+          for (let i = prefix; i < old.length - suffix; i++) {
+            const entry = old[i]
+            if (!entry) continue
+            rows.get(entry)?.dispose()
+            rows.delete(entry)
+          }
+          if (prefix === old.length) {
+            for (let i = prefix; i < entries.length; i++) {
+              const entry = entries[i]
+              if (entry) rows.set(entry, mount(entry.content, parent, end))
+            }
+          }
+          previous = entries
+          return
         }
-        for (let i = prefix; i < entries.length; i++) {
-          const entry = entries[i]
-          if (entry) rows.set(entry, mount(entry.content, parent, end))
+        if (
+          old.length === entries.length &&
+          swapRows(old, entries, prefix, shared - suffix - 1, rows, parent)
+        ) {
+          previous = entries
+          return
         }
-        previous = entries
-        return
       }
       const stable = stablePositions(entries, old ?? [])
       const retained = new Set(entries)

@@ -237,6 +237,82 @@ function isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
   return prototype === Object.prototype || prototype === null
 }
 
+const reactiveHandler: ProxyHandler<object> = {
+  get(target, key, receiver) {
+    // Proxy invariants require returning the exact value of a frozen data property.
+    const descriptor = Object.getOwnPropertyDescriptor(target, key)
+    if (descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable) {
+      track(target, key)
+      return descriptor.value
+    }
+    if (Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)) {
+      const mutation = Reflect.get(target, key, receiver) as (...args: unknown[]) => unknown
+      return (...args: unknown[]) => batch(() => Reflect.apply(mutation, receiver, args))
+    }
+    const result = Reflect.get(target, key, receiver)
+    track(target, key)
+    return proxify(result)
+  },
+  set(target, key, value, receiver) {
+    const existed = Object.hasOwn(target, key)
+    const previous = Reflect.get(target, key, receiver)
+    const oldLength = Array.isArray(target) ? target.length : undefined
+    const unwrapped =
+      value !== null && typeof value === 'object' ? (raw.get(value) ?? value) : value
+    const result = Reflect.set(target, key, unwrapped, receiver)
+    const added = !existed && Object.hasOwn(target, key)
+    const changed = !Object.is(previous, Reflect.get(target, key, receiver))
+    const keys = new Set<PropertyKey>()
+    if (result && (added || changed)) keys.add(key)
+    if (added) keys.add(ITERATE)
+
+    if (Array.isArray(target) && oldLength !== undefined && target.length !== oldLength) {
+      keys.add('length')
+      if (target.length < oldLength) {
+        keys.add(ITERATE)
+        // Shrinking length removes indices without going through deleteProperty.
+        for (const trackedKey of dependencies.get(target)?.keys() ?? []) {
+          const index = arrayIndex(trackedKey)
+          if (index !== undefined && index >= target.length && index < oldLength) {
+            keys.add(trackedKey)
+          }
+        }
+      }
+    }
+    if (keys.size && oldLength !== undefined && Array.isArray(target)) {
+      const index = arrayIndex(key)
+      if (index !== undefined || key === 'length' || target.length !== oldLength) {
+        markEdit(target, index ?? Math.min(oldLength, target.length))
+        keys.add(ARRAY_ITEMS)
+      }
+    }
+    if (keys.size) trigger(target, keys)
+    return result
+  },
+  deleteProperty(target, key) {
+    const existed = Object.hasOwn(target, key)
+    const result = Reflect.deleteProperty(target, key)
+    if (result && existed) {
+      const keys = [key, ITERATE]
+      const index = Array.isArray(target) ? arrayIndex(key) : undefined
+      if (index !== undefined) {
+        markEdit(target, index)
+        keys.push(ARRAY_ITEMS)
+      }
+      trigger(target, keys)
+    }
+    return result
+  },
+  ownKeys(target) {
+    track(target, ITERATE)
+    return Reflect.ownKeys(target)
+  },
+  has(target, key) {
+    track(target, key)
+    return Reflect.has(target, key)
+  },
+}
+
 function proxify<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
   if (raw.has(value) || reactiveRefs.has(value)) return value
@@ -244,81 +320,7 @@ function proxify<T>(value: T): T {
   if (!Array.isArray(value) && !isPlainRecord(value)) return value
   const existing = proxies.get(value)
   if (existing) return existing as T
-  const proxy = new Proxy(value, {
-    get(target, key, receiver) {
-      // Proxy invariants require returning the exact value of a frozen data property.
-      const descriptor = Object.getOwnPropertyDescriptor(target, key)
-      if (descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable) {
-        track(target, key)
-        return descriptor.value
-      }
-      if (Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)) {
-        const mutation = Reflect.get(target, key, receiver) as (...args: unknown[]) => unknown
-        return (...args: unknown[]) => batch(() => Reflect.apply(mutation, receiver, args))
-      }
-      const result = Reflect.get(target, key, receiver)
-      track(target, key)
-      return proxify(result)
-    },
-    set(target, key, value, receiver) {
-      const existed = Object.hasOwn(target, key)
-      const previous = Reflect.get(target, key, receiver)
-      const oldLength = Array.isArray(target) ? target.length : undefined
-      const unwrapped =
-        value !== null && typeof value === 'object' ? (raw.get(value) ?? value) : value
-      const result = Reflect.set(target, key, unwrapped, receiver)
-      const added = !existed && Object.hasOwn(target, key)
-      const changed = !Object.is(previous, Reflect.get(target, key, receiver))
-      const keys = new Set<PropertyKey>()
-      if (result && (added || changed)) keys.add(key)
-      if (added) keys.add(ITERATE)
-
-      if (Array.isArray(target) && oldLength !== undefined && target.length !== oldLength) {
-        keys.add('length')
-        if (target.length < oldLength) {
-          keys.add(ITERATE)
-          // Shrinking length removes indices without going through deleteProperty.
-          for (const trackedKey of dependencies.get(target)?.keys() ?? []) {
-            const index = arrayIndex(trackedKey)
-            if (index !== undefined && index >= target.length && index < oldLength) {
-              keys.add(trackedKey)
-            }
-          }
-        }
-      }
-      if (keys.size && oldLength !== undefined && Array.isArray(target)) {
-        const index = arrayIndex(key)
-        if (index !== undefined || key === 'length' || target.length !== oldLength) {
-          markEdit(target, index ?? Math.min(oldLength, target.length))
-          keys.add(ARRAY_ITEMS)
-        }
-      }
-      if (keys.size) trigger(target, keys)
-      return result
-    },
-    deleteProperty(target, key) {
-      const existed = Object.hasOwn(target, key)
-      const result = Reflect.deleteProperty(target, key)
-      if (result && existed) {
-        const keys = [key, ITERATE]
-        const index = Array.isArray(target) ? arrayIndex(key) : undefined
-        if (index !== undefined) {
-          markEdit(target, index)
-          keys.push(ARRAY_ITEMS)
-        }
-        trigger(target, keys)
-      }
-      return result
-    },
-    ownKeys(target) {
-      track(target, ITERATE)
-      return Reflect.ownKeys(target)
-    },
-    has(target, key) {
-      track(target, key)
-      return Reflect.has(target, key)
-    },
-  })
+  const proxy = new Proxy(value, reactiveHandler) as T & object
   proxies.set(value, proxy)
   raw.set(proxy, value)
   return proxy
@@ -330,6 +332,7 @@ export function forEachMappedItem<T>(
   visit: (item: T, index: number) => void,
   trackEdits: boolean,
   cursor?: MappingCursor,
+  retained?: readonly { item: T }[],
 ): { prefix: number; cursor: MappingCursor | undefined } {
   const target = raw.get(items)
   const forEach = items.forEach
@@ -344,6 +347,13 @@ export function forEachMappedItem<T>(
   const change = trackEdits ? readEdits(items, target, length, cursor) : undefined
   const prefix = change?.prefix ?? 0
   let next = change?.cursor
+  // Retained keyed rows still need their key dependencies tracked.
+  if (retained) {
+    for (let i = 0; i < prefix; i++) {
+      const row = retained[i]
+      if (row) visit(row.item, i)
+    }
+  }
   for (let index = prefix; index < length; index++) {
     const key = String(index)
     if (!Reflect.has(target, key)) {
@@ -374,7 +384,7 @@ function rowView(item: unknown): unknown {
     return item
   const cached = rows.get(item)
   if (cached) return cached
-  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  let refs: Map<PropertyKey, Reactive<unknown>> | undefined
   const source = {
     value: item as Record<PropertyKey, unknown>,
   }
@@ -384,6 +394,7 @@ function rowView(item: unknown): unknown {
       if (!field || (!field.configurable && !field.writable)) {
         return Reflect.get(target, key, receiver)
       }
+      refs ??= new Map()
       let ref = refs.get(key)
       if (!ref) {
         ref = createFieldBinding(source, key)
@@ -407,11 +418,12 @@ function keyedRowView(item: Record<PropertyKey, unknown>) {
   const source = proxify({
     value: item,
   })
-  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  let refs: Map<PropertyKey, Reactive<unknown>> | undefined
   const view = new Proxy(Object.create(null) as Record<PropertyKey, unknown>, {
     get(_target, key) {
       const current = source.value
       if (!Object.hasOwn(current, key)) return Reflect.get(current, key)
+      refs ??= new Map()
       let ref = refs.get(key)
       if (!ref) {
         ref = createFieldBinding(source, key)
@@ -599,14 +611,15 @@ export function createWritable<T>(value: T): Reactive<T> & ReactiveProperties<T>
 }
 
 function withFieldBindings<T>(source: Reactive<T>): Reactive<T> {
-  const refs = new Map<PropertyKey, Reactive<unknown>>()
+  let refs: Map<PropertyKey, Reactive<unknown>> | undefined
   return new Proxy(source, {
     get(target, key, receiver) {
       if (key === 'value') return Reflect.get(target, key, receiver)
-      const existing = refs.get(key)
+      const existing = refs?.get(key)
       if (existing) return existing
       const fields = source.value
       if (isPlainRecord(fields) && Object.hasOwn(fields, key)) {
+        refs ??= new Map()
         const ref = createFieldBinding(source as Reactive<Record<PropertyKey, unknown>>, key)
         refs.set(key, ref)
         return ref
