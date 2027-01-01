@@ -210,20 +210,104 @@ function concept(title, description, source, explanation) {
 }
 
 const comparison = [
-  ['UI definition', 'Widget constructors', 'Function components', 'Components / setup()', 'Compiled components', 'Function components'],
-  ['Reactive state', 'reactive(value)', 'useState()', 'ref() / reactive()', '$state', 'createSignal()'],
-  ['Derived values', 'reactive(getter)', 'useMemo() / render calculations', 'computed()', '$derived', 'createMemo()'],
-  ['Watchers / effects', 'watch()', 'useEffect()', 'watch() / watchEffect()', '$effect', 'createEffect() / on()'],
-  ['Dependency tracking', 'Automatic for reactive reads', 'Explicit effect dependencies (or compiler optimizations)', 'Automatic in computed() / watchEffect(); explicit watch sources', 'Automatic in runes', 'Automatic in reactive scopes'],
-  ['Callback memoization', 'Ordinary functions; no render-driven memoization required', 'useCallback() / React Compiler', 'Ordinary functions in setup()', 'Ordinary functions', 'Ordinary functions'],
-  ['Initialization', 'Constructor / widget lifecycle', 'Component function and hooks', 'setup() / <script setup>', 'Component script', 'Component function'],
-  ['Rendering model', 'Persistent widgets', 'Component re-render + reconciliation', 'Component render effects + virtual DOM patching', 'Compiled fine-grained updates', 'Fine-grained reactive updates'],
+  [
+    'UI definition',
+    'Widget constructors',
+    'Function components',
+    'Components / setup()',
+    'Compiled components',
+    'Function components',
+  ],
+  [
+    'Reactive state',
+    'reactive(value)',
+    'useState()',
+    'ref() / reactive()',
+    '$state',
+    'createSignal()',
+  ],
+  [
+    'Derived values',
+    'reactive(getter)',
+    'useMemo() / render calculations',
+    'computed()',
+    '$derived',
+    'createMemo()',
+  ],
+  [
+    'Watchers / effects',
+    'watch()',
+    'useEffect()',
+    'watch() / watchEffect()',
+    '$effect',
+    'createEffect() / on()',
+  ],
+  [
+    'Dependency tracking',
+    'Automatic for reactive reads',
+    'Explicit effect dependencies (or compiler optimizations)',
+    'Automatic in computed() / watchEffect(); explicit watch sources',
+    'Automatic in runes',
+    'Automatic in reactive scopes',
+  ],
+  [
+    'Callback memoization',
+    'Ordinary functions; no render-driven memoization required',
+    'useCallback() / React Compiler',
+    'Ordinary functions in setup()',
+    'Ordinary functions',
+    'Ordinary functions',
+  ],
+  [
+    'Initialization',
+    'Constructor / widget lifecycle',
+    'Component function and hooks',
+    'setup() / <script setup>',
+    'Component script',
+    'Component function',
+  ],
+  [
+    'Rendering model',
+    'Persistent widgets',
+    'Component re-render + reconciliation',
+    'Component render effects + virtual DOM patching',
+    'Compiled fine-grained updates',
+    'Fine-grained reactive updates',
+  ],
   ['Virtual DOM', 'No', 'Yes', 'Yes (standard renderer)', 'No', 'No'],
-  ['Templates / markup', 'None; standard JS / TS', 'JSX (optional)', 'HTML templates or JSX / render functions', 'Svelte HTML-like templates', 'JSX (usual)'],
-  ['Conditional UI', 'when() / JavaScript', 'JavaScript expressions in JSX', 'v-if / v-else', '{#if}', '<Show> / JavaScript'],
-  ['Lists', 'Reactive .map() with optional key', 'Array.map() + key', 'v-for + :key', '{#each}', '<For> / <Index>'],
+  [
+    'Templates / markup',
+    'None; standard JS / TS',
+    'JSX (optional)',
+    'HTML templates or JSX / render functions',
+    'Svelte HTML-like templates',
+    'JSX (usual)',
+  ],
+  [
+    'Conditional UI',
+    'when() / JavaScript',
+    'JavaScript expressions in JSX',
+    'v-if / v-else',
+    '{#if}',
+    '<Show> / JavaScript',
+  ],
+  [
+    'Lists',
+    'Reactive .map() with optional key',
+    'Array.map() + key',
+    'v-for + :key',
+    '{#each}',
+    '<For> / <Index>',
+  ],
   ['Events', '.on() / native events', 'onClick / JSX props', '@click / v-on', 'onclick', 'onClick'],
-  ['Build tooling', 'Optional for JavaScript', 'Typical for JSX; optional without it', 'Typical for SFCs; optional with browser build', 'Compiler required', 'Typical for JSX'],
+  [
+    'Build tooling',
+    'Optional for JavaScript',
+    'Typical for JSX; optional without it',
+    'Typical for SFCs; optional with browser build',
+    'Compiler required',
+    'Typical for JSX',
+  ],
 ]
 
 function frameworkComparison() {
@@ -234,12 +318,24 @@ function frameworkComparison() {
       'Different approaches to the same problem. This table compares default programming models, not speed, maturity or ecosystem size. React Compiler can reduce manual memoization; Vue is shown with its Composition API, and Svelte with Svelte 5 runes. APIs in the same row serve similar purposes but do not necessarily have identical semantics.',
     ).class('section-copy'),
     new Box(
-      new Box([
-        new Box(columns.map((name) => new Box(name, 'th').attr('scope', 'col')), 'tr'),
-        ...comparison.map((cells) =>
-          new Box(cells.map((value, index) => index === 0 ? new Box(value, 'th').attr('scope', 'row') : new Box(value, 'td')), 'tr'),
-        ),
-      ], 'table').class('comparison-table'),
+      new Box(
+        [
+          new Box(
+            columns.map((name) => new Box(name, 'th').attr('scope', 'col')),
+            'tr',
+          ),
+          ...comparison.map(
+            (cells) =>
+              new Box(
+                cells.map((value, index) =>
+                  index === 0 ? new Box(value, 'th').attr('scope', 'row') : new Box(value, 'td'),
+                ),
+                'tr',
+              ),
+          ),
+        ],
+        'table',
+      ).class('comparison-table'),
     ).class('comparison-scroll'),
     new Paragraph(
       'Jetset trades templates and compiler transformations for explicit JavaScript composition. React, Vue, Svelte and Solid offer more mature ecosystems and tooling; choose according to the application, not a fictional universal winner.',
@@ -308,9 +404,9 @@ new Application([
         new Paragraph(
           'Jetset keeps UI simple: create widgets, connect reactive values, and let the framework update only what changed. No second language to learn.',
         ).class('intro'),
-        new Paragraph('No virtual DOM. No mandatory bundler. No JSX. Zero runtime dependencies.').class(
-          'hero-promise',
-        ),
+        new Paragraph(
+          'No virtual DOM. No mandatory bundler. No JSX. Zero runtime dependencies.',
+        ).class('hero-promise'),
         new Box([
           link('Explore Jetset UI', './ui/', 'primary'),
           link('Read the guide', documentation, 'secondary'),
@@ -324,15 +420,42 @@ new Application([
         'Use the web platform directly. Jetset adds widgets and reactivity without imposing another language, rendering layer or application toolchain.',
       ).class('section-copy'),
       new Box([
-        feature('No virtual DOM', 'Bindings update real DOM nodes directly. No virtual tree or general reconciliation pass.'),
-        feature('No mandatory bundler', 'Load the prebuilt ES module over HTTP and write standard browser JavaScript. Bundling is optional.'),
-        feature('JavaScript or TypeScript', 'Use either language with the same API. TypeScript adds static types and requires transpilation; JavaScript runs directly.'),
-        feature('No JSX or templates', 'Compose widgets with constructors, arrays, functions and ordinary JavaScript expressions.'),
-        feature('No framework-specific compiler', 'No custom syntax or compile-time transformations are required to make reactivity work.'),
-        feature('Zero runtime dependencies', 'The framework relies on JavaScript and browser APIs, not third-party runtime packages.'),
-        feature('No component render loop', 'Reactive changes update subscribed bindings. Structural changes mount or unmount the relevant widgets.'),
-        feature('No imposed styling', 'Use native CSS, utility classes or Jetset UI. Core widgets do not impose a visual theme.'),
-        feature('Not a full-stack meta-framework', 'Jetset is client-side, with routing and an optional persistent store. SSR and hydration are not implemented yet.'),
+        feature(
+          'No virtual DOM',
+          'Bindings update real DOM nodes directly. No virtual tree or general reconciliation pass.',
+        ),
+        feature(
+          'No mandatory bundler',
+          'Load the prebuilt ES module over HTTP and write standard browser JavaScript. Bundling is optional.',
+        ),
+        feature(
+          'JavaScript or TypeScript',
+          'Use either language with the same API. TypeScript adds static types and requires transpilation; JavaScript runs directly.',
+        ),
+        feature(
+          'No JSX or templates',
+          'Compose widgets with constructors, arrays, functions and ordinary JavaScript expressions.',
+        ),
+        feature(
+          'No framework-specific compiler',
+          'No custom syntax or compile-time transformations are required to make reactivity work.',
+        ),
+        feature(
+          'Zero runtime dependencies',
+          'The framework relies on JavaScript and browser APIs, not third-party runtime packages.',
+        ),
+        feature(
+          'No component render loop',
+          'Reactive changes update subscribed bindings. Structural changes mount or unmount the relevant widgets.',
+        ),
+        feature(
+          'No imposed styling',
+          'Use native CSS, utility classes or Jetset UI. Core widgets do not impose a visual theme.',
+        ),
+        feature(
+          'Not a full-stack meta-framework',
+          'Jetset is client-side, with routing and an optional persistent store. SSR and hydration are not implemented yet.',
+        ),
       ]).class('principles-grid'),
     ]).class('principles'),
     concept(
