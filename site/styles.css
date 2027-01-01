@@ -408,3 +408,20 @@ button:focus-visible {
   color: #8992a2;
   font-style: italic;
 }
+
+.example-preview {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+.example-preview button {
+  margin: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--primary);
+  color: #ffffff;
+}
+.example-preview + .editor .code {
+  height: auto;
+}
