@@ -1043,3 +1043,35 @@ test('reactive text keeps one node and skips equivalent serialized values', () =
   expect(parent.textContent).toBe('three')
   label.unmount()
 })
+
+test('mounts and trims only the changed tail without scanning DOM siblings', () => {
+  const values = reactive(['a', 'b'])
+  const labels: Text[] = []
+  const list = new Box(
+    values.map((value) => {
+      const label = new Text(value)
+      labels.push(label)
+      return label
+    }),
+  )
+  list.mountTo(parent)
+  try {
+    const first = labels[0]?.element
+    values.value.push('a', 'c')
+    expect(parent.textContent).toBe('abac')
+    expect(labels).toHaveLength(4)
+    values.value.length = 1
+    expect(parent.textContent).toBe('a')
+    expect(labels[0]?.element).toBe(first)
+    expect(labels.slice(1).every((label) => !label.element)).toBe(true)
+    values.value = []
+    expect(labels[0]?.element).toBeUndefined()
+    values.value.push('b')
+    expect(parent.textContent).toBe('b')
+    expect(labels).toHaveLength(5)
+    expect(operations.moves).toBe(0)
+    expect(operations.siblings).toBe(0)
+  } finally {
+    list.unmount()
+  }
+})

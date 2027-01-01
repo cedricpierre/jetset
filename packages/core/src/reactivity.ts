@@ -1,3 +1,4 @@
+import { type MappingCursor, markEdit, readEdits } from './array-edits.js'
 import { createMapping, type KeySelector, type Mapped, type MappingKey } from './mapping.js'
 
 /** Jetset's single reactive primitive. All values use `.value`. */
@@ -285,12 +286,12 @@ function proxify<T>(value: T): T {
           }
         }
       }
-      if (
-        keys.size &&
-        oldLength !== undefined &&
-        (key === 'length' || arrayIndex(key) !== undefined || target.length !== oldLength)
-      ) {
-        keys.add(ARRAY_ITEMS)
+      if (keys.size && oldLength !== undefined && Array.isArray(target)) {
+        const index = arrayIndex(key)
+        if (index !== undefined || key === 'length' || target.length !== oldLength) {
+          markEdit(target, index ?? Math.min(oldLength, target.length))
+          keys.add(ARRAY_ITEMS)
+        }
       }
       if (keys.size) trigger(target, keys)
       return result
@@ -300,7 +301,11 @@ function proxify<T>(value: T): T {
       const result = Reflect.deleteProperty(target, key)
       if (result && existed) {
         const keys = [key, ITERATE]
-        if (Array.isArray(target) && arrayIndex(key) !== undefined) keys.push(ARRAY_ITEMS)
+        const index = Array.isArray(target) ? arrayIndex(key) : undefined
+        if (index !== undefined) {
+          markEdit(target, index)
+          keys.push(ARRAY_ITEMS)
+        }
         trigger(target, keys)
       }
       return result
@@ -323,27 +328,37 @@ function proxify<T>(value: T): T {
 export function forEachMappedItem<T>(
   items: readonly T[],
   visit: (item: T, index: number) => void,
-): void {
+  trackEdits: boolean,
+  cursor?: MappingCursor,
+): { prefix: number; cursor: MappingCursor | undefined } {
   const target = raw.get(items)
   const forEach = items.forEach
   if (!Array.isArray(target) || forEach !== nativeForEach) {
     Reflect.apply(forEach, items, [visit])
-    return
+    return { prefix: 0, cursor: undefined }
   }
   track(target, ARRAY_ITEMS)
   // Match native forEach: capture length once, skip holes, preserve accessors
   // and proxy invariants for fixed non-writable data properties.
   const length = Reflect.get(target, 'length', items) as number
-  for (let index = 0; index < length; index++) {
+  const change = trackEdits ? readEdits(items, target, length, cursor) : undefined
+  const prefix = change?.prefix ?? 0
+  let next = change?.cursor
+  for (let index = prefix; index < length; index++) {
     const key = String(index)
-    if (!Reflect.has(target, key)) continue
+    if (!Reflect.has(target, key)) {
+      next = undefined
+      continue
+    }
     const descriptor = Object.getOwnPropertyDescriptor(target, key)
+    if (!descriptor || !('value' in descriptor)) next = undefined
     const item =
       descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable
         ? descriptor.value
         : proxify(Reflect.get(target, key, items))
     visit(item as T, index)
   }
+  return { prefix, cursor: next }
 }
 
 const rows = new WeakMap<object, object>()
