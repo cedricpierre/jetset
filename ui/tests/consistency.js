@@ -819,10 +819,7 @@ run('component references render and every catalog link has a unique registered 
   assert.deepEqual(Object.keys(examples).sort(), [...names].sort())
   assert.deepEqual(
     Object.keys(components)
-      .filter(
-        (name) =>
-          !['Error', 'TextInput', 'UIButton', 'designTokens', 'ui'].includes(name),
-      )
+      .filter((name) => !['Error', 'TextInput', 'UIButton', 'designTokens', 'ui'].includes(name))
       .sort(),
     [...names].sort(),
   )
