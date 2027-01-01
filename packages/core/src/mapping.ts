@@ -1,3 +1,4 @@
+import type { MappingCursor } from './array-edits.js'
 import {
   batch,
   forEachMappedItem,
@@ -101,7 +102,7 @@ function exactMatch<T, R>(cached: Cached<T, R> | undefined, index: number) {
 
 /** Promote an identifier to an occurrence bucket only when it actually repeats. */
 function cacheEntry<T, R>(
-  cache: Map<unknown, Cached<T, R>>,
+  cache: Cache<T, R>,
   identifier: unknown,
   entry: Entry<T, R>,
   index: number,
@@ -119,6 +120,111 @@ function cacheEntry<T, R>(
   } else cache.set(identifier, entry)
 }
 
+type SnapshotItem<T> = { item: T; index: number; identifier: unknown }
+type Cache<T, R> = Map<unknown, Cached<T, R>>
+
+function readSnapshot<T>(
+  items: readonly T[],
+  key: MappingKey<T> | undefined,
+  cursor?: MappingCursor,
+) {
+  const snapshot: SnapshotItem<T>[] = []
+  let identifiers: Set<unknown> | undefined
+  let duplicates = false
+  const change = forEachMappedItem(
+    items,
+    (item, index) => {
+      const identifier = normalizeIdentifier(getIdentifier(item, key))
+      identifiers ??= new Set()
+      if (identifiers.has(identifier)) {
+        if (key !== undefined) throw new Error(`Duplicate mapping key: ${String(identifier)}`)
+        duplicates = true
+      }
+      identifiers.add(identifier)
+      snapshot.push({ item, index, identifier })
+    },
+    key === undefined,
+    cursor,
+  )
+  return { snapshot, duplicates, ...change }
+}
+
+// Only dense unkeyed lists reuse a prefix. Publish first so a failed update
+// cannot leave the cache pointing at entries the subscriber never accepted.
+function commitTail<T, R>(
+  cache: Cache<T, R>,
+  old: readonly Entry<T, R>[],
+  entries: readonly Entry<T, R>[],
+  prefix: number,
+) {
+  for (let i = prefix; i < old.length; i++) {
+    const entry = old[i]
+    if (!entry) continue
+    const id = normalizeIdentifier(entry.item)
+    const cached = cache.get(id)
+    if (cached instanceof Map) {
+      cached.delete(i)
+      if (cached.size) continue
+    }
+    cache.delete(id)
+  }
+  for (let i = prefix; i < entries.length; i++) {
+    const entry = entries[i]
+    if (entry) cacheEntry(cache, normalizeIdentifier(entry.item), entry, entry.position)
+  }
+}
+
+function reconcile<T, R>(
+  snapshot: SnapshotItem<T>[],
+  duplicates: boolean,
+  previous: Cache<T, R>,
+  create: Factory<T, R>,
+) {
+  const next = new Map<unknown, Cached<T, R>>()
+  // With unique identifiers, direct lookup is sufficient. When an
+  // identifier repeats, reserve exact indices before moving occurrences.
+  const used = duplicates ? new Set<Entry<T, R>>() : undefined
+  const matches =
+    used &&
+    snapshot.map(({ identifier, index }) => {
+      const entry = exactMatch(previous.get(identifier), index)
+      if (entry) used.add(entry)
+      return entry
+    })
+  const remaining = duplicates ? new Map<Bucket<T, R>, Iterator<Entry<T, R>>>() : undefined
+  const entries = snapshot.map(({ item, index, identifier }, position) => {
+    let entry = matches?.[position]
+    const cached = previous.get(identifier)
+    if (!entry && cached instanceof Map) {
+      if (!used || !remaining) {
+        // The identifier occurs once in the new list; prefer its
+        // old index, then the first remaining occurrence.
+        entry = cached.get(index) ?? cached.values().next().value
+      } else {
+        let iterator = remaining.get(cached)
+        if (!iterator) {
+          iterator = cached.values()
+          remaining.set(cached, iterator)
+        }
+        for (let candidate = iterator.next(); !candidate.done; candidate = iterator.next()) {
+          if (used.has(candidate.value)) continue
+          entry = candidate.value
+          break
+        }
+      }
+    } else if (!entry && cached && !(cached instanceof Map) && !used?.has(cached)) {
+      entry = cached
+    }
+    if (entry) used?.add(entry)
+    entry = reconcileEntry(create, item, index, entry)
+    if (duplicates) cacheEntry(next, identifier, entry, index)
+    else next.set(identifier, entry)
+    return entry
+  })
+
+  return { entries, next }
+}
+
 /** Internal implementation of reactive array .map(). */
 export function createMapping<T, R>(
   items: () => readonly T[],
@@ -128,94 +234,35 @@ export function createMapping<T, R>(
   return {
     [mappingBrand]: true,
     subscribe(update) {
-      // Only entries still present in the collection are retained.
-      let previous = new Map<unknown, Cached<T, R>>()
+      let cache: Cache<T, R> = new Map()
+      let last: { cursor: MappingCursor; entries: readonly Entry<T, R>[] } | undefined
       const stop = watch(
-        () => {
-          const snapshot: {
-            item: T
-            index: number
-            identifier: unknown
-          }[] = []
-          const identifiers = new Set<unknown>()
-          let duplicates = false
-          forEachMappedItem(items(), (item, index) => {
-            const identifier = getIdentifier(item, key)
-            const normalized = normalizeIdentifier(identifier)
-            if (identifiers.has(normalized)) {
-              if (key !== undefined) throw new Error(`Duplicate mapping key: ${String(identifier)}`)
-              duplicates = true
-            }
-            identifiers.add(normalized)
-            snapshot.push({
-              item,
-              index,
-              identifier: normalized,
-            })
-          })
-          return {
-            snapshot,
-            duplicates,
-          }
-        },
-        ({ snapshot, duplicates }) => {
-          const next = new Map<unknown, Cached<T, R>>()
-          // With unique identifiers, direct lookup is sufficient. When an
-          // identifier repeats, reserve exact indices before moving occurrences.
-          const used = duplicates ? new Set<Entry<T, R>>() : undefined
-          const matches =
-            used &&
-            snapshot.map(({ identifier, index }) => {
-              const entry = exactMatch(previous.get(identifier), index)
-              if (entry) used.add(entry)
-              return entry
-            })
-          const remaining = duplicates ? new Map<Bucket<T, R>, Iterator<Entry<T, R>>>() : undefined
+        () => readSnapshot(items(), key, last?.cursor),
+        ({ snapshot, duplicates, prefix, cursor }) =>
           batch(() => {
-            const entries = snapshot.map(({ item, index, identifier }, position) => {
-              let entry = matches?.[position]
-              const cached = previous.get(identifier)
-              if (!entry && cached instanceof Map) {
-                if (!used || !remaining) {
-                  // The identifier occurs once in the new list; prefer its
-                  // old index, then the first remaining occurrence.
-                  entry = cached.get(index) ?? cached.values().next().value
-                } else {
-                  let iterator = remaining.get(cached)
-                  if (!iterator) {
-                    iterator = cached.values()
-                    remaining.set(cached, iterator)
-                  }
-                  for (
-                    let candidate = iterator.next();
-                    !candidate.done;
-                    candidate = iterator.next()
-                  ) {
-                    if (used.has(candidate.value)) continue
-                    entry = candidate.value
-                    break
-                  }
-                }
-              } else if (!entry && cached && !(cached instanceof Map) && !used?.has(cached)) {
-                entry = cached
-              }
-              if (entry) used?.add(entry)
-              entry = reconcileEntry(create, item, index, entry)
-              if (duplicates) cacheEntry(next, identifier, entry, index)
-              else next.set(identifier, entry)
-              return entry
-            })
-            update(entries)
-            previous = next
-          })
-        },
-        {
-          immediate: true,
-        },
+            const old = last?.entries
+            last = undefined
+            let entries: Entry<T, R>[]
+            if (prefix && old) {
+              entries = old.slice(0, prefix)
+              for (const { item, index } of snapshot)
+                entries.push(reconcileEntry(create, item, index))
+              update(entries)
+              commitTail(cache, old, entries, prefix)
+            } else {
+              const result = reconcile(snapshot, duplicates, cache, create)
+              entries = result.entries
+              update(entries)
+              cache = result.next
+            }
+            if (cursor) last = { cursor, entries }
+          }),
+        { immediate: true },
       )
       return () => {
         stop()
-        previous.clear()
+        cache.clear()
+        last = undefined
       }
     },
   }

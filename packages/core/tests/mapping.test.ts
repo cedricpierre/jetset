@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { type MappedEntry, reactive, watch } from '../src/index.js'
+import { batch, type MappedEntry, reactive, watch } from '../src/index.js'
 
 test('projects only new items, preserves identity on reorder and releases removed entries', () => {
   const users = reactive([
@@ -318,6 +318,173 @@ test('promotes only repeated identities to buckets and collapses back to a singl
     values.value = [other, item, item]
     expect(entries[1]).toBe(duplicate)
     expect(created).toBe(5)
+  } finally {
+    stop()
+  }
+})
+
+test('keeps projected arrays dense and independent across sparse duplicate updates', () => {
+  const values = reactive<string[]>([])
+  values.value[3] = 'a'
+  values.value[8] = 'a'
+  const history: (readonly MappedEntry<number>[])[] = []
+  let created = 0
+  const stop = values.map(() => ++created).subscribe((entries) => history.push(entries))
+  try {
+    delete values.value[3]
+    values.value[1] = 'b'
+    values.value[3] = 'a'
+    expect(history.map((entries) => entries.map((entry) => entry.content))).toEqual([
+      [1, 2],
+      [2],
+      [3, 2],
+      [3, 4, 2],
+    ])
+  } finally {
+    stop()
+  }
+})
+
+test('tail edits skip prefix enumeration and retain independent snapshots and duplicate identities', () => {
+  let reads = 0
+  const source = new Proxy([1, 2, 1], {
+    get(target, key, receiver) {
+      if (key === '0') reads++
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  const values = reactive(source)
+  let calls = 0
+  const mapped = values.map(() => ++calls)
+  const history: (readonly MappedEntry<number>[])[] = []
+  const stop = mapped.subscribe((entries) => history.push(entries))
+  const other: (readonly MappedEntry<number>[])[] = []
+  const stopOther = mapped.subscribe((entries) => other.push(entries))
+  try {
+    reads = 0
+    values.value.push(2, 1)
+    values.value.pop()
+    values.value.length = 2
+    values.value.push(1)
+    expect(reads).toBe(0)
+    expect(history[0]?.length).toBe(3)
+    expect(history[1]?.length).toBe(5)
+    expect(history[4]?.[0]).toBe(history[0]?.[0])
+    expect(history[4]?.[2]).not.toBe(history[0]?.[2])
+    expect(other[4]?.[0]).toBe(other[0]?.[0])
+    expect(other[4]?.[0]).not.toBe(history[4]?.[0])
+    expect(calls).toBe(12)
+    values.value.sort()
+    expect(history[5]?.[0]).toBe(history[0]?.[0])
+    expect(history[5]?.[1]).toBe(history[4]?.[2])
+    expect(history[5]?.[2]).toBe(history[0]?.[1])
+  } finally {
+    stop()
+    stopOther()
+  }
+})
+
+test('mixed edits, source replacement, holes and accessors invalidate tail reuse', () => {
+  const values = reactive([1, 2, 3])
+  let result: number[] = []
+  const stop = values
+    .map((n) => n)
+    .subscribe((entries) => {
+      result = entries.map((entry) => entry.content)
+    })
+  try {
+    batch(() => {
+      values.value.push(4)
+      values.value[0] = 9
+      values.value.push(5)
+    })
+    expect(result).toEqual([9, 2, 3, 4, 5])
+    batch(() => {
+      values.value.length = 1
+      values.value.push(8, 7)
+    })
+    expect(result).toEqual([9, 8, 7])
+    values.value[6] = 6
+    expect(result).toEqual([9, 8, 7, 6])
+    values.value.push(0)
+    expect(result).toEqual([9, 8, 7, 6, 0])
+    const label = reactive(4)
+    const source = [0, 5]
+    Object.defineProperty(source, '0', { get: () => label.value, configurable: true })
+    values.value = source
+    values.value.push(6)
+    label.value = 7
+    expect(result).toEqual([7, 5, 6])
+  } finally {
+    stop()
+  }
+})
+
+test('a failed tail projection recovers on the next change without caching failed entries', () => {
+  const values = reactive([1])
+  let result: number[] = []
+  let fail = true
+  const stop = values
+    .map((item) => {
+      if (item === 2 && fail) throw new Error('projection failed')
+      return item
+    })
+    .subscribe((entries) => {
+      result = entries.map((entry) => entry.content)
+    })
+  try {
+    expect(() => values.value.push(2)).toThrow('projection failed')
+    fail = false
+    values.value.push(3)
+    expect(result).toEqual([1, 2, 3])
+  } finally {
+    stop()
+  }
+})
+
+test('a late subscriber reading mid-batch cannot hide a prefix edit from the first subscriber', () => {
+  const values = reactive([1, 2])
+  const mapped = values.map((value) => value)
+  let first: number[] = []
+  let second: number[] = []
+  const stop = mapped.subscribe((entries) => {
+    first = entries.map((entry) => entry.content)
+  })
+  let stopLate: (() => void) | undefined
+  try {
+    batch(() => {
+      values.value[0] = 9
+      stopLate = mapped.subscribe((entries) => {
+        second = entries.map((entry) => entry.content)
+      })
+      values.value.push(3)
+    })
+    expect(first).toEqual([9, 2, 3])
+    expect(second).toEqual(first)
+  } finally {
+    stopLate?.()
+    stop()
+  }
+})
+
+test('retries a rejected append without reusing unpublished entries', () => {
+  const values = reactive(['a'])
+  let created = 0
+  let accepted: number[] = []
+  let reject = false
+  const stop = values
+    .map(() => ++created)
+    .subscribe((entries) => {
+      if (reject) throw new Error('rejected update')
+      accepted = entries.map((entry) => entry.content)
+    })
+  try {
+    reject = true
+    expect(() => values.value.push('b')).toThrow('rejected update')
+    expect(accepted).toEqual([1])
+    reject = false
+    values.value.push('c')
+    expect(accepted).toEqual([1, 3, 4])
   } finally {
     stop()
   }

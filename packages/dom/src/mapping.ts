@@ -71,19 +71,30 @@ export function mountMapped(
   }
   try {
     stop = mapping.subscribe((entries) => {
-      // Rebound plain records update their bindings independently. Do not touch
-      // DOM ranges when the entry identities and their order are unchanged.
-      if (
-        previous &&
-        previous.length === entries.length &&
-        entries.every((entry, index) => entry === previous?.[index])
-      ) {
+      const old = previous
+      const shared = old ? Math.min(old.length, entries.length) : 0
+      let prefix = 0
+      while (old && prefix < shared && entries[prefix] === old[prefix]) prefix++
+      if (old && prefix === shared && old.length === entries.length) return
+
+      // A failed mount invalidates the known order until a full reconciliation succeeds.
+      previous = undefined
+      if (old && prefix === shared) {
+        for (let i = prefix; i < old.length; i++) {
+          const entry = old[i]
+          if (!entry) continue
+          rows.get(entry)?.dispose()
+          rows.delete(entry)
+        }
+        for (let i = prefix; i < entries.length; i++) {
+          const entry = entries[i]
+          if (entry) rows.set(entry, mount(entry.content, parent, end))
+        }
+        previous = entries
         return
       }
-      const stable = stablePositions(entries, previous ?? [])
+      const stable = stablePositions(entries, old ?? [])
       const retained = new Set(entries)
-      // Only a completed reconciliation establishes the next known order.
-      previous = undefined
       for (const [entry, row] of rows) {
         if (retained.has(entry)) continue
         row.dispose()
