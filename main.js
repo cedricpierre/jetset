@@ -210,13 +210,20 @@ function concept(title, description, source, explanation) {
 }
 
 const comparison = [
-  ['UI definition', 'Widget constructors', 'JSX / components', 'Templates or JSX', 'Compiler syntax', 'JSX / components'],
-  ['Reactive state', 'reactive(value)', 'useState / hooks', 'ref() / reactive()', '$state', 'createSignal()'],
-  ['Derived values', 'reactive(() => …)', 'useMemo / calculations', 'computed()', '$derived', 'createMemo()'],
-  ['DOM updates', 'Direct binding updates', 'Component re-render + reconciliation', 'Fine-grained DOM patching', 'Compiled updates', 'Fine-grained DOM updates'],
-  ['Rendering model', 'Persistent widgets', 'Component functions', 'Component instances', 'Compiled components', 'Components run once'],
-  ['UI syntax', 'JavaScript constructors', 'JSX', 'HTML templates / JSX', 'Svelte syntax', 'JSX'],
-  ['Build tooling', 'Optional for JavaScript', 'Usually required', 'Usually required', 'Compiler required', 'Usually required for JSX'],
+  ['UI definition', 'Widget constructors', 'Function components', 'Components / setup()', 'Compiled components', 'Function components'],
+  ['Reactive state', 'reactive(value)', 'useState()', 'ref() / reactive()', '$state', 'createSignal()'],
+  ['Derived values', 'reactive(getter)', 'useMemo() / render calculations', 'computed()', '$derived', 'createMemo()'],
+  ['Watchers / effects', 'watch()', 'useEffect()', 'watch() / watchEffect()', '$effect', 'createEffect() / on()'],
+  ['Dependency tracking', 'Automatic for reactive reads', 'Explicit effect dependencies (or compiler optimizations)', 'Automatic in computed() / watchEffect(); explicit watch sources', 'Automatic in runes', 'Automatic in reactive scopes'],
+  ['Callback memoization', 'Ordinary functions; no render-driven memoization required', 'useCallback() / React Compiler', 'Ordinary functions in setup()', 'Ordinary functions', 'Ordinary functions'],
+  ['Initialization', 'Constructor / widget lifecycle', 'Component function and hooks', 'setup() / <script setup>', 'Component script', 'Component function'],
+  ['Rendering model', 'Persistent widgets', 'Component re-render + reconciliation', 'Component render effects + virtual DOM patching', 'Compiled fine-grained updates', 'Fine-grained reactive updates'],
+  ['Virtual DOM', 'No', 'Yes', 'Yes (standard renderer)', 'No', 'No'],
+  ['Templates / markup', 'None; standard JS / TS', 'JSX (optional)', 'HTML templates or JSX / render functions', 'Svelte HTML-like templates', 'JSX (usual)'],
+  ['Conditional UI', 'when() / JavaScript', 'JavaScript expressions in JSX', 'v-if / v-else', '{#if}', '<Show> / JavaScript'],
+  ['Lists', 'Reactive .map() with optional key', 'Array.map() + key', 'v-for + :key', '{#each}', '<For> / <Index>'],
+  ['Events', '.on() / native events', 'onClick / JSX props', '@click / v-on', 'onclick', 'onClick'],
+  ['Build tooling', 'Optional for JavaScript', 'Typical for JSX; optional without it', 'Typical for SFCs; optional with browser build', 'Compiler required', 'Typical for JSX'],
 ]
 
 function frameworkComparison() {
@@ -224,7 +231,7 @@ function frameworkComparison() {
   return new Section([
     new Heading('How does Jetset compare?', 2).class('section-title'),
     new Paragraph(
-      'Different approaches to the same problem. This table compares default programming models, not speed, maturity or ecosystem size. React can also use compiler optimizations; Vue supports several authoring styles.',
+      'Different approaches to the same problem. This table compares default programming models, not speed, maturity or ecosystem size. React Compiler can reduce manual memoization; Vue is shown with its Composition API, and Svelte with Svelte 5 runes. APIs in the same row serve similar purposes but do not necessarily have identical semantics.',
     ).class('section-copy'),
     new Box(
       new Box([
