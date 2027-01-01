@@ -1,6 +1,5 @@
-import { isWritableReactive, toValue } from '../../dist/index.js'
+import { isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
-import { interactiveState, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class Toggle extends Button {
@@ -15,7 +14,7 @@ export class Toggle extends Button {
       disabled = false,
     } = {},
   ) {
-    const state = interactiveState(pressed)
+    const state = isReactive(pressed) || typeof pressed === 'function' ? pressed : reactive(pressed)
     super(label, {
       color,
       variant,
@@ -24,7 +23,7 @@ export class Toggle extends Button {
     })
     this.class([
       ui.tw.toggle.base,
-      mapOption(state, (value) => (value ? ui.tw.toggle.active : ui.tw.toggle.inactive)),
+      () => (toValue(state) ? ui.tw.toggle.active : ui.tw.toggle.inactive),
     ])
     this.attr('aria-pressed', state)
     this.on('click', () => {
@@ -33,9 +32,6 @@ export class Toggle extends Button {
       if (isWritableReactive(state)) state.value = next
       onChange?.(next)
     })
-    this.attr(
-      'data-state',
-      mapOption(state, (value) => (value ? 'on' : 'off')),
-    )
+    this.attr('data-state', () => (toValue(state) ? 'on' : 'off'))
   }
 }

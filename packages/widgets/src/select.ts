@@ -1,14 +1,13 @@
 import type { Value } from '../../dom/src/index.js'
+import type { Box } from './box.js'
 import { Field } from './field.js'
 import type { NativeContent } from './native-content.js'
 import type { OptionGroup } from './option-group.js'
-import type { Option } from './option.js'
 
-export type SelectContent = NativeContent<Option | OptionGroup>
+export type SelectContent = NativeContent<Box | OptionGroup>
 
 export class Select extends Field<HTMLSelectElement> {
-  private selection: string | readonly string[] | undefined
-  private readonly multiple: boolean
+  private syncSelection: ((element: HTMLSelectElement) => void) | undefined
   private observer: MutationObserver | undefined
 
   constructor(
@@ -37,59 +36,58 @@ export class Select extends Field<HTMLSelectElement> {
   ) {
     super(options, 'select')
     this.attr('name', name)
-    this.multiple = config?.multiple ?? false
-    if (this.multiple) this.attr('multiple', true)
+    if (config?.multiple) this.attr('multiple', true)
     if (value === undefined) return
 
-    if (this.multiple) {
-      this.bind(
+    if (config?.multiple) {
+      this.bindSelection(
         value as Value<readonly string[]>,
         (element, next) => {
-          this.selection = next
-          this.applySelection(element)
+          if (next === undefined) return
+          const selected = new Set(next)
+          for (const option of element.options) {
+            const shouldSelect = selected.has(option.value)
+            if (option.selected !== shouldSelect) option.selected = shouldSelect
+          }
         },
-        {
-          event: 'change',
-          read: (element) => Array.from(element.selectedOptions, (option) => option.value),
-        },
+        (element) => Array.from(element.selectedOptions, (option) => option.value),
       )
     } else {
-      this.bind(
+      this.bindSelection(
         value as Value<string>,
         (element, next) => {
-          this.selection = next
-          this.applySelection(element)
+          if (next !== undefined && element.value !== next) element.value = next
         },
-        {
-          event: 'change',
-          read: (element) => element.value,
-        },
+        (element) => element.value,
       )
     }
   }
 
-  private applySelection(element: HTMLSelectElement): void {
-    const selection = this.selection
-    if (selection === undefined) return
-    if (typeof selection === 'string') {
-      if (element.value !== selection) element.value = selection
-    } else {
-      const selected = new Set(selection)
-      for (const option of element.options) {
-        const shouldSelect = selected.has(option.value)
-        if (option.selected !== shouldSelect) option.selected = shouldSelect
-      }
-    }
+  protected bindSelection<T>(
+    value: Value<T>,
+    write: (element: HTMLSelectElement, value: T) => void,
+    read: (element: HTMLSelectElement) => NoInfer<T>,
+  ): void {
+    let selection: T
+    this.syncSelection = (element) => write(element, selection)
+    this.bind(
+      value,
+      (element, next) => {
+        selection = next
+        write(element, next)
+      },
+      { event: 'change', read },
+    )
   }
 
   override onMount(): void {
     const element = this.element
-    if (!element || this.selection === undefined) return
+    if (!element || !this.syncSelection) return
     // Widget modifiers run before child mounting. Apply again once options exist.
-    this.applySelection(element)
+    this.syncSelection(element)
     // Browser option insertion/removal can change selection without firing change.
     // Restore the bound selection at the next mutation-observer checkpoint.
-    this.observer = new MutationObserver(() => this.applySelection(element))
+    this.observer = new MutationObserver(() => this.syncSelection?.(element))
     this.observer.observe(element, {
       childList: true,
       subtree: true,

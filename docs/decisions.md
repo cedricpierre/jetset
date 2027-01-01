@@ -27,7 +27,11 @@ Approved by the maintainer on Dec 31, 2026. This applies to every Jetset compone
 - When an input requires transformation, preserve its static or reactive nature: compute literal results once and evaluate dynamic results inside the existing binding. Do not snapshot a reactive input while registering its binding.
 - A component may create reactive state when it owns mutable state, such as a tooltip's visibility or an uncontrolled selection. Preserve caller-provided reference identity and write back only when the reference is writable; treat readonly derived inputs as read-only.
 
-Regression evidence: `packages/dom/tests/modifiers.test.ts` and `ui/tests/consistency.js`. The UI helper is an implementation choice, not a second reactive system or public API.
+UI components use Jetset APIs directly. Do not introduce local or shared helper functions for component logic. Pass options directly to modifiers and keep reactive lookups and transformations in inline getters.
+
+Tab panels are composed directly with `Box`, native attributes and the panel class from the theme.
+
+Regression evidence: `packages/dom/tests/modifiers.test.ts`.
 
 ## D12 clarification: Bun-native toolchain
 
@@ -48,3 +52,7 @@ HTML boolean presence is handled centrally by `attr()`; historical modifier inco
 ## D10 clarification: CSS-owned UI theme
 
 Approved by the maintainer on Jan 1, 2027. Static token values, default body styling and mode palettes belong to `ui/theme.css`. JavaScript recipes and `designTokens` reference those CSS variables; components may bind explicit scoped overrides but must not initialize global theme state. The HTML host loads the stylesheet normally and Tailwind utilities reference the tokens through inline aliases.
+
+Native options are composed with `new Box(label, 'option')` and native attributes. The dedicated `Option` widget and export were removed at the maintainer's request.
+
+Styled `Select` can bind a single option's original value, including booleans, numbers and arrays. The native `Select` contract, HTML option values and multiple selections remain string-based.

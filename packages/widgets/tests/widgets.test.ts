@@ -26,7 +26,6 @@ import {
   Main,
   Meter,
   Navigation,
-  Option,
   OptionGroup,
   Output,
   Paragraph,
@@ -473,7 +472,7 @@ test('select reapplies bound value after mount and reactive option replacements'
     'choice',
     new OptionGroup(
       'Group',
-      entries.map((entry) => new Option(entry.label, entry.id)),
+      entries.map((entry) => new Box(entry.label, 'option').attr('value', entry.id)),
     ),
     selected,
   )
@@ -519,11 +518,12 @@ test('select reapplies bound value after mount and reactive option replacements'
 })
 
 test('multiple selects bind arrays, datalist composes options, unbound selects keep native behavior', () => {
+  expect(Object.hasOwn(jetset, 'Option')).toBe(false)
   const selected = reactive(['b'])
   const options = [
-    new Option('A', 'a'),
-    new Option('B', 'b'),
-    new Option('C', 'c').attr('disabled', true),
+    new Box('A', 'option').attr('value', 'a'),
+    new Box('B', 'option').attr('value', 'b'),
+    new Box('C', 'option').attr('value', 'c').attr('disabled', true),
   ]
   const select = new Select('items', options, selected, {
     multiple: true,
@@ -537,11 +537,11 @@ test('multiple selects bind arrays, datalist composes options, unbound selects k
   event(node, 'change')
   expect(selected.value).toEqual(['a'])
   select.unmount()
-  const datalist = new Datalist('suggestions', new Option('Suggestion'))
+  const datalist = new Datalist('suggestions', new Box('Suggestion', 'option'))
   expect(mount(datalist).options[0]?.value).toBe('Suggestion')
   expect(element(datalist).getAttribute('id')).toBe('suggestions')
   datalist.unmount()
-  const unbound = new Select('native', new Option('A').attr('selected', true))
+  const unbound = new Select('native', new Box('A', 'option').attr('selected', true))
   expect(mount(unbound).value).toBe('A')
   expect(observers.size).toBe(0)
   unbound.unmount()

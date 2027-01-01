@@ -1,5 +1,6 @@
 import { Box } from '../../../dist/index.js'
 import * as UI from '../../components/index.js'
+import { ui } from '../../components/theme.js'
 import { choice, define, flag, keys, number, orientation, text } from './controls.js'
 
 export const navigation = {
@@ -197,9 +198,11 @@ export const navigation = {
           undefined,
           options,
         ),
-        UI.Tabs.panel(() => `Selected: ${active.value}`, {
-          id: 'jetset-tab-panel-1',
-        }),
+        new Box(() => `Selected: ${active.value}`)
+          .attr('id', 'jetset-tab-panel-1')
+          .attr('role', 'tabpanel')
+          .attr('aria-labelledby', 'jetset-tab-1')
+          .class(ui.tw.tabs.panel),
       ]).class('grid gap-3'),
   ),
 }

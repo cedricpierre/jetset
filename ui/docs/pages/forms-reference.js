@@ -176,13 +176,13 @@ export const SelectDocsPage = componentPage({
     ['name', 'string', 'Native form name.'],
     [
       'options',
-      'string[] | tuple[] | object[]',
-      'String labels/values or label, value and disabled metadata.',
+      'array',
+      'Options can be strings, numbers, booleans, [label, value, disabled?] tuples, or { label, value, disabled } objects. Use an object or tuple to give an option an array value.',
     ],
     [
       'value',
-      'string | string[] | reactive value | getter',
-      'Selection; use an array in multiple mode.',
+      'literal | reactive value | getter',
+      'Single selection preserves the option value, including booleans, numbers and arrays. Arrays match by their items in order. In multiple mode the selection is an array of strings.',
     ],
     ['placeholder', 'string', 'Optional disabled empty option, added at construction.'],
     ['multiple', 'boolean (false)', 'Construction-time selection mode.'],
@@ -190,7 +190,7 @@ export const SelectDocsPage = componentPage({
     ['invalid / disabled / highlight', 'boolean', 'Native disabled and shared visual states.'],
   ],
   notes:
-    'Native selects support platform keyboard and touch interaction. The multiple option is a construction-time mode: recreate the control to change it.',
+    'Form submission still sends text. The multiple option is a construction-time mode: recreate the control to change it.',
   theme: 'ui.tw.field',
 })
 

@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class ChatMessage extends Box {
@@ -13,13 +12,17 @@ export class ChatMessage extends Box {
     )
     this.attr(
       'aria-label',
-      mapOption(name, (value) => `${value} message`),
+      isReactive(name) || typeof name === 'function'
+        ? () => `${toValue(name)} message`
+        : `${name} message`,
     )
     this.class([
       ui.tw.chatMessage.base,
-      mapOption(role, (value) =>
-        value === 'user' ? ui.tw.chatMessage.user : ui.tw.chatMessage.assistant,
-      ),
+      isReactive(role) || typeof role === 'function'
+        ? () => (toValue(role) === 'user' ? ui.tw.chatMessage.user : ui.tw.chatMessage.assistant)
+        : role === 'user'
+          ? ui.tw.chatMessage.user
+          : ui.tw.chatMessage.assistant,
     ])
   }
 }

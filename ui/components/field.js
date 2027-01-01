@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { combineOptions, mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 let nextFieldId = 0
@@ -11,45 +10,82 @@ export class FormField extends Box {
     { hint = '', error, required, description = '', labelHidden = false, id } = {},
   ) {
     const controlId = id ?? `jetset-field-${++nextFieldId}`
-    const messageId = mapOption(controlId, (value) => `${value}-message`)
-    const help = combineOptions(hint, description, (hint, description) => hint || description)
-    const message = combineOptions(error, help, (error, help) => error || help)
+    const messageId =
+      isReactive(controlId) || typeof controlId === 'function'
+        ? () => `${toValue(controlId)}-message`
+        : `${controlId}-message`
+    const help =
+      isReactive(hint) ||
+      typeof hint === 'function' ||
+      isReactive(description) ||
+      typeof description === 'function'
+        ? () => toValue(hint) || toValue(description)
+        : hint || description
+    const message =
+      isReactive(error) || typeof error === 'function' || typeof help === 'function'
+        ? () => toValue(error) || toValue(help)
+        : error || help
     super(
       [
         new Box(
-          combineOptions(label, required, (label, required) => (required ? `${label} *` : label)),
+          isReactive(label) ||
+            typeof label === 'function' ||
+            isReactive(required) ||
+            typeof required === 'function'
+            ? () => {
+                const resolvedLabel = toValue(label)
+                return toValue(required) ? `${resolvedLabel} *` : resolvedLabel
+              }
+            : required
+              ? `${label} *`
+              : label,
           'label',
         )
           .attr('for', controlId)
-          .class([
-            ui.tw.fieldGroup.label,
-            mapOption(labelHidden, (value) => (value ? 'sr-only' : '')),
-          ]),
+          .class([ui.tw.fieldGroup.label, { ['sr-only']: labelHidden }]),
         control,
-        mapOption(message, (text) =>
-          text
-            ? new Box(text, 'small')
+        typeof message === 'function'
+          ? () => {
+              const resolvedText = toValue(message)
+              return resolvedText
+                ? new Box(resolvedText, 'small')
+                    .attr('id', messageId)
+                    .class([ui.tw.fieldGroup.hint, { [ui.tw.fieldGroup.error]: error }])
+                : null
+            }
+          : message
+            ? new Box(message, 'small')
                 .attr('id', messageId)
-                .class([
-                  ui.tw.fieldGroup.hint,
-                  mapOption(error, (value) => (value ? ui.tw.fieldGroup.error : '')),
-                ])
+                .class([ui.tw.fieldGroup.hint, { [ui.tw.fieldGroup.error]: error }])
             : null,
-        ),
       ],
       'div',
     )
     control.attr('id', controlId)
     control.attr(
       'aria-describedby',
-      combineOptions(message, messageId, (text, id) => (text ? id : null)),
+      typeof message === 'function' || typeof messageId === 'function'
+        ? () => (toValue(message) ? toValue(messageId) : null)
+        : message
+          ? messageId
+          : null,
     )
     if (required !== undefined) control.attr('aria-required', required)
-    if (error !== undefined) control.attr('aria-invalid', mapOption(error, Boolean))
+    if (error !== undefined)
+      control.attr(
+        'aria-invalid',
+        isReactive(error) || typeof error === 'function'
+          ? () => Boolean(toValue(error))
+          : Boolean(error),
+      )
     this.class(ui.tw.fieldGroup.base)
     this.attr(
       'data-invalid',
-      mapOption(error, (value) => (value ? 'true' : null)),
+      isReactive(error) || typeof error === 'function'
+        ? () => (toValue(error) ? 'true' : null)
+        : error
+          ? 'true'
+          : null,
     )
   }
 }

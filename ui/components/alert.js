@@ -1,7 +1,6 @@
-import { Box } from '../../dist/index.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
 import { Icon } from './icon.js'
-import { colorVariant, combineOptions, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 const defaultIcons = {
@@ -25,17 +24,24 @@ export class Alert extends Box {
       closeLabel = 'Dismiss alert',
     } = {},
   ) {
-    const recipe = colorVariant(color, variant, ui.tw.alert.colors, 'info', 'soft')
-    const iconName = mapOption(recipe.color, (value) => defaultIcons[value])
+    const colorChanges = isReactive(color) || typeof color === 'function'
     const children = [
-      combineOptions(icon, iconName, (setting, name) =>
-        setting === false
+      isReactive(icon) || typeof icon === 'function' || colorChanges
+        ? () => {
+            const resolvedSetting = toValue(icon)
+            return resolvedSetting === false
+              ? null
+              : new Icon(
+                  typeof resolvedSetting === 'string'
+                    ? resolvedSetting
+                    : (defaultIcons[toValue(color)] ?? defaultIcons.info),
+                ).class([ui.tw.alert.icon, 'text-current'])
+          }
+        : icon === false
           ? null
-          : new Icon(typeof setting === 'string' ? setting : name).class([
-              ui.tw.alert.icon,
-              'text-current',
-            ]),
-      ),
+          : new Icon(
+              typeof icon === 'string' ? icon : (defaultIcons[color] ?? defaultIcons.info),
+            ).class([ui.tw.alert.icon, 'text-current']),
     ]
     children.push(
       new Box(
@@ -60,16 +66,24 @@ export class Alert extends Box {
       )
     }
     super(children, 'aside')
-    this.class([ui.tw.alert.base, recipe.classes])
+    this.class([ui.tw.alert.base, () => ui.tw.alert.colors[toValue(color)]?.[toValue(variant)]])
     this.attr(
       'role',
-      mapOption(recipe.color, (value) => (value === 'error' ? 'alert' : 'status')),
+      colorChanges
+        ? () => (toValue(color) === 'error' ? 'alert' : 'status')
+        : color === 'error'
+          ? 'alert'
+          : 'status',
     )
     this.attr(
       'aria-live',
-      mapOption(recipe.color, (value) => (value === 'error' ? 'assertive' : 'polite')),
+      colorChanges
+        ? () => (toValue(color) === 'error' ? 'assertive' : 'polite')
+        : color === 'error'
+          ? 'assertive'
+          : 'polite',
     )
-    this.attr('data-color', recipe.color)
-    this.attr('data-variant', recipe.variant)
+    this.data('color', color)
+    this.data('variant', variant)
   }
 }

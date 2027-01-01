@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { mapOption, recipeKey } from './options.js'
+import { Box, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Card extends Box {
@@ -30,12 +29,11 @@ export class Card extends Box {
     if (footer !== undefined) sections.push(new Box(footer, 'footer').class(ui.tw.card.footer))
 
     super(sections, 'section')
-    const resolvedVariant = recipeKey(variant, ui.tw.card.variants, 'outline')
     this.class([
       ui.tw.card.base,
-      mapOption(resolvedVariant, (key) => ui.tw.card.variants[key]),
-      mapOption(inset, (value) => (value ? ui.tw.surface.inset : '')),
+      () => ui.tw.card.variants[toValue(variant)],
+      { [ui.tw.surface.inset]: inset },
     ])
-    this.attr('data-variant', resolvedVariant)
+    this.data('variant', variant)
   }
 }

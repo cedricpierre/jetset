@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { combineOptions, mapOption, recipeKey } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { Radio } from './radio.js'
 import { ui } from './theme.js'
 
@@ -19,20 +18,20 @@ export class RadioGroup extends Box {
       onChange,
     } = {},
   ) {
-    const resolvedColor = recipeKey(color, ui.tw.checkbox.colors, 'primary')
-    const resolvedSize = recipeKey(size, ui.tw.radio.sizes, 'md')
     const items = options.map((option) => {
       const [text, value, itemDescription] = Array.isArray(option)
         ? option
         : [option.label, option.value ?? option.label, option.description]
-      const unavailable = combineOptions(
-        disabled,
-        option.disabled,
-        (group, item) => group || Boolean(item),
-      )
+      const unavailable =
+        isReactive(disabled) ||
+        typeof disabled === 'function' ||
+        isReactive(option.disabled) ||
+        typeof option.disabled === 'function'
+          ? () => toValue(disabled) || Boolean(toValue(option.disabled))
+          : disabled || Boolean(option.disabled)
       const radio = new Radio(name, value, selected, {
-        color: resolvedColor,
-        size: resolvedSize,
+        color,
+        size,
         disabled: unavailable,
         label: text,
       })
@@ -46,9 +45,16 @@ export class RadioGroup extends Box {
           new Box(
             [
               new Box(text, 'span').class(ui.tw.text.label),
-              mapOption(itemDescription, (value) =>
-                value ? new Box(value, 'small').class(ui.tw.text.body) : null,
-              ),
+              isReactive(itemDescription) || typeof itemDescription === 'function'
+                ? () => {
+                    const resolvedValue = toValue(itemDescription)
+                    return resolvedValue
+                      ? new Box(resolvedValue, 'small').class(ui.tw.text.body)
+                      : null
+                  }
+                : itemDescription
+                  ? new Box(itemDescription, 'small').class(ui.tw.text.body)
+                  : null,
             ],
             'span',
           ).class(ui.tw.radioGroup.copy),
@@ -56,32 +62,50 @@ export class RadioGroup extends Box {
         'label',
       ).class([
         ui.tw.radioGroup.item,
-        mapOption(variant, (value) => (value === 'card' ? ui.tw.radioGroup.card : '')),
-        mapOption(unavailable, (value) => (value ? ui.tw.radioGroup.disabled : '')),
+        isReactive(variant) || typeof variant === 'function'
+          ? () => (toValue(variant) === 'card' ? ui.tw.radioGroup.card : '')
+          : variant === 'card'
+            ? ui.tw.radioGroup.card
+            : '',
+        { [ui.tw.radioGroup.disabled]: unavailable },
       ])
     })
     super(
       [
-        mapOption(label, (value) =>
-          value ? new Box(value, 'legend').class(ui.tw.text.label) : null,
-        ),
-        mapOption(description, (value) =>
-          value ? new Box(value, 'p').class(ui.tw.radioGroup.description) : null,
-        ),
+        isReactive(label) || typeof label === 'function'
+          ? () => {
+              const resolvedValue = toValue(label)
+              return resolvedValue ? new Box(resolvedValue, 'legend').class(ui.tw.text.label) : null
+            }
+          : label
+            ? new Box(label, 'legend').class(ui.tw.text.label)
+            : null,
+        isReactive(description) || typeof description === 'function'
+          ? () => {
+              const resolvedValue = toValue(description)
+              return resolvedValue
+                ? new Box(resolvedValue, 'p').class(ui.tw.radioGroup.description)
+                : null
+            }
+          : description
+            ? new Box(description, 'p').class(ui.tw.radioGroup.description)
+            : null,
         ...items,
       ],
       'fieldset',
     )
     this.attr('aria-label', label).class([
       ui.tw.radioGroup.base,
-      mapOption(orientation, (value) =>
-        value === 'horizontal' ? ui.tw.radioGroup.horizontal : '',
-      ),
+      isReactive(orientation) || typeof orientation === 'function'
+        ? () => (toValue(orientation) === 'horizontal' ? ui.tw.radioGroup.horizontal : '')
+        : orientation === 'horizontal'
+          ? ui.tw.radioGroup.horizontal
+          : '',
     ])
     this.attr('disabled', disabled)
     this.attr('data-orientation', orientation)
     this.attr('data-variant', variant)
-    this.attr('data-color', resolvedColor)
-    this.attr('data-size', resolvedSize)
+    this.data('color', color)
+    this.data('size', size)
   }
 }

@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 const icons = {
@@ -17,19 +16,33 @@ const icons = {
 export class Icon extends Box {
   constructor(name, { label = '', size = '1em' } = {}) {
     super(
-      mapOption(name, (value) => (Object.hasOwn(icons, value) ? icons[value] : value)),
+      isReactive(name) || typeof name === 'function'
+        ? () => {
+            const resolvedValue = toValue(name)
+            return Object.hasOwn(icons, resolvedValue) ? icons[resolvedValue] : resolvedValue
+          }
+        : Object.hasOwn(icons, name)
+          ? icons[name]
+          : name,
       'span',
     )
     this.attr(
       'aria-hidden',
-      mapOption(label, (value) => !value),
+      isReactive(label) || typeof label === 'function' ? () => !toValue(label) : !label,
     )
     this.attr('aria-label', label)
     this.class([
       ui.tw.icon.base,
-      mapOption(size, (value) =>
-        Object.hasOwn(ui.tw.icon.sizes, value) ? ui.tw.icon.sizes[value] : '',
-      ),
+      isReactive(size) || typeof size === 'function'
+        ? () => {
+            const resolvedValue = toValue(size)
+            return Object.hasOwn(ui.tw.icon.sizes, resolvedValue)
+              ? ui.tw.icon.sizes[resolvedValue]
+              : ''
+          }
+        : Object.hasOwn(ui.tw.icon.sizes, size)
+          ? ui.tw.icon.sizes[size]
+          : '',
     ])
   }
 }

@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Stepper extends Box {
@@ -9,11 +8,19 @@ export class Stepper extends Box {
         new Box(
           [
             new Box(
-              mapOption(active, (value) => (index < value ? '✓' : String(index + 1))),
+              isReactive(active) || typeof active === 'function'
+                ? () => (index < toValue(active) ? '✓' : String(index + 1))
+                : index < active
+                  ? '✓'
+                  : String(index + 1),
               'span',
             ).class([
               ui.tw.stepper.indicator,
-              mapOption(active, (value) => (index <= value ? ui.tw.stepper.active : '')),
+              isReactive(active) || typeof active === 'function'
+                ? () => (index <= toValue(active) ? ui.tw.stepper.active : '')
+                : index <= active
+                  ? ui.tw.stepper.active
+                  : '',
             ]),
             new Box(step, 'span').class(ui.tw.text.label),
           ],
@@ -21,11 +28,19 @@ export class Stepper extends Box {
         )
           .attr(
             'aria-current',
-            mapOption(active, (value) => (index === value ? 'step' : null)),
+            isReactive(active) || typeof active === 'function'
+              ? () => (index === toValue(active) ? 'step' : null)
+              : index === active
+                ? 'step'
+                : null,
           )
           .class([
             ui.tw.stepper.item,
-            mapOption(active, (value) => (index === value ? ui.tw.stepper.current : '')),
+            isReactive(active) || typeof active === 'function'
+              ? () => (index === toValue(active) ? ui.tw.stepper.current : '')
+              : index === active
+                ? ui.tw.stepper.current
+                : '',
           ]),
       ),
       'ol',
@@ -34,7 +49,11 @@ export class Stepper extends Box {
     this.attr('aria-orientation', orientation)
     this.class([
       ui.tw.stepper.base,
-      mapOption(orientation, (value) => (value === 'vertical' ? 'flex-col' : 'flex-row')),
+      isReactive(orientation) || typeof orientation === 'function'
+        ? () => (toValue(orientation) === 'vertical' ? 'flex-col' : 'flex-row')
+        : orientation === 'vertical'
+          ? 'flex-col'
+          : 'flex-row',
     ])
   }
 }

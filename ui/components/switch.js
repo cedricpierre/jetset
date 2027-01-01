@@ -1,5 +1,4 @@
-import { Box, Checkbox } from '../../dist/index.js'
-import { combineOptions, interactiveState, mapOption, recipeKey } from './options.js'
+import { Box, Checkbox, isReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Switch extends Box {
@@ -8,9 +7,7 @@ export class Switch extends Box {
     onChange,
     { label = 'Switch', description = '', size = 'md', color = 'primary', disabled = false } = {},
   ) {
-    const state = interactiveState(checked)
-    const resolvedSize = recipeKey(size, ui.tw.switch.sizes, 'md')
-    const resolvedColor = recipeKey(color, ui.tw.switch.on, 'primary')
+    const state = isReactive(checked) || typeof checked === 'function' ? checked : reactive(checked)
     const input = new Checkbox(state)
       .attr('role', 'switch')
       .attr('aria-label', label)
@@ -20,25 +17,39 @@ export class Switch extends Box {
     const control = new Box(
       new Box('', 'span').class([
         ui.tw.switch.thumb,
-        mapOption(resolvedSize, (key) => ui.tw.switch.sizes[key].thumb),
-        combineOptions(state, resolvedSize, (checked, key) =>
-          checked ? ui.tw.switch.sizes[key].on : '',
-        ),
+        () => ui.tw.switch.sizes[toValue(size)]?.thumb,
+        () => (toValue(state) ? ui.tw.switch.sizes[toValue(size)]?.on : ''),
       ]),
       'span',
     ).class([
       ui.tw.switch.control,
-      mapOption(resolvedSize, (key) => ui.tw.switch.sizes[key].base),
-      combineOptions(state, resolvedColor, (checked, key) =>
-        checked ? ui.tw.switch.on[key] : ui.tw.switch.off,
-      ),
+      () => ui.tw.switch.sizes[toValue(size)]?.base,
+      () => (toValue(state) ? ui.tw.switch.on[toValue(color)] : ui.tw.switch.off),
     ])
     super(
       [
         input,
         control,
-        combineOptions(label, description, (label, description) =>
-          label || description
+        isReactive(label) ||
+        typeof label === 'function' ||
+        isReactive(description) ||
+        typeof description === 'function'
+          ? () => {
+              const resolvedLabel = toValue(label)
+              const resolvedDescription = toValue(description)
+              return resolvedLabel || resolvedDescription
+                ? new Box(
+                    [
+                      resolvedLabel ? new Box(resolvedLabel, 'span').class(ui.tw.text.label) : null,
+                      resolvedDescription
+                        ? new Box(resolvedDescription, 'span').class(ui.tw.switch.description)
+                        : null,
+                    ],
+                    'span',
+                  ).class('grid gap-0.5')
+                : null
+            }
+          : label || description
             ? new Box(
                 [
                   label ? new Box(label, 'span').class(ui.tw.text.label) : null,
@@ -47,15 +58,11 @@ export class Switch extends Box {
                 'span',
               ).class('grid gap-0.5')
             : null,
-        ),
       ],
       'label',
     )
-    this.class([
-      ui.tw.switch.base,
-      mapOption(disabled, (value) => (value ? ui.tw.switch.disabled : '')),
-    ])
-    this.attr('data-size', resolvedSize)
-    this.attr('data-color', resolvedColor)
+    this.class([ui.tw.switch.base, { [ui.tw.switch.disabled]: disabled }])
+    this.data('size', size)
+    this.data('color', color)
   }
 }

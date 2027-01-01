@@ -1,10 +1,10 @@
-import { Box, isWritableReactive } from '../../dist/index.js'
-import { interactiveState, mapOption } from './options.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Calendar extends Box {
   constructor({ month = 'June 2026', days = 30, selected = 18, onSelect } = {}) {
-    const selection = interactiveState(selected)
+    const selection =
+      isReactive(selected) || typeof selected === 'function' ? selected : reactive(selected)
     super([
       new Box(month, 'h3').class(ui.tw.text.label),
       new Box(
@@ -15,15 +15,10 @@ export class Calendar extends Box {
           (_, index) =>
             new Box(String(index + 1), 'button')
               .attr('type', 'button')
-              .attr(
-                'aria-pressed',
-                mapOption(selection, (value) => index + 1 === value),
-              )
+              .attr('aria-pressed', () => index + 1 === toValue(selection))
               .class([
                 ui.tw.calendar.day,
-                mapOption(selection, (value) =>
-                  index + 1 === value ? ui.tw.calendar.selected : '',
-                ),
+                () => (index + 1 === toValue(selection) ? ui.tw.calendar.selected : ''),
               ])
               .on('click', () => {
                 if (isWritableReactive(selection)) selection.value = index + 1

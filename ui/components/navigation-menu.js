@@ -1,5 +1,4 @@
-import { Box, toValue } from '../../dist/index.js'
-import { combineOptions, mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class NavigationMenu extends Box {
@@ -9,27 +8,42 @@ export class NavigationMenu extends Box {
   ) {
     super(
       items.map((item) => {
-        const matches = combineOptions(item.href, active, (href, value) => href === value)
-        const selected = combineOptions(
-          item.active,
-          matches,
-          (explicit, matches) => explicit || matches,
-        )
+        const matches =
+          isReactive(item.href) ||
+          typeof item.href === 'function' ||
+          isReactive(active) ||
+          typeof active === 'function'
+            ? () => toValue(item.href) === toValue(active)
+            : item.href === active
+        const selected =
+          isReactive(item.active) ||
+          typeof item.active === 'function' ||
+          typeof matches === 'function'
+            ? () => toValue(item.active) || toValue(matches)
+            : item.active || matches
         const disabled = item.disabled ?? false
         return new Box(item.label, 'a')
           .attr('href', item.href)
           .attr(
             'aria-current',
-            mapOption(selected, (value) => (value ? 'page' : null)),
+            typeof selected === 'function'
+              ? () => (toValue(selected) ? 'page' : null)
+              : selected
+                ? 'page'
+                : null,
           )
           .attr(
             'aria-disabled',
-            mapOption(disabled, (value) => (value ? 'true' : null)),
+            isReactive(disabled) || typeof disabled === 'function'
+              ? () => (toValue(disabled) ? 'true' : null)
+              : disabled
+                ? 'true'
+                : null,
           )
           .class([
             ui.tw.navigation.item,
-            mapOption(selected, (value) => (value ? ui.tw.navigation.active : '')),
-            mapOption(disabled, (value) => (value ? ui.tw.navigation.disabled : '')),
+            { [ui.tw.navigation.active]: selected },
+            { [ui.tw.navigation.disabled]: disabled },
           ])
           .on('click', (event) => {
             if (toValue(disabled)) event.preventDefault()
@@ -42,9 +56,11 @@ export class NavigationMenu extends Box {
     this.attr('aria-orientation', orientation)
     this.class([
       ui.tw.navigation.menu,
-      mapOption(orientation, (value) =>
-        value === 'vertical' ? 'flex-col items-stretch' : 'flex-row',
-      ),
+      isReactive(orientation) || typeof orientation === 'function'
+        ? () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row')
+        : orientation === 'vertical'
+          ? 'flex-col items-stretch'
+          : 'flex-row',
     ])
   }
 }

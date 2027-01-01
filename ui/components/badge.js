@@ -1,6 +1,5 @@
-import { Box } from '../../dist/index.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { Icon } from './icon.js'
-import { colorVariant, combineOptions, mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
 
 export class Badge extends Box {
@@ -16,26 +15,32 @@ export class Badge extends Box {
       trailing,
     } = {},
   ) {
-    const recipe = colorVariant(color, variant, ui.tw.badge.colors, 'neutral', 'subtle')
-    const resolvedSize = recipeKey(size, ui.tw.badge.sizes, 'md')
-    const leadingContent = combineOptions(dot, icon, (hasDot, name) =>
-      hasDot
-        ? new Box('', 'span').class([
-            ui.tw.badge.dot.base,
-            mapOption(recipe.color, (key) => ui.tw.badge.dot[key]),
-          ])
-        : name
-          ? new Icon(name).class('text-current')
-          : leading,
-    )
+    const leadingContent =
+      isReactive(dot) || typeof dot === 'function' || isReactive(icon) || typeof icon === 'function'
+        ? () => {
+            const resolvedName = toValue(icon)
+            return toValue(dot)
+              ? new Box('', 'span').class([
+                  ui.tw.badge.dot.base,
+                  () => ui.tw.badge.dot[toValue(color)],
+                ])
+              : resolvedName
+                ? new Icon(resolvedName).class('text-current')
+                : leading
+          }
+        : dot
+          ? new Box('', 'span').class([ui.tw.badge.dot.base, () => ui.tw.badge.dot[toValue(color)]])
+          : icon
+            ? new Icon(icon).class('text-current')
+            : leading
     super([leadingContent, content, trailing], 'span')
     this.class([
       ui.tw.badge.base,
-      mapOption(resolvedSize, (key) => ui.tw.badge.sizes[key]),
-      recipe.classes,
+      () => ui.tw.badge.sizes[toValue(size)],
+      () => ui.tw.badge.colors[toValue(color)]?.[toValue(variant)],
     ])
-    this.attr('data-color', recipe.color)
-    this.attr('data-variant', recipe.variant)
-    this.attr('data-size', resolvedSize)
+    this.data('color', color)
+    this.data('variant', variant)
+    this.data('size', size)
   }
 }

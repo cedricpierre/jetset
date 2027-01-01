@@ -1,25 +1,36 @@
-import { Progress as NativeProgress } from '../../dist/index.js'
-import { combineOptions, mapOption, recipeKey } from './options.js'
+import { Box, toValue, Widget } from '../../dist/index.js'
 import { ui } from './theme.js'
 
-export class Progress extends NativeProgress {
+export class Progress extends Widget {
   constructor(
     value,
-    { max = 100, label = 'Progress', color = 'primary', size = 'md', indeterminate = false } = {},
+    {
+      max = 100,
+      min = 0,
+      label = 'Progress',
+      color = 'primary',
+      size = 'md',
+      indeterminate = false,
+    } = {},
   ) {
-    super(combineOptions(value, indeterminate, (amount, pending) => (pending ? null : amount)))
-    const resolvedColor = recipeKey(color, ui.tw.progress.colors, 'primary')
-    const resolvedSize = recipeKey(size, ui.tw.progress.sizes, 'md')
-    this.attr('max', max)
-    this.attr('aria-label', label)
-    this.attr('aria-valuemin', 0)
-    this.attr('aria-valuemax', max)
-    this.attr('data-color', resolvedColor)
-    this.attr('data-size', resolvedSize)
-    this.class([
-      ui.tw.progress.base,
-      mapOption(resolvedSize, (key) => ui.tw.progress.sizes[key]),
-      mapOption(resolvedColor, (key) => ui.tw.progress.colors[key]),
-    ])
+    super(
+      new Box()
+        .attr('max', max)
+        .attr('aria-label', label)
+        .attr('aria-valuemin', min)
+        .attr('aria-valuemax', max)
+        .attr('indeterminate', indeterminate)
+        .data('color', color)
+        .data('size', size)
+        .class([ui.tw.progress.bar, () => ui.tw.progress.colors[toValue(color)]])
+        .style({
+          transform: () => {
+            const lower = toValue(min)
+            const percent = ((toValue(value) - lower) / (toValue(max) - lower)) * 100
+            return `translateX(-${100 - percent}%)`
+          },
+        }),
+    )
+    this.class([ui.tw.progress.base, () => ui.tw.progress.sizes[toValue(size)]])
   }
 }

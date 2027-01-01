@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class ToggleGroup extends Box {
@@ -14,10 +13,12 @@ export class ToggleGroup extends Box {
     this.attr('inert', disabled)
     this.class([
       ui.tw.navigation.menu,
-      mapOption(orientation, (value) =>
-        value === 'vertical' ? 'flex-col items-stretch' : 'flex-row',
-      ),
-      mapOption(disabled, (value) => (value ? 'pointer-events-none opacity-50' : '')),
+      isReactive(orientation) || typeof orientation === 'function'
+        ? () => (toValue(orientation) === 'vertical' ? 'flex-col items-stretch' : 'flex-row')
+        : orientation === 'vertical'
+          ? 'flex-col items-stretch'
+          : 'flex-row',
+      { ['pointer-events-none opacity-50']: disabled },
     ])
   }
 }

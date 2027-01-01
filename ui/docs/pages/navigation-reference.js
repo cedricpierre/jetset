@@ -1,5 +1,6 @@
 import { Box, reactive } from '../../../dist/index.js'
 import { Breadcrumb, Pagination, Tabs } from '../../components/index.js'
+import { ui } from '../../components/theme.js'
 import { componentPage } from './component-doc.js'
 
 export const TabsDocsPage = componentPage({
@@ -10,7 +11,7 @@ export const TabsDocsPage = componentPage({
     {
       title: 'Usage',
       imports:
-        "import { Box, reactive } from '@jetset/jetset'\nimport { Tabs } from './components/index.js'",
+        "import { Box, reactive } from '@jetset/jetset'\nimport { Tabs } from './components/index.js'\nimport { ui } from './components/theme.js'",
       create: () => {
         const active = reactive('overview')
         return new Box([
@@ -35,16 +36,18 @@ export const TabsDocsPage = componentPage({
               variant: 'underline',
             },
           ),
-          Tabs.panel('Project overview', {
-            id: 'demo-panel-a',
-            labelledBy: 'demo-overview',
-            hidden: () => active.value !== 'overview',
-          }),
-          Tabs.panel('Recent activity', {
-            id: 'demo-panel-b',
-            labelledBy: 'demo-activity',
-            hidden: () => active.value !== 'activity',
-          }),
+          new Box('Project overview')
+            .attr('id', 'demo-panel-a')
+            .attr('role', 'tabpanel')
+            .attr('aria-labelledby', 'demo-overview')
+            .attr('hidden', () => active.value !== 'overview')
+            .class(ui.tw.tabs.panel),
+          new Box('Recent activity')
+            .attr('id', 'demo-panel-b')
+            .attr('role', 'tabpanel')
+            .attr('aria-labelledby', 'demo-activity')
+            .attr('hidden', () => active.value !== 'activity')
+            .class(ui.tw.tabs.panel),
         ]).class('grid gap-3')
       },
     },
@@ -56,14 +59,9 @@ export const TabsDocsPage = componentPage({
     ['variant', 'pill | link | underline', 'Tab appearance.'],
     ['orientation', 'horizontal | vertical', 'Layout direction.'],
     ['label / disabled', 'string / array', 'Tablist label and disabled values.'],
-    [
-      'Tabs.panel(content, options)',
-      'id, labelledBy, hidden',
-      'Compose a panel and bind its visibility.',
-    ],
   ],
   notes:
-    'Use unique tab and panel IDs for each instance. Click selection and tab ARIA wiring are provided; full arrow-key navigation is not implemented.',
+    'Compose each panel with Box and bind its hidden attribute. Use unique tab and panel IDs for each instance. Click selection and tab ARIA wiring are provided; full arrow-key navigation is not implemented.',
   theme: 'ui.tw.tabs',
 })
 

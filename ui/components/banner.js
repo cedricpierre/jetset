@@ -1,5 +1,4 @@
-import { Box } from '../../dist/index.js'
-import { colorVariant, mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Banner extends Box {
@@ -21,13 +20,18 @@ export class Banner extends Box {
       ],
       'aside',
     )
-    const recipe = colorVariant(color, variant, ui.tw.alert.colors, 'primary', 'soft')
-    this.class([ui.tw.banner.base, recipe.classes])
+    this.class([ui.tw.banner.base, () => ui.tw.alert.colors[toValue(color)]?.[toValue(variant)]])
     this.attr('role', 'status')
     this.attr('data-ui', 'banner')
-    this.attr('aria-label', label ?? mapOption(recipe.color, (value) => `Banner ${value}`))
-    this.attr('data-color', recipe.color)
-    this.attr('data-variant', recipe.variant)
+    this.attr(
+      'aria-label',
+      label ??
+        (isReactive(color) || typeof color === 'function'
+          ? () => `Banner ${toValue(color)}`
+          : `Banner ${color}`),
+    )
+    this.data('color', color)
+    this.data('variant', variant)
     this.attr('data-has-icon', icon ? 'true' : null)
     this.attr('data-has-action', action ? 'true' : null)
     this.attr('data-dismissible', onClose ? 'true' : null)

@@ -1,12 +1,23 @@
-import { Box } from '../../dist/index.js'
-import { mapOption, recipeKey } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class ThemeSwitcher extends Box {
   constructor(content, theme = 'dark') {
     super(content)
-    const resolved = recipeKey(theme, ui.tw.themeMode, 'dark')
+    const resolved =
+      isReactive(theme) || typeof theme === 'function'
+        ? () => {
+            const key = toValue(theme)
+            return Object.hasOwn(ui.tw.themeMode, key) ? key : 'dark'
+          }
+        : Object.hasOwn(ui.tw.themeMode, theme)
+          ? theme
+          : 'dark'
     this.attr('data-theme', resolved)
-    this.class(mapOption(resolved, (key) => ui.tw.themeMode[key]))
+    this.class(
+      typeof resolved === 'function'
+        ? () => ui.tw.themeMode[toValue(resolved)]
+        : ui.tw.themeMode[resolved],
+    )
   }
 }

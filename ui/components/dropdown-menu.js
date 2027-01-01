@@ -1,5 +1,4 @@
-import { Box, toValue } from '../../dist/index.js'
-import { mapOption } from './options.js'
+import { Box, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class DropdownMenu extends Box {
@@ -13,10 +12,7 @@ export class DropdownMenu extends Box {
               .attr('type', 'button')
               .attr('role', 'menuitem')
               .attr('disabled', item.disabled ?? false)
-              .class([
-                ui.tw.navigation.menuItem,
-                mapOption(item.disabled, (value) => (value ? ui.tw.switch.disabled : '')),
-              ])
+              .class([ui.tw.navigation.menuItem, { [ui.tw.switch.disabled]: item.disabled }])
               .on('click', () => {
                 if (toValue(item.disabled)) return
                 item.onSelect?.()
@@ -28,10 +24,17 @@ export class DropdownMenu extends Box {
           .attr('role', 'menu')
           .class([
             ui.tw.navigation.panel,
-            mapOption(placement, (value) =>
-              value.startsWith('top') ? 'bottom-[calc(100%+0.35rem)] top-auto' : '',
-            ),
-            mapOption(placement, (value) => (value.endsWith('end') ? 'left-auto right-0' : '')),
+            isReactive(placement) || typeof placement === 'function'
+              ? () =>
+                  toValue(placement).startsWith('top') ? 'bottom-[calc(100%+0.35rem)] top-auto' : ''
+              : placement.startsWith('top')
+                ? 'bottom-[calc(100%+0.35rem)] top-auto'
+                : '',
+            isReactive(placement) || typeof placement === 'function'
+              ? () => (toValue(placement).endsWith('end') ? 'left-auto right-0' : '')
+              : placement.endsWith('end')
+                ? 'left-auto right-0'
+                : '',
           ]),
       ],
       'details',

@@ -1,5 +1,4 @@
-import { Box, isWritableReactive, toValue } from '../../dist/index.js'
-import { combineOptions, interactiveState, mapOption, recipeKey } from './options.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class InputRating extends Box {
@@ -7,34 +6,31 @@ export class InputRating extends Box {
     value = 0,
     { max = 5, onChange, label = 'Rating', disabled = false, readOnly = false, size = 'md' } = {},
   ) {
-    const state = interactiveState(value)
-    const resolvedSize = recipeKey(size, ui.tw.rating.sizes, 'md')
-    const unavailable = combineOptions(disabled, readOnly, (off, locked) => off || locked)
+    const state = isReactive(value) || typeof value === 'function' ? value : reactive(value)
+    const unavailable =
+      isReactive(disabled) ||
+      typeof disabled === 'function' ||
+      isReactive(readOnly) ||
+      typeof readOnly === 'function'
+        ? () => toValue(disabled) || toValue(readOnly)
+        : disabled || readOnly
     super(
       Array.from(
         {
           length: max,
         },
         (_, index) =>
-          new Box(
-            mapOption(state, (value) => (index < value ? '★' : '☆')),
-            'button',
-          )
+          new Box(() => (index < toValue(state) ? '★' : '☆'), 'button')
             .attr('type', 'button')
             .attr('aria-label', `${index + 1} of ${max}`)
-            .attr(
-              'aria-pressed',
-              mapOption(state, (value) => index < value),
-            )
+            .attr('aria-pressed', () => index < toValue(state))
             .attr('disabled', unavailable)
             .class([
               ui.tw.button.base,
               'px-1 py-0.5',
-              mapOption(resolvedSize, (key) => ui.tw.rating.sizes[key]),
-              mapOption(state, (value) =>
-                index < value ? ui.tw.rating.active : ui.tw.rating.inactive,
-              ),
-              mapOption(disabled, (value) => (value ? ui.tw.switch.disabled : '')),
+              () => ui.tw.rating.sizes[toValue(size)],
+              () => (index < toValue(state) ? ui.tw.rating.active : ui.tw.rating.inactive),
+              { [ui.tw.switch.disabled]: disabled },
             ])
             .on('click', () => {
               if (toValue(unavailable)) return
@@ -47,9 +43,13 @@ export class InputRating extends Box {
     this.attr('role', 'group').attr('aria-label', label)
     this.attr(
       'data-readonly',
-      mapOption(readOnly, (value) => (value ? 'true' : null)),
+      isReactive(readOnly) || typeof readOnly === 'function'
+        ? () => (toValue(readOnly) ? 'true' : null)
+        : readOnly
+          ? 'true'
+          : null,
     )
-    this.attr('data-size', resolvedSize)
+    this.data('size', size)
     this.class(ui.tw.rating.base)
   }
 }

@@ -1,14 +1,11 @@
-import { Box, isWritableReactive } from '../../dist/index.js'
+import { Box, isReactive, isWritableReactive, reactive, toValue } from '../../dist/index.js'
 import { Button } from './button.js'
-import { interactiveState, mapOption } from './options.js'
 import { ui } from './theme.js'
 
 export class Carousel extends Box {
   constructor(items = [], { active = 0, onSelect } = {}) {
-    const selection = interactiveState(active)
-    const current = mapOption(selection, (value) =>
-      Math.max(0, Math.min(value, Math.max(items.length - 1, 0))),
-    )
+    const selection = isReactive(active) || typeof active === 'function' ? active : reactive(active)
+    const current = () => Math.max(0, Math.min(toValue(selection), Math.max(items.length - 1, 0)))
     super([
       new Box(
         items.map((item, index) =>
@@ -18,7 +15,11 @@ export class Carousel extends Box {
             .attr('aria-label', `${index + 1} of ${items.length}`)
             .attr(
               'hidden',
-              mapOption(current, (value) => (index !== value ? '' : null)),
+              typeof current === 'function'
+                ? () => (index !== toValue(current) ? '' : null)
+                : index !== current
+                  ? ''
+                  : null,
             )
             .class(ui.tw.carousel.slide),
         ),
@@ -34,11 +35,15 @@ export class Carousel extends Box {
             .attr('aria-label', `Show item ${index + 1}`)
             .attr(
               'aria-pressed',
-              mapOption(current, (value) => index === value),
+              typeof current === 'function' ? () => index === toValue(current) : index === current,
             )
             .class([
               ui.tw.carousel.control,
-              mapOption(current, (value) => (index === value ? ui.tw.carousel.active : '')),
+              typeof current === 'function'
+                ? () => (index === toValue(current) ? ui.tw.carousel.active : '')
+                : index === current
+                  ? ui.tw.carousel.active
+                  : '',
             ])
             .on('click', () => {
               if (isWritableReactive(selection)) selection.value = index

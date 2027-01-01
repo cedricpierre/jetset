@@ -1,4 +1,5 @@
-import { batch, Box, Input, Option, reactive, Select, Widget } from '../../dist/index.js'
+import { batch, Box, reactive, Widget } from '../../dist/index.js'
+import { Input, Select } from '../components/index.js'
 import { CodeBlock } from './code-block.js'
 import { playgroundSource } from './example-source.js'
 
@@ -22,14 +23,9 @@ function controlWidget(name, control, state) {
   const input = control.values
     ? new Select(
         name,
-        control.values.map((value) => new Option(displayValue(value), JSON.stringify(value))),
-        () => JSON.stringify(ref.value),
-      ).on('change', (event) => {
-        const value = control.values.find(
-          (value) => JSON.stringify(value) === event.currentTarget.value,
-        )
-        if (value !== undefined) ref.value = structuredClone(value)
-      })
+        control.values.map((value) => ({ label: displayValue(value), value })),
+        ref,
+      )
     : new Input(name, ref)
   return new Box(
     [

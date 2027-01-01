@@ -1,11 +1,6 @@
-import { Button as NativeButton } from '../../dist/index.js'
+import { Button as NativeButton, isReactive, toValue } from '../../dist/index.js'
 import { Icon } from './icon.js'
-import { colorVariant, combineOptions, mapOption, recipeKey } from './options.js'
 import { ui } from './theme.js'
-
-function iconContent(value) {
-  return typeof value === 'string' && value !== '' ? new Icon(value).class('text-current') : value
-}
 
 export class Button extends NativeButton {
   constructor(
@@ -25,36 +20,62 @@ export class Button extends NativeButton {
       label,
     } = {},
   ) {
-    super([
-      combineOptions(loading, leadingIcon ?? icon ?? leading, (busy, value) =>
-        busy
-          ? iconContent('loading').attr('aria-label', 'Loading').attr('aria-hidden', 'false')
-          : iconContent(value),
-      ),
-      content,
-      mapOption(trailingIcon ?? trailing, iconContent),
-    ])
-    const recipe = colorVariant(color, variant, ui.tw.button.colors, 'primary', 'solid')
-    const resolvedSize = recipeKey(size, ui.tw.button.sizes, 'md')
-    const unavailable = combineOptions(disabled, loading, (off, busy) => off || busy)
+    const start = leadingIcon ?? icon ?? leading
+    const end = trailingIcon ?? trailing
+    const loadingChanges = isReactive(loading) || typeof loading === 'function'
+    const startContent =
+      loadingChanges || isReactive(start) || typeof start === 'function'
+        ? () => {
+            if (toValue(loading))
+              return new Icon('loading', { label: 'Loading' }).class('text-current')
+            const value = toValue(start)
+            return typeof value === 'string' && value !== ''
+              ? new Icon(value).class('text-current')
+              : value
+          }
+        : loading
+          ? new Icon('loading', { label: 'Loading' }).class('text-current')
+          : typeof start === 'string' && start !== ''
+            ? new Icon(start).class('text-current')
+            : start
+    const endContent =
+      isReactive(end) || typeof end === 'function'
+        ? () => {
+            const value = toValue(end)
+            return typeof value === 'string' && value !== ''
+              ? new Icon(value).class('text-current')
+              : value
+          }
+        : typeof end === 'string' && end !== ''
+          ? new Icon(end).class('text-current')
+          : end
+    super([startContent, content, endContent])
+    const unavailable =
+      isReactive(disabled) || typeof disabled === 'function' || loadingChanges
+        ? () => toValue(disabled) || toValue(loading)
+        : disabled || loading
     this.class([
       ui.tw.button.base,
-      recipe.classes,
-      mapOption(resolvedSize, (key) => ui.tw.button.sizes[key]),
-      mapOption(active, (value) => (value ? ui.tw.button.active : '')),
-      mapOption(unavailable, (value) => (value ? ui.tw.button.disabled : '')),
+      () => ui.tw.button.colors[toValue(color)]?.[toValue(variant)],
+      () => ui.tw.button.sizes[toValue(size)],
+      { [ui.tw.button.active]: active },
+      { [ui.tw.button.disabled]: unavailable },
     ])
-    this.attr('data-color', recipe.color)
-    this.attr('data-variant', recipe.variant)
-    this.attr('data-size', resolvedSize)
+    this.data('color', color)
+    this.data('variant', variant)
+    this.data('size', size)
     this.attr('aria-label', label)
     this.attr(
       'aria-pressed',
-      mapOption(active, (value) => (value ? 'true' : null)),
+      isReactive(active) || typeof active === 'function'
+        ? () => (toValue(active) ? 'true' : null)
+        : active
+          ? 'true'
+          : null,
     )
     this.attr(
       'aria-busy',
-      mapOption(loading, (value) => (value ? 'true' : null)),
+      loadingChanges ? () => (toValue(loading) ? 'true' : null) : loading ? 'true' : null,
     )
     this.attr('disabled', unavailable)
   }

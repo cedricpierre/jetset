@@ -299,7 +299,7 @@ new Application(form).mount('#app')
 Compose select options using native widgets, including reactive mappings:
 
 ```ts
-import { Option, reactive, Select } from '@jetset/jetset'
+import { Box, reactive, Select } from '@jetset/jetset'
 
 const countries = reactive([
   {
@@ -310,7 +310,7 @@ const countries = reactive([
 const country = reactive('BE')
 const select = new Select(
   'country',
-  countries.map((c) => new Option(c.name, c.code)),
+  countries.map((c) => new Box(c.name, 'option').attr('value', c.code)),
   country,
 )
 ```

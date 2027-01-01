@@ -1,5 +1,4 @@
-import { Checkbox as NativeCheckbox } from '../../dist/index.js'
-import { mapOption, recipeKey } from './options.js'
+import { Checkbox as NativeCheckbox, isReactive, toValue } from '../../dist/index.js'
 import { ui } from './theme.js'
 
 export class Checkbox extends NativeCheckbox {
@@ -16,27 +15,31 @@ export class Checkbox extends NativeCheckbox {
     } = {},
   ) {
     super(checked)
-    const resolvedColor = recipeKey(color, ui.tw.checkbox.colors, 'primary')
-    const resolvedSize = recipeKey(size, ui.tw.checkbox.sizes, 'md')
     this.class([
       ui.tw.checkbox.base,
-      mapOption(resolvedSize, (key) => ui.tw.checkbox.sizes[key]),
-      mapOption(resolvedColor, (key) => ui.tw.checkbox.colors[key]),
-      mapOption(disabled, (value) => (value ? ui.tw.checkbox.disabled : '')),
+      () => ui.tw.checkbox.sizes[toValue(size)],
+      () => ui.tw.checkbox.colors[toValue(color)],
+      { [ui.tw.checkbox.disabled]: disabled },
     ])
     this.attr(
       'aria-label',
-      mapOption(label, (value) => value || null),
+      isReactive(label) || typeof label === 'function'
+        ? () => toValue(label) || null
+        : label || null,
     )
     if (value !== undefined) this.attr('value', value)
     this.attr('disabled', disabled)
     this.attr('aria-invalid', invalid)
     this.attr(
       'aria-checked',
-      mapOption(indeterminate, (value) => (value ? 'mixed' : null)),
+      isReactive(indeterminate) || typeof indeterminate === 'function'
+        ? () => (toValue(indeterminate) ? 'mixed' : null)
+        : indeterminate
+          ? 'mixed'
+          : null,
     )
-    this.attr('data-color', resolvedColor)
-    this.attr('data-size', resolvedSize)
+    this.data('color', color)
+    this.data('size', size)
     this.bind(
       indeterminate,
       (element, value) => {
