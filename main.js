@@ -191,6 +191,55 @@ function example(title, description, create) {
   ]).class('quickstart')
 }
 
+function codeExample(source) {
+  return new Box([
+    new Box('app.js', 'span').class('filename'),
+    new Box(new HighlightedSource(source), 'pre').class('code'),
+  ]).class('editor concept-code')
+}
+
+function concept(title, description, source, explanation) {
+  return new Section([
+    new Box([
+      new Heading(title, 2).class('section-title'),
+      new Paragraph(description).class('section-copy'),
+    ]),
+    codeExample(source),
+    new Paragraph(explanation).class('example-note'),
+  ]).class('concept-section')
+}
+
+const comparison = [
+  ['UI definition', 'Widget constructors', 'JSX / components', 'Templates or JSX', 'Compiler syntax', 'JSX / components'],
+  ['Reactive state', 'reactive(value)', 'useState / hooks', 'ref() / reactive()', '$state', 'createSignal()'],
+  ['Derived values', 'reactive(() => …)', 'useMemo / calculations', 'computed()', '$derived', 'createMemo()'],
+  ['DOM updates', 'Direct binding updates', 'Component re-render + reconciliation', 'Fine-grained DOM patching', 'Compiled updates', 'Fine-grained DOM updates'],
+  ['Rendering model', 'Persistent widgets', 'Component functions', 'Component instances', 'Compiled components', 'Components run once'],
+  ['UI syntax', 'JavaScript constructors', 'JSX', 'HTML templates / JSX', 'Svelte syntax', 'JSX'],
+  ['Build tooling', 'Optional for JavaScript', 'Usually required', 'Usually required', 'Compiler required', 'Usually required for JSX'],
+]
+
+function frameworkComparison() {
+  const columns = ['Concept', 'Jetset', 'React', 'Vue', 'Svelte', 'Solid']
+  return new Section([
+    new Heading('How does Jetset compare?', 2).class('section-title'),
+    new Paragraph(
+      'Different approaches to the same problem. This table compares default programming models, not speed, maturity or ecosystem size. React can also use compiler optimizations; Vue supports several authoring styles.',
+    ).class('section-copy'),
+    new Box(
+      new Box([
+        new Box(columns.map((name) => new Box(name, 'th').attr('scope', 'col')), 'tr'),
+        ...comparison.map((cells) =>
+          new Box(cells.map((value, index) => new Box(value, index === 0 ? 'th' : 'td')), 'tr'),
+        ),
+      ], 'table').class('comparison-table'),
+    ).class('comparison-scroll'),
+    new Paragraph(
+      'Jetset trades templates and compiler transformations for explicit JavaScript composition. React, Vue, Svelte and Solid offer more mature ecosystems and tooling; choose according to the application, not a fictional universal winner.',
+    ).class('example-note'),
+  ]).class('comparison-section')
+}
+
 function feature(title, description) {
   return new Section([new Heading(title, 2), new Paragraph(description)]).class('feature')
 }
@@ -248,11 +297,11 @@ new Application([
     new Section([
       new Box([
         new Paragraph('JavaScript · TypeScript · Native DOM').class('eyebrow'),
-        new Heading('Native DOM. Reactive by design.').class('headline'),
+        new Heading('Build interfaces with JavaScript. Nothing more.').class('headline'),
         new Paragraph(
-          'An object-oriented frontend framework for developers and AI agents. Build reactive web applications with persistent widgets, real browser elements and standard JavaScript.',
+          'Jetset keeps UI simple: create widgets, connect reactive values, and let the framework update only what changed. No second language to learn.',
         ).class('intro'),
-        new Paragraph('No virtual DOM. No dependencies. No framework-specific compiler.').class(
+        new Paragraph('Persistent widgets. Fine-grained reactivity. Native DOM.').class(
           'hero-promise',
         ),
         new Box([
