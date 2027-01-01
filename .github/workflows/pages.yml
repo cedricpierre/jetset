@@ -19,9 +19,13 @@ jobs:
       - run: bun run check
       - name: Stage public files
         run: |
-          mkdir -p pages-dist/dist
+          mkdir -p pages-dist/dist pages-dist/ui/docs pages-dist/ui/vendor
           cp index.html main.js styles.css llms.txt pages-dist/
-          cp -R quickstart ui pages-dist/
+          cp -R quickstart pages-dist/
+          cp ui/index.html ui/theme.css pages-dist/ui/
+          cp -R ui/dist pages-dist/ui/
+          cp ui/docs/styles.css ui/docs/jetset-mark.png pages-dist/ui/docs/
+          cp ui/vendor/*.js ui/vendor/*-LICENSE.txt pages-dist/ui/vendor/
           cp dist/index.js dist/index.js.map pages-dist/dist/
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

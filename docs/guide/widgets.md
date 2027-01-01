@@ -59,12 +59,14 @@ Jetset does not provide branded buttons, cards, themes or other graphical compon
 
 ## Modifiers
 
-Modifiers return the widget and can be chained.
+Modifiers return the widget and can be chained. Use `.class()` for CSS classes and `.on()` for native browser events.
 
 ```ts
 import { Button, reactive } from '@jetset/jetset'
 
 const loading = reactive(false)
+const action = reactive<string | undefined>('save')
+const status = reactive(() => (loading.value ? 'Saving…' : 'Save'))
 
 const save = new Button('Save')
   .class('primary')
@@ -73,14 +75,48 @@ const save = new Button('Save')
     opacity: () => (loading.value ? 0.6 : 1),
   })
   .attr('disabled', loading)
-  .data('action', 'save')
+  .attr('aria-label', status)
+  .data('action', action)
+
+// After mounting save:
+loading.value = true // Disables and dims the button, and updates its accessible name.
+action.value = undefined // Removes data-action.
 ```
 
-Use `.class()` for classes, `.style()` for CSS properties, `.attr()` for native attributes and `.on()` for native browser events. Reactive references and functions can bind supported modifier values.
+### Static and reactive values
 
-Use HTML attribute names with `.attr()`. For standard HTML boolean attributes, a JavaScript boolean sets presence (`true`) or removes the attribute (`false`). Other attributes, including ARIA, `draggable`, and `contenteditable`, serialize booleans as strings. `null` and `undefined` remove any attribute. Strings are preserved as supplied: `'false'` is still present on a boolean HTML attribute. `hidden` is enumerated; use `''`, `'until-found'`, or `null` for ordinary hiding, hidden-until-found, or showing. For live form values and checked states, bind the control's constructor argument; HTML attributes such as `checked` describe defaults.
+For `.attr()` and `.data()`, the value can take any of these forms. In `.style()`, choose a form for each property independently:
 
-Use camelCase property names in `.style()` (for example, `borderWidth`) and write length units explicitly. TypeScript derives property names from the native DOM library. Values are CSS strings (or zero and numbers for common unitless properties); the browser validates individual CSS keywords and syntax. Custom properties keep their `--name` spelling.
+- **A plain value** such as `'12px'` or `loading.value`. Reading `.value` before passing it takes a snapshot: `.attr('disabled', loading.value)` does not follow later changes.
+- **A reactive reference** such as `loading` or the read-only derived reference `status`. Pass the reference itself when its value already has the type you need.
+- **A synchronous getter** such as `() => (loading.value ? 0.6 : 1)`. Jetset tracks the reactive values read during each evaluation, so a getter can depend on different values as its branches change. A getter that reads only plain variables does not track their changes. Use an inline getter for a local transformation or `reactive(getter)` for a [shared, cached derived value](reactivity.md#derived-values).
+
+These bindings run from state to DOM. Editing the attribute, dataset, or style on the DOM does not update the source, even if the reference is writable. Jetset applies the current value on mount, tracks updates while mounted, and stops tracking on unmount. On remount it reads the latest value.
+
+### `.data(name, value)`
+
+Use `.data()` to expose application metadata or state as a `data-*` attribute, for example as a CSS selector. Pass the camelCase `dataset` key without the `data-` prefix: `.data('action', 'save')` sets `data-action="save"`, and `.data('itemId', 42)` sets `data-item-id="42"`, readable as `element.dataset.itemId`.
+
+The name is a `string`. The value (or the value produced by a reference or getter) must be a `string`, `number`, `boolean`, `null`, or `undefined`. Values are stored as strings, including `false` as `'false'` and `null` as `'null'`. Only `undefined` removes the attribute. To let a reference switch between a string and no attribute, declare both types: `reactive<string | undefined>('save')`.
+
+### `.attr(name, value)`
+
+Use `.attr()` to set native HTML attributes such as `href`, `disabled`, or `aria-label`. The name is a `string`; use its spelling in HTML markup, such as `readonly` or `aria-expanded`. The value (including the result of a reference or getter) must be a `string`, `number`, `boolean`, `null`, or `undefined`. Both `null` and `undefined` remove the attribute.
+
+- For standard HTML boolean attributes, `true` adds the attribute and `false` removes it. A string such as `'false'` still leaves the attribute present.
+- Other attributes, including ARIA attributes, `draggable`, and `contenteditable`, serialize booleans as strings. For `hidden`, use `''` to hide the element, `'until-found'` to hide it until the browser finds it, or `null` to show it.
+
+For live form values and checked states, use the [control's constructor binding](forms.md). HTML attributes such as `checked` describe defaults.
+
+### `.style(declarations)`
+
+Use `.style()` to set inline CSS. Pass a declaration object or an array of declaration objects (arrays can be nested). Bind individual properties inside those objects; `.style()` does not accept a reactive reference or getter for the whole object.
+
+- Use camelCase names for native CSS properties (`borderWidth`) and the `--name` spelling for custom properties. TypeScript checks native property names against the DOM library; the browser validates CSS syntax and keywords.
+- Native properties accept CSS strings and numeric `0`. Common unitless properties such as `opacity` or `lineHeight` also accept other numbers. Custom properties accept strings or numbers. Write length units explicitly: `gap: '8px'` works, but `gap: 8` and `gap: () => 8` are type errors.
+- `null` and `undefined` clear an inline declaration and let the CSS cascade determine its value. For example, `reactive<string | null>('8px')` can drive `gap` and later clear it with `.value = null`.
+
+Whether you use an array or chain `.style()` calls, the last declaration for a repeated property replaces the earlier binding. Updates to the earlier source no longer affect that property, and clearing the new declaration does not restore the old one.
 
 ## Custom widgets
 

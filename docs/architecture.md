@@ -26,7 +26,7 @@ Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard
 | router  | URL resolution, matching, navigation, browser ownership and native router widgets              | `router/src/`                                                             |
 | store   | Shared writable state and optional synchronous JSON persistence                                | `store/src/index.ts`                                                      |
 
-Paths in the table are relative to `packages/`. `ui/components/` implements styled component classes using shared CSS token values in `ui/theme.css` and variable references/recipes in `theme.js`. It must consume the framework, not push styling or application concerns into the native primitives. `ui/docs/` demonstrates those components through the router; the repository root contains the static homepage and `quickstart/` contains the runnable example. Both use the same paths locally and on GitHub Pages, without a separate site build. The current build is not an SSR or hydration pipeline.
+Paths in the table are relative to `packages/`. `ui/components/` implements styled component classes using shared CSS token values in `ui/theme.css` and variable references/recipes in `theme.ts`. It must consume the framework, not push styling or application concerns into the native primitives. Bun bundles the UI's TypeScript sources into `ui/dist/`, sharing code between entry points and importing the built framework as a separate module. `ui/docs/` demonstrates those components through the router; the repository root contains the static homepage and `quickstart/` contains the runnable example. The site uses the same paths locally and on GitHub Pages. The current build is not an SSR or hydration pipeline.
 
 ## Core
 

@@ -5,7 +5,7 @@
 ## Structure
 
 - Each component is implemented as a Jetset widget class in `ui/components/`.
-- Shared design token values live in `ui/theme.css`; `ui/components/theme.js` exposes CSS variable references and component recipes.
+- Shared design token values live in `ui/theme.css`; `ui/components/theme.ts` exposes CSS variable references and component recipes.
 - The documentation app and its example pages live in `ui/docs/` and are routed with Jetset's `Router` and `RouterView`.
 - The docs shell, navigation and examples reuse components from the library itself.
 
@@ -19,7 +19,7 @@ Load `ui/theme.css` with a regular stylesheet link (relative to the page). It de
 
 ## Run locally
 
-Build Jetset, then serve the repository root over HTTP:
+Build Jetset and bundle the UI with Bun, then serve the repository root over HTTP:
 
 ```sh
 bun run build
