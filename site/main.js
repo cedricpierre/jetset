@@ -11,10 +11,9 @@ import {
   reactive,
   Section,
   Text,
-  Widget,
   watch,
+  Widget,
 } from './dist/index.js'
-
 import { highlight } from './ui/generated/highlight.js'
 
 class HighlightedSource extends Box {
