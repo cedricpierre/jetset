@@ -42,6 +42,10 @@ Neither generator is configured yet. When adding them, keep their dependencies d
 
 ## GitHub Pages
 
-`bun run build:pages` assembles the homepage, built bundle and Jetset UI in `pages-dist`. The Pages workflow builds on pull requests and deploys only from `main`. The repository owner must select GitHub Actions in the Pages settings before deployment. The site includes a quickstart task manager and uses no new runtime dependencies.
+The homepage files live at the repository root, with the task manager in `quickstart/` and Jetset UI in `ui/`. Run `bun run build` (or `bun run dev` for watch mode), then serve the repository root over HTTP. There is no separate site build or assembly script; local URLs match GitHub Pages URLs, including project-relative paths.
+
+The Pages workflow validates pull requests and deploys only from `main`. After building the framework through `bun run check`, it stages only the homepage files, `llms.txt`, `quickstart/`, `ui/` and `dist/index.js` with its source map in `pages-dist/` for upload. Source packages, development scripts and dependencies are not published. The repository owner must select GitHub Actions in the Pages settings before deployment.
 
 Jetset UI lives in `ui/`. It is a component library built on Jetset, with one native Jetset widget class per component and shared JavaScript design tokens. Its documentation app composes the library's own components, uses the Jetset Router and includes interactive examples for components and typography. The project keeps this layer separate from Jetset's source packages.
+
+For local UI development, run `bun run dev`, serve the repository root with a static HTTP server and open `/ui/`. The UI source needs no build step. Tailwind and Highlight.js browser assets are checked in under `ui/vendor/` and shared with the homepage; see the [vendor update instructions](../ui/vendor/README.md).

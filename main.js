@@ -13,7 +13,7 @@ import {
   Text,
   Widget,
 } from './dist/index.js'
-import { highlight } from './ui/generated/highlight.js'
+import { highlight } from './ui/vendor/highlight.js'
 
 class HighlightedSource extends Box {
   constructor(source, language = 'javascript') {

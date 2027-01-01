@@ -22,8 +22,8 @@ Load `ui/theme.css` with a regular stylesheet link (relative to the page). It de
 Build Jetset, then serve the repository root over HTTP:
 
 ```sh
-bun run build:pages
-python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:8000/ui/`. The docs router uses hash mode so nested documentation pages work on static hosting.

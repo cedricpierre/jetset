@@ -1,5 +1,5 @@
 import { Box, reactive, toValue, watch } from '../../dist/index.js'
-import { highlight } from '../generated/highlight.js'
+import { highlight } from '../vendor/highlight.js'
 
 class HighlightedCode extends Box {
   constructor(source, syntax) {

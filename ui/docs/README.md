@@ -8,11 +8,13 @@ From the repository root:
 
 ```sh
 bun install --frozen-lockfile
-bun run build:pages
-python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `/ui/`. The overview, searchable catalog and component references are hash routes, so direct links work on GitHub Pages. Tailwind's existing browser compiler and Highlight.js are bundled locally for the documentation only; the distributed Jetset runtime still has zero third-party runtime dependencies. When editing only UI source, `bun run build:ui` assembles these documentation assets.
+Open `/ui/`. The overview, searchable catalog and component references are hash routes, so direct links work on GitHub Pages. Tailwind's browser compiler and Highlight.js are versioned in `ui/vendor/` for the documentation and homepage only; no asset build or npm dependency is required. See the [vendor notes](../vendor/README.md) for versions, licenses and updates. The distributed Jetset runtime still has zero third-party runtime dependencies.
+
+For UI development, run `bun run dev` and serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1`. Open `/ui/` and reload after edits; UI files and vendor assets are served directly, just like the homepage and quickstart.
 
 ## Styling
 
@@ -32,4 +34,4 @@ Existing detailed examples in `pages/*-reference.js` and the individual referenc
 
 The catalog and routes cover all 162 canonical widgets; compatibility aliases (`UIButton`, `TextInput`, `Error`) resolve to the documented canonical classes. Coverage is not a promise of Nuxt UI feature parity. See [the parity audit](nuxt-ui-parity.md).
 
-Run `bun run check` and `bun run build:pages`. Validate interactions in a real browser when possible.
+Run `bun run check`. Validate interactions in a real browser when possible.

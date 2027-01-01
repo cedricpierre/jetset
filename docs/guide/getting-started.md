@@ -8,8 +8,8 @@ Install the Bun version pinned in `package.json` and run these commands from the
 
 ```sh
 bun install --frozen-lockfile
-bun run build:pages
-python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [Jetset UI](http://127.0.0.1:8000/ui/) or the [quickstart](http://127.0.0.1:8000/quickstart/) in a browser. The generated browser bundle is located at `dist/index.js`.

@@ -35,6 +35,10 @@ Bun 1.5 owns installation, testing, bundling, declaration emission, type checkin
 
 ## Internal implementation choices, not eternal rules
 
+Documentation asset clarification (Jan 1, 2027): maintainer-approved Tailwind and Highlight.js browser bundles are versioned with their licenses under `ui/vendor/` and shared with the homepage. They are documentation-only assets, not npm dependencies or part of the published framework. Updating them is explicit; local UI development requires no asset generation step.
+
+Static hosting clarification (Jan 1, 2027): the maintainer approved moving the homepage to the repository root alongside `quickstart/` and `ui/`, removing the site assembly script. Local and deployed paths match. GitHub Actions stages only public assets and the compiled browser bundle for Pages; it must not upload the whole repository.
+
 The current effect cursor, per-flush counters, LIS algorithm, specific Maps and WeakMaps, lazy registry representation and helper names are valid implementations, not immutable architecture. They may change with a simpler design or measured benefit if the documented behavior and ownership remain intact. Do not introduce a second implementation to avoid touching the first.
 
 ## Unresolved design questions

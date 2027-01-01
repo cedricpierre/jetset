@@ -422,15 +422,15 @@ Use the Bun version pinned in `package.json` and Python 3 for the local static s
 
 ```sh
 bun install --frozen-lockfile
-bun run build:pages
-python3 -m http.server 8000 --bind 127.0.0.1 --directory pages-dist
+bun run build
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the homepage](http://127.0.0.1:8000/) and [Jetset UI](http://127.0.0.1:8000/ui/). The homepage includes a complete interactive task manager with the exact source files (`index.html`, `app.js`, `styles.css`) available to view, copy and download. Jetset UI is a token-driven component library and documentation app built from Jetset widgets; its docs use Jetset Router and the components they describe. All application assets and routes use project-relative URLs.
 
 ## GitHub Pages
 
-The Pages workflow validates and assembles the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. No built assets need to be committed.
+The homepage lives at the repository root, alongside `quickstart/` and `ui/`, so local and deployed URLs use the same structure. The Pages workflow validates the site on pull requests, then deploys it on pushes to `main` or manual runs on `main`. Only the public HTML, JavaScript, CSS, agent reference, `quickstart/`, `ui/` and browser bundle are staged for upload; the repository itself is not published. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once in the repository. The framework bundle is built in CI; third-party documentation assets are checked in under `ui/vendor/`.
 
 ## Development commands
 

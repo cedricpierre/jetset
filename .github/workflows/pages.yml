@@ -17,8 +17,12 @@ jobs:
           bun-version-file: 'package.json'
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - name: Assemble static site
-        run: bun scripts/build-pages.mjs
+      - name: Stage public files
+        run: |
+          mkdir -p pages-dist/dist
+          cp index.html main.js styles.css llms.txt pages-dist/
+          cp -R quickstart ui pages-dist/
+          cp dist/index.js dist/index.js.map pages-dist/dist/
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

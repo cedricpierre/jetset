@@ -5,10 +5,10 @@ semi = false
 singleQuote = true
 trailingComma = "all"
 sortImports = true
-ignorePatterns = ["dist/", "pages-dist/", "coverage/", "ui/generated/", "bun.lock"]
+ignorePatterns = ["dist/", "pages-dist/", "coverage/", "ui/vendor/", "bun.lock"]
 
 [lint]
-ignorePatterns = ["dist/", "pages-dist/", "coverage/", "ui/generated/"]
+ignorePatterns = ["dist/", "pages-dist/", "coverage/", "ui/vendor/"]
 
 [lint.rules]
 "prefer-const" = "error"

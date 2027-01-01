@@ -13,7 +13,7 @@ packages/index.ts (public entry)
   └─ store ────> core
 
 ui/               -> built public entry (dist/index.js)
-site/             -> built public entry
+main.js, quickstart/ -> built public entry
 ```
 
 Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard ESM and emits TypeScript declarations. There is one root `package.json`, with no runtime dependencies. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
@@ -26,7 +26,7 @@ Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard
 | router  | URL resolution, matching, navigation, browser ownership and native router widgets              | `router/src/`                                                             |
 | store   | Shared writable state and optional synchronous JSON persistence                                | `store/src/index.ts`                                                      |
 
-Paths in the table are relative to `packages/`. `ui/components/` implements styled component classes using shared CSS token values in `ui/theme.css` and variable references/recipes in `theme.js`. It must consume the framework, not push styling or application concerns into the native primitives. `ui/docs/` demonstrates those components through the router; `site/` contains the homepage and runnable quickstart. The current build is not an SSR or hydration pipeline.
+Paths in the table are relative to `packages/`. `ui/components/` implements styled component classes using shared CSS token values in `ui/theme.css` and variable references/recipes in `theme.js`. It must consume the framework, not push styling or application concerns into the native primitives. `ui/docs/` demonstrates those components through the router; the repository root contains the static homepage and `quickstart/` contains the runnable example. Both use the same paths locally and on GitHub Pages, without a separate site build. The current build is not an SSR or hydration pipeline.
 
 ## Core
 

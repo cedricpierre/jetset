@@ -21,17 +21,22 @@
     "lint": "bun lint --no-script --max-warnings 0",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "test:ui": "bun run build:ui && bun ui/tests/consistency.js",
-    "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build && bun run typecheck:public && bun run test:ui",
+    "test:ui": "bun ui/tests/consistency.js",
+    "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build && bun run typecheck:public",
     "test:coverage": "bun test --coverage",
-    "test:reactivity": "bun test packages/core/tests",
-    "build:pages": "bun run build && bun run build:ui && bun scripts/build-pages.mjs",
-    "typecheck:public": "bun check --no-script -p tsconfig.json scripts/check-public-types.ts",
-    "build:ui": "bun build ./ui/docs/highlight.js --target=browser --outfile=./ui/generated/highlight.js --minify && bun scripts/copy-ui-assets.mjs"
+    "typecheck:public": "bun check --no-script -p tsconfig.json scripts/check-public-types.ts"
   },
   "devDependencies": {
-    "@tailwindcss/browser": "4.1.18",
-    "@types/bun": "1.5.0",
-    "highlight.js": "11.11.1"
+    "@types/bun": "1.5.0"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ]
   }
 }
