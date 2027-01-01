@@ -1121,3 +1121,43 @@ test('middle deletions dispose only removed fragments without moving survivors',
     list.unmount()
   }
 })
+
+test('reuses LIS storage across rotations, growth and complete replacement', () => {
+  const values = reactive([1, 2, 3, 4])
+  const list = new Box(values.map((value) => new Text(String(value))))
+  const Bytes = globalThis.Uint8Array
+  let allocations = 0
+  globalThis.Uint8Array = new Proxy(Bytes, {
+    construct(target, args) {
+      allocations++
+      return Reflect.construct(target, args)
+    },
+  })
+  try {
+    list.mountTo(parent)
+    values.value = [1, 2, 3, 4, 5]
+    values.value = [2, 1, 3, 4, 5]
+    expect(allocations).toBe(0)
+    for (const order of [
+      [5, 2, 1, 3, 4],
+      [2, 1, 3, 4, 5],
+    ]) {
+      operations.moves = 0
+      values.value = order
+      expect(parent.textContent).toBe(order.join(''))
+      expect(operations.moves).toBe(1)
+    }
+    expect(allocations).toBe(1)
+    values.value = [4, 5, 2, 1, 3, 6]
+    expect(parent.textContent).toBe('452136')
+    expect(allocations).toBe(2)
+    values.value = [7, 8, 9]
+    expect(parent.textContent).toBe('789')
+    values.value = [9, 7, 8]
+    expect(parent.textContent).toBe('978')
+    expect(allocations).toBe(2)
+  } finally {
+    globalThis.Uint8Array = Bytes
+    list.unmount()
+  }
+})
