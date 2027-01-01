@@ -32,14 +32,7 @@ export class NavigationMenu extends Box {
                 ? 'page'
                 : null,
           )
-          .attr(
-            'aria-disabled',
-            isReactive(disabled) || typeof disabled === 'function'
-              ? () => (toValue(disabled) ? 'true' : null)
-              : disabled
-                ? 'true'
-                : null,
-          )
+          .attr('aria-disabled', disabled)
           .class([
             ui.tw.navigation.item,
             { [ui.tw.navigation.active]: selected },

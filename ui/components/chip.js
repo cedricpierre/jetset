@@ -34,13 +34,6 @@ export class Chip extends Box {
     ])
     this.data('color', color)
     this.data('variant', variant)
-    this.attr(
-      'aria-disabled',
-      isReactive(disabled) || typeof disabled === 'function'
-        ? () => (toValue(disabled) ? 'true' : null)
-        : disabled
-          ? 'true'
-          : null,
-    )
+    this.attr('aria-disabled', disabled)
   }
 }

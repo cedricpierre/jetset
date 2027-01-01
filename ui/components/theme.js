@@ -144,6 +144,7 @@ export const ui = Object.freeze({
       item: 'inline-flex items-center gap-2 rounded-control border border-transparent px-3 py-2 text-sm text-muted transition hover:bg-raised hover:text-text',
       active: 'border-primary/30 bg-primary-soft text-primary-hover',
       menu: 'flex items-center gap-1 rounded-card border border-line bg-surface p-1',
+      dropdown: 'ui-dropdown relative w-fit',
       panel: 'absolute z-40 min-w-48 rounded-card border border-line bg-surface p-1 shadow-overlay',
       menuItem:
         'flex w-full items-center rounded-control px-3 py-2 text-left text-sm text-text transition hover:bg-raised',
