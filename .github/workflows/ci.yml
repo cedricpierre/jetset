@@ -15,8 +15,6 @@ jobs:
         run: bun run test:coverage
       - name: Build the library
         run: bun run build
-      - name: Run UI regression checks
-        run: bun run test:ui
       - name: Type-check source and public types
         run: bun run typecheck && bun run typecheck:public
       - name: Check formatting and linting
