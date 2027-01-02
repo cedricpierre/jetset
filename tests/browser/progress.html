@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Progress accessibility regression</title>
+  <body>
+    <script type="module">
+      import { reactive } from '../../dist/index.js'
+      import { Progress } from '../../ui/dist/index.js'
+
+      const value = reactive(30)
+      const pending = reactive(false)
+      const progress = new Progress(value, {
+        label: 'Upload',
+        min: 10,
+        max: 50,
+        indeterminate: pending,
+      })
+      const root = progress.mountTo(document.body)
+
+      function check(name, expected) {
+        if (root.getAttribute(name) !== expected) throw new Error(root.outerHTML)
+      }
+
+      check('role', 'progressbar')
+      check('aria-label', 'Upload')
+      check('aria-valuemin', '10')
+      check('aria-valuemax', '50')
+      check('aria-valuenow', '30')
+      if (root.querySelector('[aria-valuemin], [aria-valuemax], [aria-valuenow]'))
+        throw new Error(root.outerHTML)
+
+      pending.value = true
+      value.value = 40
+      check('aria-valuenow', null)
+      pending.value = false
+      check('aria-valuenow', '40')
+      value.value = 60
+      check('aria-valuenow', '50')
+      progress.unmount()
+      document.body.textContent = 'PASS'
+    </script>
+  </body>
+</html>
