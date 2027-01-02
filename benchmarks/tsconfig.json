@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "types": ["bun", "svelte", "vite/client"],
+    "paths": { "jetset-benchmark-source": ["../packages/index.ts"] }
+  },
+  "include": ["*.ts", "frameworks/**/*.ts", "frameworks/**/*.tsx"]
+}

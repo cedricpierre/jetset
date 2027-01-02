@@ -34,7 +34,7 @@ const reactiveRefs = new WeakSet<object>()
 const readonlyRefs = new WeakSet<object>()
 const proxies = new WeakMap<object, object>()
 const raw = new WeakMap<object, object>()
-const dependencies = new WeakMap<object, Map<PropertyKey, Dependency>>()
+const dependencies = new WeakMap<object, Dependency | Map<PropertyKey, Dependency>>()
 const ITERATE = Symbol('iterate')
 const ARRAY_ITEMS = Symbol('array items')
 const nativeForEach = Array.prototype.forEach
@@ -50,7 +50,53 @@ const MUTATIONS = new Set([
   'fill',
 ])
 type Subscription = Effect | WeakRef<Effect>
-type Dependency = Set<Subscription>
+/** Store one property and one subscriber directly. Promote each collection only when needed. */
+class Dependency {
+  constructor(readonly key: PropertyKey) {}
+
+  single: Subscription | undefined
+  position = 0
+  multiple: Map<Subscription, number> | undefined
+
+  get(key: PropertyKey): Dependency | undefined {
+    return this.key === key ? this : undefined
+  }
+
+  keys(): readonly PropertyKey[] {
+    return [this.key]
+  }
+
+  // Each position belongs to one subscription, even when effects share a property.
+  positionOf(subscription: Subscription): number | undefined {
+    return this.single === subscription ? this.position : this.multiple?.get(subscription)
+  }
+
+  setPosition(subscription: Subscription, position: number): void {
+    const { multiple, single } = this
+    if (multiple) multiple.set(subscription, position)
+    else if (single === undefined || single === subscription) {
+      this.single = subscription
+      this.position = position
+    } else {
+      this.multiple = new Map([
+        [single, this.position],
+        [subscription, position],
+      ])
+      this.single = undefined
+    }
+  }
+
+  delete(subscription: Subscription): void {
+    const { multiple } = this
+    if (multiple) {
+      if (multiple.delete(subscription) && multiple.size === 1) {
+        const remaining = multiple.entries().next().value
+        if (remaining) [this.single, this.position] = remaining
+        this.multiple = undefined
+      }
+    } else if (this.single === subscription) this.single = undefined
+  }
+}
 type Effect = {
   active: boolean
   running: boolean
@@ -87,15 +133,20 @@ function trim(effect: Effect, keep: number): void {
 }
 function track(target: object, key: PropertyKey): void {
   if (!active?.active) return
-  let keys = dependencies.get(target)
-  if (!keys) {
-    keys = new Map()
-    dependencies.set(target, keys)
-  }
-  let observers = keys.get(key)
+  const keys = dependencies.get(target)
+  let observers = keys?.get(key)
   if (!observers) {
-    observers = new Set()
-    keys.set(key, observers)
+    observers = new Dependency(key)
+    if (keys instanceof Dependency) {
+      dependencies.set(
+        target,
+        new Map([
+          [keys.key, keys],
+          [key, observers],
+        ]),
+      )
+    } else if (keys) keys.set(key, observers)
+    else dependencies.set(target, observers)
   }
   const { deps, cursor } = active
   if (deps[cursor] === observers) {
@@ -103,15 +154,24 @@ function track(target: object, key: PropertyKey): void {
     return
   }
   if (cursor && deps[cursor - 1] === observers) return
-  trim(active, cursor)
   const subscription = weakSubscriptions.get(active) ?? active
-  if (observers.has(subscription)) return
-  observers.add(subscription)
-  deps.push(observers)
+  const position = observers.positionOf(subscription)
+  if (position !== undefined && position < cursor) return
+  const displaced = deps[cursor]
+  if (displaced) {
+    if (position === undefined) displaced.delete(subscription)
+    else {
+      // Swap dependencies in place, keeping both subscriptions live.
+      deps[position] = displaced
+      displaced.setPosition(subscription, position)
+    }
+  }
+  observers.setPosition(subscription, cursor)
+  deps[cursor] = observers
   active.cursor++
 }
-function flush(): void {
-  if (batchDepth || flushing || !pending.size) return
+function flush(first?: Effect): void {
+  if (batchDepth || flushing || (!first && !pending.size)) return
   flushing = true
   flushId++
   let failure:
@@ -120,21 +180,33 @@ function flush(): void {
       }
     | undefined
   try {
-    // A live Set iterator also visits effects enqueued by cascading writes.
-    for (const observer of pending) {
-      pending.delete(observer)
-      if (!observer.active) continue
-      observer.runs = observer.lastFlush === flushId ? observer.runs + 1 : 1
-      observer.lastFlush = flushId
-      if (observer.runs > MAX_UPDATES_PER_FLUSH) {
-        pending.clear()
-        throw new Error('Reactive update cycle detected')
-      }
+    // A sole ordinary effect can run without entering the pending Set.
+    if (first) {
+      first.runs = 1
+      first.lastFlush = flushId
       try {
-        runEffect(observer)
+        runEffect(first)
       } catch (error) {
-        failure ??= {
-          error,
+        failure = { error }
+      }
+    }
+    // A live Set iterator also visits effects enqueued by cascading writes.
+    if (pending.size) {
+      for (const observer of pending) {
+        pending.delete(observer)
+        if (!observer.active) continue
+        observer.runs = observer.lastFlush === flushId ? observer.runs + 1 : 1
+        observer.lastFlush = flushId
+        if (observer.runs > MAX_UPDATES_PER_FLUSH) {
+          pending.clear()
+          throw new Error('Reactive update cycle detected')
+        }
+        try {
+          runEffect(observer)
+        } catch (error) {
+          failure ??= {
+            error,
+          }
         }
       }
     }
@@ -146,27 +218,54 @@ function flush(): void {
 
 // Invalidate the entire derived graph before flushing any ordinary effects.
 // Derived reads inside a batch must also see the latest values.
+function notifySubscription(dependency: Dependency, subscription: Subscription): void {
+  const effect = subscription instanceof WeakRef ? subscription.deref() : subscription
+  if (!effect) {
+    dependency.delete(subscription)
+    return
+  }
+  if (!effect.active || effect.running) return
+  if (effect.invalidate) effect.invalidate()
+  else pending.add(effect)
+}
+
+function notifySubscribers(dependency: Dependency): void {
+  const { multiple, single } = dependency
+  if (multiple) {
+    for (const subscription of multiple.keys()) notifySubscription(dependency, subscription)
+  } else if (single) notifySubscription(dependency, single)
+}
+
 function notify(target: object, keys: Iterable<PropertyKey>): void {
   const tracked = dependencies.get(target)
   if (!tracked) return
   for (const key of keys) {
     const subscribers = tracked.get(key)
-    if (!subscribers) continue
-    for (const subscription of subscribers) {
-      const effect = subscription instanceof WeakRef ? subscription.deref() : subscription
-      if (!effect) {
-        subscribers.delete(subscription)
-        continue
-      }
-      if (!effect.active || effect.running) continue
-      if (effect.invalidate) effect.invalidate()
-      else pending.add(effect)
-    }
+    if (subscribers) notifySubscribers(subscribers)
   }
 }
 
 function trigger(target: object, keys: Iterable<PropertyKey>): void {
   notify(target, keys)
+  flush()
+}
+
+function triggerKey(target: object, key: PropertyKey): void {
+  const subscribers = dependencies.get(target)?.get(key)
+  if (!batchDepth && !flushing && !pending.size) {
+    const single = subscribers?.single
+    if (
+      single &&
+      !(single instanceof WeakRef) &&
+      !single.invalidate &&
+      single.active &&
+      !single.running
+    ) {
+      flush(single)
+      return
+    }
+  }
+  if (subscribers) notifySubscribers(subscribers)
   flush()
 }
 
@@ -241,17 +340,22 @@ function isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
 
 const reactiveHandler: ProxyHandler<object> = {
   get(target, key, receiver) {
-    // Proxy invariants require returning the exact value of a frozen data property.
+    const result = Reflect.get(target, key, receiver)
+    const mutation = Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)
+    // Only transformed results need the frozen-property invariant check.
+    if (!mutation && (result === null || typeof result !== 'object')) {
+      track(target, key)
+      return result
+    }
     const descriptor = Object.getOwnPropertyDescriptor(target, key)
     if (descriptor && !descriptor.configurable && 'value' in descriptor && !descriptor.writable) {
       track(target, key)
       return descriptor.value
     }
-    if (Array.isArray(target) && typeof key === 'string' && MUTATIONS.has(key)) {
-      const mutation = Reflect.get(target, key, receiver) as (...args: unknown[]) => unknown
-      return (...args: unknown[]) => batch(() => Reflect.apply(mutation, receiver, args))
+    if (mutation) {
+      return (...args: unknown[]) =>
+        batch(() => Reflect.apply(result as (...args: unknown[]) => unknown, receiver, args))
     }
-    const result = Reflect.get(target, key, receiver)
     track(target, key)
     return proxify(result)
   },
@@ -264,6 +368,10 @@ const reactiveHandler: ProxyHandler<object> = {
     const result = Reflect.set(target, key, unwrapped, receiver)
     const added = !existed && Object.hasOwn(target, key)
     const changed = !Object.is(previous, Reflect.get(target, key, receiver))
+    if (oldLength === undefined && !added) {
+      if (result && changed) triggerKey(target, key)
+      return result
+    }
     const keys = new Set<PropertyKey>()
     if (result && (added || changed)) keys.add(key)
     if (added) keys.add(ITERATE)

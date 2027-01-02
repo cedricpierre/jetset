@@ -28,7 +28,8 @@
     "check": "bun test && bun run format:check && bun run lint && bun run typecheck && bun run build && bun run typecheck:public && bun run typecheck:ui",
     "test:coverage": "bun test --coverage",
     "typecheck:public": "bun check --no-script -p tsconfig.json --skipLibCheck false dist/index.d.ts",
-    "typecheck:ui": "bun check --no-script -p ui/tsconfig.json"
+    "typecheck:ui": "bun check --no-script -p ui/tsconfig.json",
+    "bench": "cd benchmarks && bun run bench"
   },
   "devDependencies": {
     "@types/bun": "1.5.0"

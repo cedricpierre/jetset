@@ -16,7 +16,7 @@ ui/               -> built public entry (dist/index.js)
 main.js, quickstart/ -> built public entry
 ```
 
-Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard ESM and emits TypeScript declarations. There is one root `package.json`, with no runtime dependencies. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
+Bun (version pinned in `package.json`) bundles `packages/index.ts` into standard ESM and emits TypeScript declarations. There is one public framework package, with no runtime dependencies. The private `benchmarks/` package has its own lockfile and tooling; it is excluded from distribution. The folders below are internal source modules, not independently distributed workspaces. Do not use the aggregate entry point for internal module dependencies. Internal exports need not become public exports. Maintain the existing dependency direction, including for type-only imports; core must remain independent of DOM globals.
 
 | Module  | Responsibility                                                                                 | Primary source                                                            |
 | ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |

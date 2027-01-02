@@ -139,17 +139,26 @@ function readSnapshot<T, R>(
   let duplicates = false
   const keyed = last?.keyed
   let keysChanged = false
+  let sameOrder = keyed !== undefined
   const change = forEachMappedItem(
     items,
     (item, index) => {
       const identifier = normalizeIdentifier(getIdentifier(item, key))
-      identifiers ??= new Set()
-      if (identifiers.has(identifier)) {
-        if (key !== undefined) throw new Error(`Duplicate mapping key: ${String(identifier)}`)
-        duplicates = true
-      }
-      identifiers.add(identifier)
       const old = keyed?.[index]
+      // An unchanged sequence of previously validated keys is already unique.
+      // Only build the identifier Set when the sequence actually diverges.
+      if (sameOrder && (!old || !Object.is(old.identifier, identifier))) sameOrder = false
+      if (!sameOrder) {
+        if (!identifiers) {
+          identifiers = new Set()
+          for (const row of snapshot) identifiers.add(row.identifier)
+        }
+        if (identifiers.has(identifier)) {
+          if (key !== undefined) throw new Error(`Duplicate mapping key: ${String(identifier)}`)
+          duplicates = true
+        }
+        identifiers.add(identifier)
+      }
       if (old && Object.is(old.item, item) && Object.is(old.identifier, identifier))
         snapshot.push(old)
       else {
@@ -162,7 +171,12 @@ function readSnapshot<T, R>(
     keyed,
   )
   if (keysChanged) change.prefix = 0
-  return { snapshot, duplicates, ...change }
+  return {
+    snapshot,
+    duplicates,
+    sameOrder: sameOrder && snapshot.length === keyed?.length,
+    ...change,
+  }
 }
 
 // Commit only after the subscriber accepts the update. Removed rows may have
@@ -256,19 +270,41 @@ export function createMapping<T, R>(
       let last: Previous<T, R> | undefined
       const stop = watch(
         () => readSnapshot(items(), key, last),
-        ({ snapshot, duplicates, prefix, cursor }) =>
+        ({ snapshot, duplicates, sameOrder, prefix, cursor }) =>
           batch(() => {
             const old = last
             last = undefined
-            let entries: Entry<T, R>[]
+            let entries: readonly Entry<T, R>[]
             if (prefix && old) {
-              entries = old.entries.slice(0, prefix)
+              const tail = old.entries.slice(0, prefix)
               for (let i = old.keyed ? prefix : 0; i < snapshot.length; i++) {
                 const row = snapshot[i]
-                if (row) entries.push(reconcileEntry(create, row.item, row.index))
+                if (row) tail.push(reconcileEntry(create, row.item, row.index))
               }
+              entries = tail
               update(entries)
               commitTail(cache, old, entries, prefix, snapshot)
+            } else if (sameOrder && old) {
+              let replacement: Entry<T, R>[] | undefined
+              for (let i = 0; i < snapshot.length; i++) {
+                const row = snapshot[i]
+                if (!row) continue
+                const previous = old.entries[i]
+                const entry = reconcileEntry(create, row.item, row.index, previous)
+                if (entry !== previous) {
+                  replacement ??= old.entries.slice()
+                  replacement[i] = entry
+                }
+              }
+              entries = replacement ?? old.entries
+              update(entries)
+              if (replacement) {
+                for (let i = 0; i < entries.length; i++) {
+                  const entry = entries[i]
+                  const row = snapshot[i]
+                  if (entry && row && entry !== old.entries[i]) cache.set(row.identifier, entry)
+                }
+              }
             } else {
               const result = reconcile(snapshot, duplicates, cache, create)
               entries = result.entries

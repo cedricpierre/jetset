@@ -474,3 +474,100 @@ test('key changes batched with an append or truncation preserve the right identi
     stop()
   }
 })
+
+test('same-order keyed snapshots reuse the projection array and keep captured bindings live', () => {
+  const values = reactive([
+    { id: 1, label: 'first' },
+    { id: 2, label: 'second' },
+    { id: 3, label: 'third' },
+  ])
+  let created = 0
+  let updates = 0
+  const mapping = values.map((row) => {
+    created++
+    return row.label
+  }, 'id')
+  let entries: readonly MappedEntry<unknown>[] = []
+  const stop = mapping.subscribe((next) => {
+    updates++
+    entries = next
+  })
+  const original = entries
+  const label = entries[0]?.content
+  if (!isWritableReactive(label)) throw new Error('Expected writable field')
+  const history: unknown[] = []
+  const stopWatch = watch(() => history.push(label.value))
+  try {
+    values.value = [
+      { id: 1, label: 'new' },
+      { id: 2, label: 'second' },
+      { id: 3, label: 'third' },
+    ]
+    expect(entries).toBe(original)
+    expect(updates).toBe(2)
+    expect(created).toBe(3)
+    const first = values.value[0]
+    if (!first) throw new Error('Missing first record')
+    first.label = 'edited'
+    expect(history).toEqual(['first', 'new', 'edited'])
+    // The last key duplicates an earlier key that did not change.
+    expect(() => {
+      values.value = [first, { id: 2, label: 'second' }, { id: 1, label: 'duplicate' }]
+    }).toThrow('Duplicate mapping key')
+    expect(entries).toBe(original)
+    expect(updates).toBe(2)
+    values.value = [{ id: 3, label: 'third' }, first, { id: 2, label: 'second' }]
+    expect(entries[1]).toBe(original[0])
+    expect(created).toBe(3)
+    expect(label.value).toBe('edited')
+  } finally {
+    stopWatch()
+    stop()
+  }
+})
+
+test('same-order keyed snapshots commit recreated native rows only after acceptance', () => {
+  class RecordValue {
+    constructor(
+      readonly id: number,
+      readonly label: string,
+    ) {}
+  }
+  const values = reactive([new RecordValue(1, 'first'), new RecordValue(2, 'second')])
+  let entries: readonly MappedEntry<number>[] = []
+  let created = 0
+  let reject = false
+  const stop = values
+    .map(() => ++created, 'id')
+    .subscribe((next) => {
+      if (reject) throw new Error('rejected update')
+      entries = next
+    })
+  const original = entries
+  try {
+    const second = values.value[1]
+    if (!second) throw new Error('Missing second record')
+    const replacement = new RecordValue(1, 'new')
+    reject = true
+    expect(() => {
+      values.value = [replacement, second]
+    }).toThrow('rejected update')
+    expect(entries).toBe(original)
+    reject = false
+    values.value = [replacement, second]
+    expect(entries[0]?.content).toBe(4)
+    expect(entries[1]).toBe(original[1])
+    const accepted = entries
+    const newer = new RecordValue(1, 'newer')
+    values.value = [newer, second]
+    expect(entries[0]?.content).toBe(5)
+    expect(accepted[0]?.content).toBe(4)
+    expect(entries[1]).toBe(accepted[1])
+    const latest = entries
+    values.value = [second, newer]
+    expect(entries[1]).toBe(latest[0])
+    expect(entries[0]).toBe(latest[1])
+  } finally {
+    stop()
+  }
+})
