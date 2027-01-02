@@ -24,22 +24,29 @@ export class Progress extends Widget {
   ) {
     super(
       new Box()
-        .attr('max', max)
-        .attr('aria-label', label)
-        .attr('aria-valuemin', min)
-        .attr('aria-valuemax', max)
-        .attr('indeterminate', indeterminate)
+        .attr('aria-hidden', 'true')
         .data('color', color)
         .data('size', size)
         .class([ui.tw.progress.bar, () => ui.tw.progress.colors[toValue(color)]])
         .style({
           transform: () => {
             const lower = toValue(min)
-            const percent = ((toValue(value) - lower) / (toValue(max) - lower)) * 100
+            const upper = toValue(max)
+            const current = Math.min(upper, Math.max(lower, toValue(value)))
+            const percent = upper > lower ? ((current - lower) / (upper - lower)) * 100 : 0
             return `translateX(-${100 - percent}%)`
           },
         }),
     )
-    this.class([ui.tw.progress.base, () => ui.tw.progress.sizes[toValue(size)]])
+    this.attr('role', 'progressbar')
+      .attr('aria-label', label)
+      .attr('aria-valuemin', min)
+      .attr('aria-valuemax', max)
+      .attr('aria-valuenow', () =>
+        toValue(indeterminate)
+          ? null
+          : Math.min(toValue(max), Math.max(toValue(min), toValue(value))),
+      )
+      .class([ui.tw.progress.base, () => ui.tw.progress.sizes[toValue(size)]])
   }
 }
