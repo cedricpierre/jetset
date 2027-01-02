@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jetset benchmark results</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font:
+          15px system-ui,
+          sans-serif;
+        max-width: 1000px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #172033;
+        background: #f7f8fa;
+      }
+      h1 {
+        margin-bottom: 4px;
+      }
+      p {
+        color: #505b70;
+      }
+      label {
+        display: inline-block;
+        margin: 8px 20px 8px 0;
+      }
+      select {
+        padding: 6px;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+        background: white;
+      }
+      section {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 12px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 8px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        min-width: 2px;
+        height: 9px;
+        background: #5677b3;
+        border-radius: 3px;
+      }
+      .jetset {
+        background: #14866d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Rendering benchmark</h1>
+    <p id="metadata"></p>
+    <label
+      >Rows
+      <select id="size"></select
+    ></label>
+    <label
+      >Metric
+      <select id="metric">
+        <option value="layoutMs">Update + layout (ms)</option>
+        <option value="updateMs">Update (ms)</option>
+        <option value="frameMs">Frame proxy (ms)</option>
+      </select></label
+    >
+    <main id="charts"></main>
+    <section id="memory" hidden>
+      <h2>JavaScript heap after GC</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Framework</th>
+            <th>Rows</th>
+            <th>Mounted delta (KiB)</th>
+            <th>After clear (KiB)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section id="micro" hidden>
+      <h2>Jetset microbenchmarks (ms per batch)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Framework</th>
+            <th>Batch</th>
+            <th>Phase</th>
+            <th>Median</th>
+            <th>P95</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <script type="application/json" id="data">
+      <!--RESULTS-->
+    </script>
+    <script>
+      const report = JSON.parse(document.getElementById('data').textContent)
+      const size = document.getElementById('size')
+      const metric = document.getElementById('metric')
+      const charts = document.getElementById('charts')
+      document.getElementById('metadata').textContent = [
+        report.timestamp,
+        report.revision.slice(0, 7) + (report.dirty ? ' (dirty)' : ''),
+        'Chromium ' + report.browser,
+        report.os + ' ' + report.architecture,
+        report.cpu,
+        report.rounds + ' samples',
+      ].join(' · ')
+      function add(parent, tag, value) {
+        const el = document.createElement(tag)
+        if (value !== undefined) el.textContent = value
+        parent.append(el)
+        return el
+      }
+      for (const n of new Set(report.results.map((r) => r.size))) {
+        const option = add(size, 'option', n)
+        option.value = n
+      }
+      function draw() {
+        charts.replaceChildren()
+        const rows = report.results.filter((r) => r.size === Number(size.value))
+        for (const scenario of new Set(rows.map((r) => r.scenario))) {
+          const group = rows
+            .filter((r) => r.scenario === scenario)
+            .sort((a, b) => a.medianMs[metric.value] - b.medianMs[metric.value])
+          const max = Math.max(...group.map((r) => r.medianMs[metric.value]), 0.001)
+          const section = add(charts, 'section')
+          add(section, 'h2', scenario)
+          const table = add(section, 'table')
+          const header = add(add(table, 'thead'), 'tr')
+          for (const heading of ['Framework', 'Median', 'P95', 'Relative duration'])
+            add(header, 'th', heading)
+          const body = add(table, 'tbody')
+          for (const r of group) {
+            const row = add(body, 'tr')
+            add(row, 'td', r.framework)
+            add(row, 'td', r.medianMs[metric.value].toFixed(2))
+            add(row, 'td', r.p95Ms[metric.value].toFixed(2))
+            const bar = add(add(row, 'td'), 'div')
+            bar.className = 'bar' + (r.framework === 'jetset' ? ' jetset' : '')
+            bar.style.width = (100 * r.medianMs[metric.value]) / max + '%'
+          }
+        }
+      }
+      size.addEventListener('change', draw)
+      metric.addEventListener('change', draw)
+      draw()
+      if (report.micro?.length) {
+        const section = document.getElementById('micro')
+        section.hidden = false
+        for (const r of report.micro) {
+          const row = add(section.querySelector('tbody'), 'tr')
+          for (const value of [
+            r.framework,
+            r.size,
+            r.phase,
+            r.medianMs.toFixed(2),
+            r.p95Ms.toFixed(2),
+          ])
+            add(row, 'td', value)
+        }
+      }
+      if (report.memory.length) {
+        const section = document.getElementById('memory')
+        section.hidden = false
+        for (const r of report.memory) {
+          const row = add(section.querySelector('tbody'), 'tr')
+          for (const value of [
+            r.framework,
+            r.size,
+            (r.mountedBytes / 1024).toFixed(1),
+            (r.afterClearBytes / 1024).toFixed(1),
+          ])
+            add(row, 'td', value)
+        }
+      }
+    </script>
+  </body>
+</html>

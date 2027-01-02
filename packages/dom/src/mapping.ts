@@ -115,6 +115,7 @@ export function mountMapped(
   try {
     stop = mapping.subscribe((entries) => {
       const old = previous
+      if (old === entries) return
       const shared = old ? Math.min(old.length, entries.length) : 0
       let prefix = 0
       while (old && prefix < shared && entries[prefix] === old[prefix]) prefix++

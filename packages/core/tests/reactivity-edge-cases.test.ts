@@ -574,3 +574,396 @@ test('immediate and deep options work together and callback reads stay untracked
   expect(previousValues[0]).toBeUndefined()
   expect(previousValues[1]).toBe(state.value)
 })
+
+test('existing scalar writes notify without allocating a changed-keys Set', () => {
+  const count = reactive(0)
+  const record = reactive({ count: 0 })
+  const seen: number[] = []
+  const stop = watch(() => seen.push(count.value + record.value.count))
+  const NativeSet = globalThis.Set
+  let allocations = 0
+  globalThis.Set = new Proxy(NativeSet, {
+    construct(target, args) {
+      allocations++
+      return Reflect.construct(target, args)
+    },
+  })
+  try {
+    count.value = 1
+    count.value = 1
+    record.value.count = 2
+    batch(() => {
+      count.value = 3
+      record.value.count = 4
+    })
+    expect(allocations).toBe(0)
+    expect(seen).toEqual([0, 1, 3, 7])
+  } finally {
+    globalThis.Set = NativeSet
+    stop()
+  }
+})
+
+test('scalar source writes respect custom receivers, accessors and frozen descriptors', () => {
+  const state = reactive(1)
+  const receiver = { value: 0 }
+  expect(Reflect.set(state, 'value', 2, receiver)).toBe(true)
+  expect(receiver.value).toBe(2)
+  expect(state.value).toBe(1)
+
+  let backing = 5
+  Object.defineProperty(state, 'value', {
+    configurable: true,
+    get: () => backing,
+    set: (value: number) => {
+      backing = value * 2
+    },
+  })
+  const seen: number[] = []
+  const stop = watch(() => seen.push(state.value))
+  state.value = 3
+  expect(seen).toEqual([5, 6])
+  stop()
+  Object.defineProperty(state, 'value', { value: 6, writable: false, configurable: false })
+  expect(Reflect.set(state, 'value', 7)).toBe(false)
+  expect(state.value).toBe(6)
+})
+
+test('one subscriber needs no collection and promotion and demotion preserve order', () => {
+  const count = reactive(0)
+  const trace: string[] = []
+  const NativeMap = globalThis.Map
+  const NativeSet = globalThis.Set
+  let allocations = 0
+  globalThis.Map = new Proxy(NativeMap, {
+    construct(target, args) {
+      allocations++
+      return Reflect.construct(target, args)
+    },
+  })
+  globalThis.Set = new Proxy(NativeSet, {
+    construct(target, args) {
+      allocations++
+      return Reflect.construct(target, args)
+    },
+  })
+  const stops: (() => void)[] = []
+  try {
+    const first = watch(() => trace.push(`a${count.value}`))
+    stops.push(first)
+    expect(allocations).toBe(0)
+    const second = watch(() => trace.push(`b${count.value}`))
+    stops.push(second)
+    expect(allocations).toBe(1)
+    const third = watch(() => trace.push(`c${count.value}`))
+    stops.push(third)
+    expect(allocations).toBe(1)
+    count.value = 1
+    second()
+    first()
+    count.value = 2
+    stops.push(watch(() => trace.push(`d${count.value}`)))
+    expect(allocations).toBe(2)
+    batch(() => {
+      count.value = 3
+      count.value = 4
+    })
+    expect(trace).toEqual(['a0', 'b0', 'c0', 'a1', 'b1', 'c1', 'c2', 'd2', 'c4', 'd4'])
+  } finally {
+    globalThis.Map = NativeMap
+    globalThis.Set = NativeSet
+    for (const stop of stops) stop()
+  }
+})
+
+test('one tracked property needs no Map and observing a second property preserves dependencies', () => {
+  const record = reactive({ first: 1, second: 2 }).value
+  const NativeMap = globalThis.Map
+  let allocations = 0
+  globalThis.Map = new Proxy(NativeMap, {
+    construct(target, args) {
+      allocations++
+      return Reflect.construct(target, args)
+    },
+  })
+  const seen: number[] = []
+  const stops: (() => void)[] = []
+  try {
+    stops.push(watch(() => seen.push(record.first)))
+    expect(allocations).toBe(0)
+    stops.push(watch(() => seen.push(record.second)))
+    expect(allocations).toBe(1)
+    record.first = 3
+    record.second = 4
+    expect(seen).toEqual([1, 2, 3, 4])
+  } finally {
+    globalThis.Map = NativeMap
+    for (const stop of stops) stop()
+  }
+})
+
+test('array truncation invalidates the sole tracked index and preserves the subscription', () => {
+  const items = reactive<number[]>([1, 2, 3]).value
+  const seen: (number | undefined)[] = []
+  const stop = watch(() => seen.push(items[2]))
+  try {
+    items.length = 1
+    items[2] = 4
+    expect(seen).toEqual([3, undefined, 4])
+  } finally {
+    stop()
+  }
+})
+
+test('weak derived subscriptions survive promotion and demotion alongside ordinary effects', () => {
+  const count = reactive(1)
+  const doubled = reactive(() => count.value * 2)
+  const seen: number[] = []
+  const stopDirect = watch(() => seen.push(count.value))
+  const stopDerived = watch(() => seen.push(doubled.value))
+  try {
+    count.value = 2
+    stopDirect()
+    count.value = 3
+    expect(doubled.value).toBe(6)
+    expect(seen).toEqual([1, 2, 2, 4, 6])
+    stopDerived()
+    count.value = 4
+    expect(doubled.value).toBe(8)
+    expect(seen).toEqual([1, 2, 2, 4, 6])
+  } finally {
+    stopDirect()
+    stopDerived()
+  }
+})
+
+test('a directly flushed effect preserves order of cascading queued work', () => {
+  const start = reactive(0)
+  const left = reactive(0)
+  const right = reactive(0)
+  const tail = reactive(0)
+  const order: string[] = []
+  const stop = watch(() => {
+    const value = start.value
+    if (value) {
+      order.push('start')
+      left.value = value
+      right.value = value
+    }
+  })
+  const stops = [
+    stop,
+    watch(() => {
+      const value = left.value
+      if (value) {
+        order.push('left')
+        tail.value = value
+      }
+    }),
+    watch(() => {
+      if (right.value) order.push('right')
+    }),
+    watch(() => {
+      if (tail.value) order.push('tail')
+    }),
+  ]
+  try {
+    start.value = 1
+    expect(order).toEqual(['start', 'left', 'right', 'tail'])
+    batch(() => {
+      start.value = 2
+      stop()
+    })
+    expect(order).toEqual(['start', 'left', 'right', 'tail'])
+  } finally {
+    for (const dispose of stops) dispose()
+  }
+})
+
+test('updating one already-observed scalar uses no Set operations in the scheduler', () => {
+  const count = reactive(0)
+  let seen = 0
+  const stop = watch(() => {
+    seen = count.value
+  })
+  const add = Set.prototype.add
+  const remove = Set.prototype.delete
+  let operations = 0
+  Set.prototype.add = function <T>(this: Set<T>, value: T): Set<T> {
+    operations++
+    add.call(this, value)
+    return this
+  }
+  Set.prototype.delete = function <T>(this: Set<T>, value: T): boolean {
+    operations++
+    return remove.call(this, value)
+  }
+  try {
+    count.value = 1
+  } finally {
+    Set.prototype.add = add
+    Set.prototype.delete = remove
+    stop()
+  }
+  expect(seen).toBe(1)
+  expect(operations).toBe(0)
+})
+
+test('replacing one dependency preserves the remaining shared subscriptions', () => {
+  const selector = reactive(true)
+  const left = reactive(1)
+  const right = reactive(2)
+  const suffix = Array.from({ length: 20 }, () => reactive(1))
+  const stops = suffix.map((value) =>
+    watch(() => {
+      void value.value
+    }),
+  )
+  const seen: number[] = []
+  stops.push(
+    watch(() => {
+      const first = selector.value ? left.value : right.value
+      seen.push(suffix.reduce((sum, value) => sum + value.value, first))
+    }),
+  )
+  const nativeAdd = Map.prototype.set
+  const nativeDelete = Map.prototype.delete
+  let operations = 0
+  Map.prototype.set = function <K, V>(this: Map<K, V>, key: K, value: V): Map<K, V> {
+    operations++
+    nativeAdd.call(this, key, value)
+    return this
+  }
+  Map.prototype.delete = function <K, V>(this: Map<K, V>, value: K): boolean {
+    operations++
+    return nativeDelete.call(this, value)
+  }
+  try {
+    try {
+      selector.value = false
+    } finally {
+      Map.prototype.set = nativeAdd
+      Map.prototype.delete = nativeDelete
+    }
+    expect(operations).toBe(0)
+    left.value = 10
+    right.value = 3
+    const last = suffix[suffix.length - 1]
+    if (!last) throw new Error('Missing suffix')
+    last.value = 2
+    expect(seen).toEqual([21, 22, 23, 24])
+  } finally {
+    for (const stop of stops) stop()
+  }
+})
+
+test('permuting shared dependencies keeps subscriptions and removes only stale reads', () => {
+  const phase = reactive(0)
+  const a = reactive(1)
+  const b = reactive(2)
+  const c = reactive(3)
+  const d = reactive(4)
+  const seen: number[] = []
+  const stop = watch(() => {
+    const order = phase.value === 0 ? [a, b, c] : phase.value === 1 ? [c, a, b, c] : [b, d]
+    seen.push(order.reduce((total, ref) => total + ref.value, 0))
+  })
+  const others = [a, b, c].map((ref) =>
+    watch(() => {
+      void ref.value
+    }),
+  )
+  const remove = Map.prototype.delete
+  let removals = 0
+  try {
+    Map.prototype.delete = function <K, V>(this: Map<K, V>, value: K): boolean {
+      removals++
+      return remove.call(this, value)
+    }
+    try {
+      phase.value = 1
+    } finally {
+      Map.prototype.delete = remove
+    }
+    expect(removals).toBe(0)
+    phase.value = 2
+    a.value++
+    c.value++
+    d.value++
+    b.value++
+    expect(seen).toEqual([6, 9, 6, 7, 8])
+  } finally {
+    stop()
+    for (const dispose of others) dispose()
+  }
+})
+
+test('reordered reads stay local to nested effects and clean up after errors and disposal', () => {
+  const phase = reactive(0)
+  const a = reactive(1)
+  const b = reactive(2)
+  const c = reactive(3)
+  const derived = reactive(() => (phase.value === 0 ? a.value + b.value : b.value + a.value))
+  let calls = 0
+  const stop = watch(() => {
+    calls++
+    if (phase.value === 0) {
+      void a.value
+      void b.value
+      void c.value
+      void derived.value
+      return
+    }
+    void b.value
+    void derived.value
+    if (phase.value === 1) throw new Error('partial read')
+    void a.value
+    if (phase.value === 3) stop()
+  })
+  try {
+    expect(() => {
+      phase.value = 1
+    }).toThrow('partial read')
+    c.value++
+    expect(calls).toBe(2)
+    phase.value = 2
+    b.value++
+    a.value++
+    expect(calls).toBe(5)
+    phase.value = 3
+    a.value++
+    b.value++
+    expect(calls).toBe(6)
+  } finally {
+    stop()
+  }
+})
+
+test('shared dependencies preserve each effect position across swaps and demotion', () => {
+  const reverse = reactive(false)
+  const a = reactive(1)
+  const b = reactive(2)
+  const c = reactive(3)
+  const seen: string[] = []
+  const stop = watch(() => {
+    const order = reverse.value ? [c, b, a, c] : [a, b, c, a]
+    seen.push(order.map((ref) => ref.value).join(''))
+  })
+  const other = watch(() => {
+    void b.value
+    void a.value
+    void c.value
+  })
+  try {
+    reverse.value = true
+    other()
+    reverse.value = false
+    a.value = 4
+    reverse.value = true
+    c.value = 5
+    expect(seen).toEqual(['1231', '3213', '1231', '4234', '3243', '5245'])
+  } finally {
+    other()
+    stop()
+  }
+})
